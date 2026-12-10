@@ -343,7 +343,7 @@ void ToolsView::DrawOverlays()
     y += 48.0f;
 
     m_fToolsSheetContent = y - (body.y - m_fToolsSheetScroll);
-    m_Ui.EndScrollArea(body, m_fToolsSheetContent, m_fToolsSheetScroll);
+    m_Ui.EndScrollArea();
 
     const plUiSheetButton buttons[] = {{"Cancel", plUiButtonStyle::Quiet}, {"Create the module", plUiButtonStyle::Primary, plUiIcons::kPlus, m_ToolsSheetName.m_sText.empty() && !m_Showcase.m_bHeadless}};
     const std::uint32_t uiButton = m_Ui.SideSheetButtons(std::span(buttons));

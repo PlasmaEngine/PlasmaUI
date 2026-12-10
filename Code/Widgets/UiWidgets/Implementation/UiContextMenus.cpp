@@ -126,22 +126,35 @@ plUiAction* plUiActionRegistry::FindByShortcut(const plUiKeyEvent& e)
   return nullptr;
 }
 
-bool plUiActionRegistry::Trigger(plUiAction& ref_action)
+bool plUiAction::Trigger()
 {
-  if (!ref_action.m_bEnabled)
+  if (!m_bEnabled)
     return false;
 
-  if (ref_action.m_bCheckable)
-    ref_action.m_bChecked = !ref_action.m_bChecked;
-  if (ref_action.m_Callback != nullptr)
-    ref_action.m_Callback();
+  if (m_bCheckable)
+    m_bChecked = !m_bChecked;
+  if (m_Callback != nullptr)
+    m_Callback();
   return true;
 }
 
 bool plUiActionRegistry::Trigger(plUiStringView sName)
 {
   plUiAction* pAction = Find(sName);
-  return pAction != nullptr && Trigger(*pAction);
+  return pAction != nullptr && pAction->Trigger();
+}
+
+bool plUiActionRegistry::Remove(plUiStringView sName)
+{
+  for (auto it = m_Actions.begin(); it != m_Actions.end(); ++it)
+  {
+    if (it->m_sName == sName)
+    {
+      m_Actions.erase(it);
+      return true;
+    }
+  }
+  return false;
 }
 
 std::uint32_t plUiActionRegistry::ProcessShortcuts(const plUiInputState& input, bool bTextFieldFocused)
@@ -150,7 +163,7 @@ std::uint32_t plUiActionRegistry::ProcessShortcuts(const plUiInputState& input, 
   for (const plUiKeyEvent& e : input.m_KeyEvents)
   {
     plUiAction* pAction = FindByShortcut(e);
-    if (pAction != nullptr && (!bTextFieldFocused || pAction->m_Shortcut.WorksWhileTyping()) && Trigger(*pAction))
+    if (pAction != nullptr && (!bTextFieldFocused || pAction->m_Shortcut.WorksWhileTyping()) && pAction->Trigger())
       ++uiCount;
   }
   return uiCount;
@@ -168,7 +181,7 @@ std::uint32_t plUiContext::ProcessShortcuts(plUiActionRegistry& ref_actions)
     plUiAction* pAction = ref_actions.FindByShortcut(m_Input.m_KeyEvents[i]);
     if (pAction != nullptr && (!bTyping || pAction->m_Shortcut.WorksWhileTyping()))
     {
-      plUiActionRegistry::Trigger(*pAction);
+      pAction->Trigger();
       m_Input.m_KeyEvents.erase(m_Input.m_KeyEvents.begin() + i);
       ++uiCount;
       continue;
@@ -461,7 +474,7 @@ bool plUiContext::MenuItem(plUiAction& ref_action)
   if (!MenuItem(ref_action.m_sLabel, sShortcut, ref_action.m_bEnabled, ref_action.m_bChecked))
     return false;
 
-  plUiActionRegistry::Trigger(ref_action);
+  ref_action.Trigger();
   return true;
 }
 

@@ -386,5 +386,5 @@ void DataView::Draw(const plUiRect& area)
     m_Ui.Label(plUiFontSlot::Body, plUiRect(listRect.x, fTop, listRect.width, 60.0f),
       plUiString8::FormatTo(szEmpty, "No datasets match \"{}\"", m_ListFilter.m_sText), 12.5f, T.m_TextDim, plUiTextHAlign::Center);
   }
-  m_Ui.EndScrollArea(listRect, items.size() * fPitch + 6.0f, m_fListScrollKit);
+  m_Ui.EndScrollArea();
 }

@@ -107,7 +107,7 @@ namespace
     void SetScene(Scene scene)
     {
       m_Scene = scene;
-      m_Ui.ClearFocusedInput();
+      m_Ui.ClearFocus();
     }
 
     void OnFrame(plUiContext& ref_ui, const plUiRect& client)
@@ -218,7 +218,7 @@ namespace
       const float fContentH = m_fDocumentHeight + 24.0f;
       const float fTop = m_Ui.BeginScrollArea(m_Ui.GetId("BenchDocument"), area, fContentH, m_fDocumentScroll);
       m_Ui.Label(plUiFontSlot::Body, plUiRect(area.x + 12.0f, fTop + 12.0f, fTextWidth, m_fDocumentHeight), m_sDocument, 14.0f, T.m_Text, plUiTextHAlign::Left, plUiTextVAlign::Top, true);
-      m_Ui.EndScrollArea(area, fContentH, m_fDocumentScroll);
+      m_Ui.EndScrollArea();
     }
 
     void DrawForm(const plUiRect& view)
@@ -341,7 +341,7 @@ int main(int argc, const char** argv)
 
           pBench->SetScene(scene);
           input = plUiInputState();
-          ScenarioResult result = MeasureScenario(*pUiApp, scenario, view, options, input, renderFrame, [&]() { return pUiApp->GetContext().HasFocusedInput(); });
+          ScenarioResult result = MeasureScenario(*pUiApp, scenario, view, options, input, renderFrame, [&]() { return pUiApp->GetContext().HasAnyFocus(); });
           result.m_sPage = kSceneNames[s];
           result.m_Size = size;
           result.m_fDpiScale = fDpi;
@@ -354,7 +354,7 @@ int main(int argc, const char** argv)
           // Let go of the button and the focus before the next scenario.
           input = plUiInputState();
           renderFrame();
-          pUiApp->GetContext().ClearFocusedInput();
+          pUiApp->GetContext().ClearFocus();
           backend.WaitIdle();
         }
       }

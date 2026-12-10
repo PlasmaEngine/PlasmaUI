@@ -23,6 +23,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <deque>
 #include <functional>
 #include <initializer_list>
 #include <new>
@@ -214,6 +215,12 @@ struct std::hash<plUiString>
 {
   std::size_t operator()(const plUiString& s) const noexcept { return std::hash<std::string_view>{}(s); }
 };
+#endif
+
+#ifndef PLUI_HAS_DEQUE
+/// A double-ended queue. Growing at either end keeps the addresses of the elements already in it.
+template <typename T>
+using plUiDeque = std::deque<T, plUiStdAllocator<T>>;
 #endif
 
 #ifndef PLUI_HAS_HASH_MAP

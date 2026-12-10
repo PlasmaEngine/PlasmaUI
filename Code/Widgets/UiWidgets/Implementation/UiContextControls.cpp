@@ -93,7 +93,7 @@ bool plUiContext::Button(plUiId id, const plUiRect& rect, plUiStringView sLabel,
   return bClicked;
 }
 
-bool plUiContext::Slider(std::uint32_t uiId, const plUiRect& rect, plUiStringView sLabel, float& ref_fValue, float fMin, float fMax, const char* szUnit)
+bool plUiContext::Slider(plUiId id, const plUiRect& rect, plUiStringView sLabel, float& ref_fValue, float fMin, float fMax, plUiStringView sUnit)
 {
   // Layout: an 18 px label row, then the track centred 31 px below the top. The hit area pads the track generously.
   const float x = rect.x;
@@ -101,7 +101,8 @@ bool plUiContext::Slider(std::uint32_t uiId, const plUiRect& rect, plUiStringVie
   const float w = rect.width;
   const plUiRect hitRect(x - 8.0f, y + 18.0f, w + 16.0f, 26.0f);
   const float fTrackY = y + 31.0f;
-  const plUiId id = uiId != 0 ? uiId : GetId(sLabel);
+  if (id == 0)
+    id = GetId(sLabel);
 
   bool bFocused = FocusTabStop(id);
   bool bHovered = false;
@@ -161,8 +162,8 @@ bool plUiContext::Slider(std::uint32_t uiId, const plUiRect& rect, plUiStringVie
   const bool bHot = bHeld || bHovered;
 
   plUiString sValue;
-  if (szUnit != nullptr && szUnit[0] != '\0')
-    sValue = plUiString8::Format("{:.0f} {}", ref_fValue, szUnit);
+  if (!sUnit.empty())
+    sValue = plUiString8::Format("{:.0f} {}", ref_fValue, sUnit);
   else
     sValue = plUiString8::Format("{:.0f}", ref_fValue);
 
@@ -502,12 +503,12 @@ bool plUiContext::TextInput(std::uint32_t uiInputId, const plUiRect& rect, plUiS
   return bChanged;
 }
 
-bool plUiContext::NumericStepper(const plUiRect& rect, std::int32_t& ref_iValue, std::int32_t iMin, std::int32_t iMax, std::int32_t iStep, const char* szUnit)
+bool plUiContext::NumericStepper(const plUiRect& rect, std::int32_t& ref_iValue, std::int32_t iMin, std::int32_t iMax, std::int32_t iStep, plUiStringView sUnit)
 {
-  return NumericStepper(GetId(AddressKey(&ref_iValue)), rect, ref_iValue, iMin, iMax, iStep, szUnit);
+  return NumericStepper(GetId(AddressKey(&ref_iValue)), rect, ref_iValue, iMin, iMax, iStep, sUnit);
 }
 
-bool plUiContext::NumericStepper(plUiId id, const plUiRect& rect, std::int32_t& ref_iValue, std::int32_t iMin, std::int32_t iMax, std::int32_t iStep, const char* szUnit)
+bool plUiContext::NumericStepper(plUiId id, const plUiRect& rect, std::int32_t& ref_iValue, std::int32_t iMin, std::int32_t iMax, std::int32_t iStep, plUiStringView sUnit)
 {
   constexpr float fBtnW = 34.0f;
   const plUiRect minusRect(rect.x, rect.y, fBtnW, rect.height);
@@ -582,8 +583,8 @@ bool plUiContext::NumericStepper(plUiId id, const plUiRect& rect, std::int32_t& 
   Label(plUiFontSlot::SemiBold, plusRect, "+", 16.0f, bPlusHot ? m_Theme.m_Text : m_Theme.m_TextDim, plUiTextHAlign::Center);
 
   plUiString sVal;
-  if (szUnit != nullptr && szUnit[0] != '\0')
-    sVal = plUiString8::Format("{} {}", ref_iValue, szUnit);
+  if (!sUnit.empty())
+    sVal = plUiString8::Format("{} {}", ref_iValue, sUnit);
   else
     sVal = plUiString8::Format("{}", ref_iValue);
   Access(id, plUiAccessRole::SpinButton, rect)

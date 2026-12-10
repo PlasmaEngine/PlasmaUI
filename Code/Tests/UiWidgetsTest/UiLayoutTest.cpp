@@ -52,7 +52,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, TabBarSelectAndMiddleClickClose)
   std::uint32_t uiClosed = plUiInvalidIndex;
   auto frame = [&](plUiContext& ui) {
     std::uint32_t uiFrameClosed = plUiInvalidIndex;
-    ui.TabBar(ui.GetId("Tabs"), plUiRect(0, 0, 800, 30), std::span(items), uiSelected, uiFrameClosed);
+    ui.TabBar(ui.GetId("Tabs"), plUiRect(0, 0, 800, 30), std::span(items), uiSelected, &uiFrameClosed);
     if (uiFrameClosed != plUiInvalidIndex)
       uiClosed = uiFrameClosed;
   };
@@ -258,7 +258,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ScrollThumbDragTrackAndWheel)
   h.Input.m_vWheel = plUiVec2(0, -120);
   h.Frame([&](plUiContext& ui) {
     ui.BeginScrollArea(plUiRect(0, 0, 200, 100), 400.0f, fScrollY);
-    ui.EndScrollArea(plUiRect(0, 0, 200, 100), 400.0f, fScrollY);
+    ui.EndScrollArea();
   });
   PLUI_TEST_FLOAT(fScrollY, 120.0f, 0.01f);
 
@@ -436,11 +436,11 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ScrollAreaWithoutFrameAndTextMeasure)
   float fPlainTop = 0.0f;
   h.Frame([&](plUiContext& ui) {
     fFramedTop = ui.BeginScrollArea(plUiRect(10, 20, 200, 100), 50.0f, fScrollY);
-    ui.EndScrollArea(plUiRect(10, 20, 200, 100), 50.0f, fScrollY);
+    ui.EndScrollArea();
   });
   h.Frame([&](plUiContext& ui) {
     fPlainTop = ui.BeginScrollArea(ui.GetId("plain"), plUiRect(10, 20, 200, 100), 50.0f, fScrollY, false);
-    ui.EndScrollArea(plUiRect(10, 20, 200, 100), 50.0f, fScrollY);
+    ui.EndScrollArea();
   });
   PLUI_TEST_BOOL(fFramedTop > 20.0f);
   PLUI_TEST_FLOAT(fPlainTop, 20.0f, 0.001f);
@@ -452,7 +452,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ScrollAreaWithoutFrameAndTextMeasure)
   {
     h.Frame([&](plUiContext& ui) {
       fPlainTop = ui.BeginScrollArea(ui.GetId("plain"), plUiRect(10, 20, 200, 100), 300.0f, fScrollY, false);
-      ui.EndScrollArea(plUiRect(10, 20, 200, 100), 300.0f, fScrollY);
+      ui.EndScrollArea();
     });
     h.Input.m_vWheel = plUiVec2(0, -30);
   }

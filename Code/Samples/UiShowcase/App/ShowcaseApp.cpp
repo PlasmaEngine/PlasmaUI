@@ -110,7 +110,7 @@ void ShowcaseApp::OnFrame(plUiContext& ref_ui, const plUiRect& client)
   // The chrome's theme and accent pickers take effect from the next frame.
   ApplyTheme();
   SaveViewSettings();
-  m_bInputFocusedLastFrame = ref_ui.HasFocusedInput();
+  m_bInputFocusedLastFrame = ref_ui.HasAnyFocus();
 
   // The showcase animates continuously while motion is on; otherwise it only redraws on input.
   if (m_bMotion || m_Motion.m_bPlaying)
@@ -158,7 +158,7 @@ void ShowcaseApp::HandleShortcuts()
     }
 
     // Single-key shortcuts only apply while no text field has focus and no modifier is held.
-    if (m_Ui.HasFocusedInput() || e.m_Modifiers.m_bCtrl || e.m_Modifiers.m_bAlt)
+    if (m_Ui.HasAnyFocus() || e.m_Modifiers.m_bCtrl || e.m_Modifiers.m_bAlt)
       continue;
 
     if (e.m_Key >= plUiKey::Key1 && e.m_Key <= plUiKey::Key9)
@@ -192,7 +192,7 @@ void ShowcaseApp::Advance(float fDeltaSeconds)
 void ShowcaseApp::SelectTab(std::uint32_t uiTab)
 {
   m_uiTab = uiTab;
-  m_Ui.ClearFocusedInput();
+  m_Ui.ClearFocus();
   m_Controls.m_bComboOpen = false;
 }
 
