@@ -256,6 +256,20 @@ float plUiContext::Fact(const plUiRect& rect, plUiStringView sLabel, plUiStringV
 plUiSplitButtonResult plUiContext::SplitButton(plUiId id, const plUiRect& rect, plUiStringView sLabel, plUiButtonStyle style, const char* szIconPath, bool bDisabled,
   plUiStringView sKeyHint)
 {
+  plUiButtonOptions options;
+  options.m_Style = style;
+  options.m_szIconPath = szIconPath;
+  options.m_bDisabled = bDisabled;
+  options.m_sKeyHint = sKeyHint;
+  return SplitButton(id, rect, sLabel, options);
+}
+
+plUiSplitButtonResult plUiContext::SplitButton(plUiId id, const plUiRect& rect, plUiStringView sLabel, const plUiButtonOptions& options)
+{
+  const plUiButtonStyle style = options.m_Style;
+  const char* szIconPath = options.m_szIconPath;
+  const bool bDisabled = options.m_bDisabled;
+  const plUiStringView sKeyHint = options.m_sKeyHint;
   const plUiRect main(rect.x, rect.y, rect.width - kSplitChevronWidth, rect.height);
   const plUiRect chevron(main.Right(), rect.y, kSplitChevronWidth, rect.height);
   const plUiId chevronId = MakeSubId(id, "##chevron");
@@ -393,7 +407,7 @@ bool plUiContext::TokenDropdown(plUiId id, const plUiRect& rect, plUiSpan<const 
   {
     for (std::uint32_t i = 0; i < items.size(); ++i)
     {
-      if (MenuItem(items[i], plUiStringView(), true, i == ref_uiSelected) && i != ref_uiSelected)
+      if (MenuItem(items[i], {.m_bChecked = i == ref_uiSelected}) && i != ref_uiSelected)
       {
         ref_uiSelected = i;
         bChanged = true;

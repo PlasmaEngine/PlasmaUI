@@ -569,8 +569,10 @@ void WindowsView::DrawSampleWindow(const plUiRect& frame)
   if (m_fWinSidebar < 0.0f)
     m_fWinSidebar = fSidebarDefault;
 
-  plUiRect sidebar, document;
-  m_Ui.Splitter(m_Ui.GetId("WinSidebarSplit"), body, true, m_fWinSidebar, kWinSidebarMin, kWinDocumentMin, sidebar, document, fSidebarDefault);
+  const plUiSplitterResult sidebarSplit = m_Ui.Splitter(m_Ui.GetId("WinSidebarSplit"), body, m_fWinSidebar,
+    {.m_bVertical = true, .m_fMinA = kWinSidebarMin, .m_fMinB = kWinDocumentMin, .m_fDefaultSplit = fSidebarDefault});
+  const plUiRect sidebar = sidebarSplit.m_A;
+  const plUiRect document = sidebarSplit.m_B;
 
   // The list's surface runs up to the splitter's line.
   b.AddRect(plUiRect(sidebar.x, sidebar.y, sidebar.width + T.m_fSplitterThickness * 0.5f - 0.5f, sidebar.height), T.m_Surface);
@@ -589,12 +591,12 @@ void WindowsView::DrawSampleWindow(const plUiRect& frame)
       m_fWinDetails = kWinDetailsDefault;
 
     float fBoard = fAvailable - m_fWinDetails;
-    plUiRect board, details;
-    m_Ui.Splitter(m_Ui.GetId("WinDetailsSplit"), content, false, fBoard, kWinBoardMin, kWinDetailsMin, board, details, fAvailable - kWinDetailsDefault);
+    const plUiSplitterResult split = m_Ui.Splitter(m_Ui.GetId("WinDetailsSplit"), content, fBoard,
+      {.m_fMinA = kWinBoardMin, .m_fMinB = kWinDetailsMin, .m_fDefaultSplit = fAvailable - kWinDetailsDefault});
     m_fWinDetails = fAvailable - fBoard;
 
-    DrawNoteBoard(board);
-    DrawCardDetails(details);
+    DrawNoteBoard(split.m_A);
+    DrawCardDetails(split.m_B);
   }
   else
   {
@@ -614,7 +616,7 @@ void WindowsView::DrawMoveToMenu()
 
   for (std::uint32_t i = 0; i < PLUI_ARRAY_SIZE(kNotebooks); ++i)
   {
-    if (m_Ui.MenuItem(kNotebooks[i], plUiStringView(), true, m_uiWinNoteNotebook[m_uiWinListNote] == i))
+    if (m_Ui.MenuItem(kNotebooks[i], {.m_bChecked = m_uiWinNoteNotebook[m_uiWinListNote] == i}))
     {
       m_uiWinNoteNotebook[m_uiWinListNote] = i;
       m_sLastResult = plUiString8::Format("Moved {} to {}", m_sWinNoteTitle[m_uiWinListNote], kNotebooks[i]);
@@ -634,11 +636,7 @@ void WindowsView::DrawSampleMenus(const plUiRect& bar)
     m_Ui.OpenPopup(noteMenu);
   }
 
-  auto item = [this](const char* szAction, const char* szIcon = nullptr) {
-    if (szIcon != nullptr)
-      m_Ui.SetNextMenuItemIcon(szIcon);
-    return m_Ui.MenuItem(*m_WinActions.Find(szAction));
-  };
+  auto item = [this](const char* szAction, const char* szIcon = nullptr) { return m_Ui.MenuItem(*m_WinActions.Find(szAction), szIcon); };
 
   m_Ui.BeginMenuBar(bar);
   if (m_Ui.BeginMenu("File"))
@@ -650,7 +648,7 @@ void WindowsView::DrawSampleMenus(const plUiRect& bar)
     {
       for (std::uint32_t i = kWinInboxNote + 1; i < 4; ++i)
       {
-        if (m_Ui.MenuItem(m_sWinNoteTitle[i], plUiStringView(), !m_bWinNoteDeleted[i]))
+        if (m_Ui.MenuItem(m_sWinNoteTitle[i], {.m_bEnabled = !m_bWinNoteDeleted[i]}))
           OpenNote(i);
       }
       m_Ui.EndMenu();
@@ -659,7 +657,7 @@ void WindowsView::DrawSampleMenus(const plUiRect& bar)
     item("note.close");
     item("note.closeothers");
     m_Ui.MenuSeparator();
-    m_Ui.MenuItem("Exit", "Alt+F4", false);
+    m_Ui.MenuItem("Exit", {.m_sShortcut = "Alt+F4", .m_bEnabled = false});
     m_Ui.EndMenu();
   }
   if (m_Ui.BeginMenu("Edit"))
@@ -748,7 +746,7 @@ void WindowsView::DrawSampleToolbar(const plUiRect& bar)
     if (!m_sWinScratchShortcut.empty())
       m_sWinScratchTooltip.append(" (").append(m_sWinScratchShortcut).append(")");
 
-    if (m_Ui.IconButton(m_Ui.GetId(tool.m_szAction), plUiRect(x, bar.y + 4.0f, 28.0f, 28.0f), tool.m_szIcon, m_sWinScratchTooltip, false, !action.m_bEnabled))
+    if (m_Ui.IconButton(m_Ui.GetId(tool.m_szAction), plUiRect(x, bar.y + 4.0f, 28.0f, 28.0f), {.m_szIconPath = tool.m_szIcon, .m_bDisabled = !action.m_bEnabled, .m_sTooltip = m_sWinScratchTooltip}))
       action.Trigger();
     x += 30.0f;
   }
@@ -791,7 +789,7 @@ void WindowsView::DrawNoteList(const plUiRect& pane)
   const float fRowX = list.x + 6.0f;
   const float fRowW = list.width - 12.0f - (bScrolls ? 6.0f : 0.0f);
 
-  float y = m_Ui.BeginScrollArea(m_Ui.GetId("WinNoteList"), list, fContent, m_fWinListScroll, false);
+  float y = m_Ui.BeginScrollArea(m_Ui.GetId("WinNoteList"), list, fContent, m_fWinListScroll, {.m_bFrame = false}).y;
   m_Ui.PushId("WinNotes");
   char szMeta[64];
   for (std::uint32_t uiNote : order)
@@ -840,19 +838,14 @@ void WindowsView::DrawNoteList(const plUiRect& pane)
   if (m_Showcase.m_Overlay == ShowcaseOverlay::Context && m_Showcase.m_uiOverlayFrame == 0)
     m_Ui.OpenPopup(contextId);
 
-  auto item = [this](const char* szAction, const char* szIcon = nullptr) {
-    if (szIcon != nullptr)
-      m_Ui.SetNextMenuItemIcon(szIcon);
-    return m_Ui.MenuItem(*m_WinActions.Find(szAction));
-  };
+  auto item = [this](const char* szAction, const char* szIcon = nullptr) { return m_Ui.MenuItem(*m_WinActions.Find(szAction), szIcon); };
 
   m_Ui.SetNextMenuWidth(224.0f);
   if (m_Ui.BeginContextMenu(contextId, plUiRect(list.x, list.y, list.width, plUiMath::Min(list.height, fContent))))
   {
-    m_Ui.SetNextMenuItemIcon(plUiIcons::kFile);
-    if (m_Ui.MenuItem("Open", "Enter"))
+    if (m_Ui.MenuItem("Open", {.m_sShortcut = "Enter", .m_szIconPath = plUiIcons::kFile}))
       OpenNote(m_uiWinListNote);
-    m_Ui.MenuItem("Open in a new window", plUiStringView(), false);
+    m_Ui.MenuItem("Open in a new window", {.m_bEnabled = false});
     m_Ui.MenuSeparator();
     item("note.rename");
     item("edit.copy", plUiIcons::kCopy);
@@ -1065,7 +1058,7 @@ float WindowsView::DrawDialogLaunchers(float x, float y, float w)
   for (std::uint32_t i = 0; i < PLUI_ARRAY_SIZE(szLabels); ++i)
   {
     const plUiRect r(x + (i % 2) * (fButtonW + 8.0f), y + kWinSectionBody + (i / 2) * (kWinButtonHeight + 8.0f), fButtonW, kWinButtonHeight);
-    if (!m_Ui.Button(m_Ui.GetId(szLabels[i]), r, szLabels[i], plUiButtonStyle::Secondary))
+    if (!m_Ui.Button(m_Ui.GetId(szLabels[i]), r, szLabels[i]))
       continue;
 
     switch (i)
@@ -1103,14 +1096,13 @@ float WindowsView::DrawTooltipSamples(float x, float y, float w)
   // An icon button names itself, a plain tooltip is one line, and a rich one has a title over wrapped text.
   const float fTop = y + kWinSectionBody;
   const float fButtonW = plUiMath::Floor((w - kWinButtonHeight - 16.0f) * 0.5f);
-  m_Ui.IconButton(m_Ui.GetId("TipIcon"), plUiRect(x, fTop, kWinButtonHeight, kWinButtonHeight), plUiIcons::kSearch, "Find in notes (Ctrl+F)");
+  m_Ui.IconButton(m_Ui.GetId("TipIcon"), plUiRect(x, fTop, kWinButtonHeight, kWinButtonHeight), {.m_szIconPath = plUiIcons::kSearch, .m_sTooltip = "Find in notes (Ctrl+F)"});
 
   const plUiRect plain(x + kWinButtonHeight + 8.0f, fTop, fButtonW, kWinButtonHeight);
-  m_Ui.Button(m_Ui.GetId("TipPlain"), plain, "Plain tooltip", plUiButtonStyle::Secondary);
-  m_Ui.Tooltip(m_Ui.GetId("TipPlain"), "One line that names the control");
+  m_Ui.Button(m_Ui.GetId("TipPlain"), plain, "Plain tooltip", {.m_sTooltip = "One line that names the control"});
 
   const plUiRect rich(plain.Right() + 8.0f, fTop, fButtonW, kWinButtonHeight);
-  m_Ui.Button(m_Ui.GetId("TipRich"), rich, "Rich tooltip", plUiButtonStyle::Secondary);
+  m_Ui.Button(m_Ui.GetId("TipRich"), rich, "Rich tooltip");
   m_Ui.Tooltip(m_Ui.GetId("TipRich"), "Autosave", "Notes save a moment after you stop typing, and again when the window closes.");
   m_vWinTooltipSpot = plUiVec2(rich.x + 28.0f, rich.y + rich.height * 0.5f);
 
@@ -1279,7 +1271,7 @@ void WindowsView::DrawDialogs()
   {
     const plUiRect c = m_Ui.GetPopupContentRect();
     m_Ui.Label(plUiFontSlot::SemiBold, plUiRect(c.x + 20.0f, c.y, 300.0f, 44.0f), "Preferences", 15.0f, T.m_Text);
-    if (m_Ui.IconButton(m_Ui.GetId("ModalClose"), plUiRect(c.x + 404.0f, c.y + 10.0f, 24.0f, 24.0f), plUiIcons::kClose, "Close (Esc)"))
+    if (m_Ui.IconButton(m_Ui.GetId("ModalClose"), plUiRect(c.x + 404.0f, c.y + 10.0f, 24.0f, 24.0f), {.m_szIconPath = plUiIcons::kClose, .m_sTooltip = "Close (Esc)"}))
       m_bModalOpen = false;
     m_Ui.HLine(c.x, c.y + 44.0f, c.width, T.m_Line);
 
@@ -1297,13 +1289,13 @@ void WindowsView::DrawDialogs()
     textSize.m_fFontSize = 12.5f;
     plUiSpinBox::DrawInt(m_Ui, m_Ui.GetId("ModalTextSize"), row("Card text size"), m_WinPrefsTextSpin, m_iWinPrefsTextSize, textSize);
     const plUiRect toggle = row("Dot grid");
-    m_Ui.Toggle(m_Ui.GetId("ModalGrid"), toggle.x, toggle.y + 5.0f, "", m_bWinPrefsGrid);
+    m_Ui.Toggle(m_Ui.GetId("ModalGrid"), plUiRect(toggle.x, toggle.y + 5.0f, 34.0f, 20.0f), "", m_bWinPrefsGrid);
 
     m_Ui.Label(plUiFontSlot::Body, plUiRect(c.x + 20.0f, c.y + 170.0f, 400.0f, 16.0f), "Apply changes the board and the details pane.", 12.0f, T.m_TextFaint);
     m_Ui.HLine(c.x, c.y + 209.0f, c.width, T.m_Line);
-    if (m_Ui.Button(m_Ui.GetId("ModalCancel"), plUiRect(c.x + 220.0f, c.y + 218.0f, 96.0f, 30.0f), "Cancel", plUiButtonStyle::Secondary))
+    if (m_Ui.Button(m_Ui.GetId("ModalCancel"), plUiRect(c.x + 220.0f, c.y + 218.0f, 96.0f, 30.0f), "Cancel"))
       m_bModalOpen = false;
-    if (m_Ui.Button(m_Ui.GetId("ModalApply"), plUiRect(c.x + 324.0f, c.y + 218.0f, 96.0f, 30.0f), "Apply", plUiButtonStyle::Primary))
+    if (m_Ui.Button(m_Ui.GetId("ModalApply"), plUiRect(c.x + 324.0f, c.y + 218.0f, 96.0f, 30.0f), "Apply", {.m_Style = plUiButtonStyle::Primary}))
     {
       m_bModalOpen = false;
       m_iWinTextSize = m_iWinPrefsTextSize;
@@ -1329,12 +1321,12 @@ void WindowsView::DrawDialogs()
     sText = plUiString8::Format("The note and its {} cards go to the bin. Undo delete brings them back.", kWinCardCount - 1);
     m_Ui.Label(plUiFontSlot::Body, plUiRect(c.x + 20.0f, c.y + 54.0f, 380.0f, 57.0f), sText, 13.0f, T.m_TextDim, plUiTextHAlign::Left, plUiTextVAlign::Top, true);
 
-    if (m_Ui.Button(m_Ui.GetId("ConfirmKeep"), plUiRect(c.x + 144.0f, c.y + 130.0f, 124.0f, 30.0f), "Keep note", plUiButtonStyle::Secondary))
+    if (m_Ui.Button(m_Ui.GetId("ConfirmKeep"), plUiRect(c.x + 144.0f, c.y + 130.0f, 124.0f, 30.0f), "Keep note"))
     {
       m_bConfirmOpen = false;
       m_sLastResult = plUiString8::Format("Kept {}", sNote);
     }
-    if (m_Ui.Button(m_Ui.GetId("ConfirmDelete"), plUiRect(c.x + 276.0f, c.y + 130.0f, 124.0f, 30.0f), "Delete note", plUiButtonStyle::Danger))
+    if (m_Ui.Button(m_Ui.GetId("ConfirmDelete"), plUiRect(c.x + 276.0f, c.y + 130.0f, 124.0f, 30.0f), "Delete note", {.m_Style = plUiButtonStyle::Danger}))
     {
       m_bConfirmOpen = false;
       DeleteNote(m_uiWinDeleteTarget);

@@ -44,13 +44,12 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessContainersSnapshot)
     tabs[2].m_bClosable = true;
     c.TabBar(c.GetId("tabs"), plUiRect(0, 0, 700, 32), tabs, uiTab);
 
-    const float y = c.BeginScrollArea(c.GetId("scroll"), plUiRect(0, 40, 300, 200), 400.0f, fScroll);
+    const float y = c.BeginScrollArea(c.GetId("scroll"), plUiRect(0, 40, 300, 200), 400.0f, fScroll).y;
     c.TreeNode(c.GetId("root"), plUiRect(0, y, 280, 24), 0, "Root", false, &bExpanded);
     c.TreeNode(c.GetId("child"), plUiRect(0, y + 24, 280, 24), 1, "Child", true);
     c.EndScrollArea();
 
-    plUiRect a, b;
-    c.Splitter(c.GetId("split"), plUiRect(0, 250, 400, 100), true, fSplit, 50.0f, 50.0f, a, b);
+    c.Splitter(c.GetId("split"), plUiRect(0, 250, 400, 100), fSplit, {.m_bVertical = true, .m_fMinA = 50.0f, .m_fMinB = 50.0f});
     c.Callout(c.GetId("tip"), plUiRect(0, 360, 300, 60), "Tip", "Body", true);
     c.Badge(0, 430, "NEW", plUiColor8(255, 0, 0));
 
@@ -110,10 +109,10 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessMenusSnapshot)
     c.BeginMenuBar(plUiRect(0, 0, 800, 28));
     if (c.BeginMenu("File"))
     {
-      c.MenuItem("Open", "Ctrl+O");
+      c.MenuItem("Open", {.m_sShortcut = "Ctrl+O"});
       c.MenuSeparator();
-      c.MenuItem("Wrap", plUiStringView(), true, true);
-      c.MenuItem("Close", plUiStringView(), false);
+      c.MenuItem("Wrap", {.m_bChecked = true});
+      c.MenuItem("Close", {.m_bEnabled = false});
       if (c.BeginMenu("Recent"))
       {
         c.MenuItem("a.txt");

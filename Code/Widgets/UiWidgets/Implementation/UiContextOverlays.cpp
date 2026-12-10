@@ -512,7 +512,7 @@ std::uint32_t plUiContext::SideSheetButtons(plUiSpan<const plUiSheetButton> butt
   for (std::uint32_t i = 0; i < buttons.size(); ++i)
   {
     const plUiSheetButton& button = buttons[i];
-    if (Button(MakeSubId(GetId("##sheetbuttons"), button.m_sLabel), rects[i], button.m_sLabel, button.m_Style, button.m_szIconPath, button.m_bDisabled))
+    if (Button(MakeSubId(GetId("##sheetbuttons"), button.m_sLabel), rects[i], button.m_sLabel, {.m_Style = button.m_Style, .m_szIconPath = button.m_szIconPath, .m_bDisabled = button.m_bDisabled}))
       uiClicked = i;
   }
 
@@ -595,7 +595,7 @@ plUiMessageBoxResult plUiContext::ShowMessageBox(plUiMessageBox& ref_box)
     const plUiId buttonId = MakeSubId(id, szLabel);
     if (bJustOpened && i == 0)
       SetFocus(buttonId);
-    if (Button(buttonId, plUiRect(x, y, kModalButtonWidth, kModalButtonHeight), szLabel, i == 0))
+    if (Button(buttonId, plUiRect(x, y, kModalButtonWidth, kModalButtonHeight), szLabel, {.m_Style = i == 0 ? plUiButtonStyle::Primary : plUiButtonStyle::Secondary}))
       result = buttons[i];
     x += kModalButtonWidth + fGap;
   }
@@ -634,7 +634,7 @@ plUiMessageBoxResult plUiContext::ShowInputDialog(plUiInputDialog& ref_dialog)
   plUiMessageBoxResult result = plUiMessageBoxResult::None;
   const float y = content.y + content.height - kModalButtonHeight;
   const float x = content.x + content.width - kModalButtonWidth * 2.0f - m_Theme.m_fSpacing;
-  if (Button(MakeSubId(id, "OK"), plUiRect(x, y, kModalButtonWidth, kModalButtonHeight), "OK", true) || bEnter)
+  if (Button(MakeSubId(id, "OK"), plUiRect(x, y, kModalButtonWidth, kModalButtonHeight), "OK", {.m_Style = plUiButtonStyle::Primary}) || bEnter)
     result = plUiMessageBoxResult::Ok;
   if (Button(MakeSubId(id, "Cancel"), plUiRect(x + kModalButtonWidth + m_Theme.m_fSpacing, y, kModalButtonWidth, kModalButtonHeight), "Cancel"))
     result = plUiMessageBoxResult::Cancel;

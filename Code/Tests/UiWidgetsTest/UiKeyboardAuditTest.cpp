@@ -45,9 +45,9 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, KeyboardButtonsAndToggles)
   auto frame = [&](plUiContext& ui) {
     if (ui.Button(ui.GetId("Button"), plUiRect(10, 10, 100, 30), "Go"))
       ++iClicks;
-    ui.Button(ui.GetId("Disabled"), plUiRect(10, 50, 100, 30), "Off", false, nullptr, true);
-    ui.Toggle(ui.GetId("Toggle"), 10, 90, "Toggle", bToggle);
-    ui.Checkbox(ui.GetId("Check"), 10, 130, "Check", bCheck);
+    ui.Button(ui.GetId("Disabled"), plUiRect(10, 50, 100, 30), "Off", {.m_bDisabled = true});
+    ui.Toggle(ui.GetId("Toggle"), plUiRect(10, 90, 200, 20), "Toggle", bToggle);
+    ui.Checkbox(ui.GetId("Check"), plUiRect(10, 130, 200, 20), "Check", bCheck);
     if (ui.Link(ui.GetId("Link"), plUiRect(10, 170, 100, 20), "Link"))
       ++iLinks;
   };
@@ -87,9 +87,9 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, KeyboardRangesAndChoices)
   auto frame = [&](plUiContext& ui) {
     ui.Slider(ui.GetId("Slider"), plUiRect(10, 10, 200, 40), "Value", fValue, 0.0f, 100.0f);
     ui.Segmented(ui.GetId("Segmented"), plUiRect(10, 60, 300, 30), segments, uiSegment);
-    ui.Radio(ui.GetId("RadioA"), 10, 100, "A", 0, uiRadio);
-    ui.Radio(ui.GetId("RadioB"), 10, 130, "B", 1, uiRadio);
-    ui.Radio(ui.GetId("RadioC"), 10, 160, "C", 2, uiRadio);
+    ui.Radio(ui.GetId("RadioA"), plUiRect(10, 100, 200, 20), "A", 0, uiRadio);
+    ui.Radio(ui.GetId("RadioB"), plUiRect(10, 130, 200, 20), "B", 1, uiRadio);
+    ui.Radio(ui.GetId("RadioC"), plUiRect(10, 160, 200, 20), "C", 2, uiRadio);
     ui.NumericStepper(ui.GetId("Stepper"), plUiRect(10, 200, 120, 30), iStepper, 0, 10, 1);
   };
 
@@ -185,8 +185,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, KeyboardTabsTreeAndSplitter)
   auto frame = [&](plUiContext& ui) {
     ui.TabBar(ui.GetId("Tabs"), plUiRect(10, 10, 500, 30), tabs, uiTab, &uiClosed);
     ui.TreeNode(ui.GetId("Node"), plUiRect(10, 50, 200, 24), 0, "Node", false, &bExpanded);
-    plUiRect a, b;
-    ui.Splitter(ui.GetId("Split"), plUiRect(10, 100, 400, 200), false, fSplit, 50.0f, 50.0f, a, b);
+    ui.Splitter(ui.GetId("Split"), plUiRect(10, 100, 400, 200), fSplit, {.m_fMinA = 50.0f, .m_fMinB = 50.0f});
   };
 
   PLUI_TEST_BOOL(TabTo(h, h.Ui().GetId("Tabs"), frame));
@@ -274,4 +273,28 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, KeyboardOverlaysCloseOnEscape)
   Press(h, plUiKey::Escape, sheet);
   h.Frame(sheet);
   PLUI_TEST_BOOL(!bSheet);
+}
+
+PLUI_CREATE_SIMPLE_TEST(UiWidgets, KeyboardSkipsDisabledChoices)
+{
+  plUiWidgetsTestHarness h;
+
+  // Arrows in a radio group pass over a disabled option, and a click on a disabled toggle changes nothing.
+  std::uint32_t uiRadio = 0;
+  bool bToggle = false;
+  auto frame = [&](plUiContext& ui) {
+    ui.Radio(ui.GetId("RadioA"), plUiRect(10, 10, 200, 20), "A", 0, uiRadio);
+    ui.Radio(ui.GetId("RadioB"), plUiRect(10, 40, 200, 20), "B", 1, uiRadio, {.m_bDisabled = true});
+    ui.Radio(ui.GetId("RadioC"), plUiRect(10, 70, 200, 20), "C", 2, uiRadio);
+    ui.Toggle(ui.GetId("Toggle"), plUiRect(10, 100, 200, 30), "Toggle", bToggle, {.m_bDisabled = true});
+  };
+
+  PLUI_TEST_BOOL(TabTo(h, h.Ui().GetId("RadioA"), frame));
+  Press(h, plUiKey::Down, frame);
+  PLUI_TEST_INT(uiRadio, 2);
+  Press(h, plUiKey::Up, frame);
+  PLUI_TEST_INT(uiRadio, 0);
+
+  h.Click(plUiVec2(20, 115), frame);
+  PLUI_TEST_BOOL(!bToggle);
 }

@@ -216,7 +216,7 @@ namespace
         m_fDocumentHeight = m_Ui.MeasureTextHeight(plUiFontSlot::Body, m_sDocument, 14.0f, fTextWidth);
       }
       const float fContentH = m_fDocumentHeight + 24.0f;
-      const float fTop = m_Ui.BeginScrollArea(m_Ui.GetId("BenchDocument"), area, fContentH, m_fDocumentScroll);
+      const float fTop = m_Ui.BeginScrollArea(m_Ui.GetId("BenchDocument"), area, fContentH, m_fDocumentScroll).y;
       m_Ui.Label(plUiFontSlot::Body, plUiRect(area.x + 12.0f, fTop + 12.0f, fTextWidth, m_fDocumentHeight), m_sDocument, 14.0f, T.m_Text, plUiTextHAlign::Left, plUiTextVAlign::Top, true);
       m_Ui.EndScrollArea();
     }
@@ -235,9 +235,9 @@ namespace
         switch (i % 4)
         {
           case 0: m_Ui.Button(m_Ui.GetId("b"), plUiRect(x, y, fCellW - 16.0f, 28.0f), kWords[i % PLUI_ARRAY_SIZE(kWords)]); break;
-          case 1: m_Ui.Checkbox(m_Ui.GetId("c"), x, y + 4.0f, kWords[(i + 3) % PLUI_ARRAY_SIZE(kWords)], m_bForm[i]); break;
+          case 1: m_Ui.Checkbox(m_Ui.GetId("c"), plUiRect(x, y + 4.0f, fCellW - 16.0f, 20.0f), kWords[(i + 3) % PLUI_ARRAY_SIZE(kWords)], m_bForm[i]); break;
           case 2: m_Ui.Slider(static_cast<std::uint32_t>(m_Ui.GetId("s")), plUiRect(x, y, fCellW - 16.0f, 28.0f), kWords[(i + 5) % PLUI_ARRAY_SIZE(kWords)], m_fForm[i], 0.0f, 100.0f); break;
-          default: m_Ui.Toggle(m_Ui.GetId("t"), x, y + 4.0f, kWords[(i + 7) % PLUI_ARRAY_SIZE(kWords)], m_bForm[i]); break;
+          default: m_Ui.Toggle(m_Ui.GetId("t"), plUiRect(x, y + 4.0f, fCellW - 16.0f, 20.0f), kWords[(i + 7) % PLUI_ARRAY_SIZE(kWords)], m_bForm[i]); break;
         }
         m_Ui.PopId();
       }

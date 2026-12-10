@@ -35,8 +35,8 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessControlsSnapshot)
   auto frame = [&](plUiContext& c)
   {
     c.Button(c.GetId("build"), plUiRect(10, 10, 100, 30), "Build");
-    c.Button(c.GetId("deploy"), plUiRect(120, 10, 100, 30), "Deploy", false, nullptr, true);
-    c.IconButton(c.GetId("run"), plUiRect(230, 10, 30, 30), plUiIcons::kPlay, "Run", true);
+    c.Button(c.GetId("deploy"), plUiRect(120, 10, 100, 30), "Deploy", {.m_bDisabled = true});
+    c.IconButton(c.GetId("run"), plUiRect(230, 10, 30, 30), {.m_szIconPath = plUiIcons::kPlay, .m_bToggled = true, .m_sTooltip = "Run"});
     c.Link(plUiRect(270, 10, 60, 20), "Docs");
     c.Toggle(10, 50, "Wrap", bWrap);
     c.Checkbox(10, 80, "Verbose", bVerbose);
@@ -54,7 +54,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessControlsSnapshot)
     chip.m_bSelected = true;
     c.Chip(c.GetId("chip"), plUiVec2(10, 370), chip);
     c.Fact(plUiRect(10, 400, 200, 40), "Branch", "main");
-    c.SplitButton(c.GetId("split"), plUiRect(10, 450, 160, 30), "Build", plUiButtonStyle::Primary, nullptr, false, "Ctrl+B");
+    c.SplitButton(c.GetId("split"), plUiRect(10, 450, 160, 30), "Build", {.m_Style = plUiButtonStyle::Primary, .m_sKeyHint = "Ctrl+B"});
     c.TokenDropdown(c.GetId("token"), plUiRect(10, 490, 80, 24), kConfigs, uiToken);
   };
   h.Frame(frame);

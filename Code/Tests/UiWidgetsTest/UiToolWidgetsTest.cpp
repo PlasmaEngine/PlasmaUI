@@ -237,7 +237,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, SplitButtonAndTokenDropdown)
   bool bMenuOpen = false;
   const plUiRect rect(10, 10, 160, 32);
   auto frame = [&](plUiContext& ui) {
-    const plUiSplitButtonResult r = ui.SplitButton(ui.GetId("build"), rect, "Build", plUiButtonStyle::Primary, nullptr, false, "F7");
+    const plUiSplitButtonResult r = ui.SplitButton(ui.GetId("build"), rect, "Build", {.m_Style = plUiButtonStyle::Primary, .m_sKeyHint = "F7"});
     if (r != plUiSplitButtonResult::None)
       result = r;
     bMenuOpen = ui.BeginSplitButtonMenu(ui.GetId("build"), rect);
@@ -262,7 +262,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, SplitButtonAndTokenDropdown)
   h.Key(plUiKey::Escape);
   h.Frame(frame);
   h.Click(plUiVec2(40, 26), [&](plUiContext& ui) {
-    const plUiSplitButtonResult r = ui.SplitButton(ui.GetId("build"), rect, "Build", plUiButtonStyle::Primary, nullptr, true);
+    const plUiSplitButtonResult r = ui.SplitButton(ui.GetId("build"), rect, "Build", {.m_Style = plUiButtonStyle::Primary, .m_bDisabled = true});
     if (r != plUiSplitButtonResult::None)
       result = r;
   });
@@ -325,7 +325,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, QuietButtonAndCharts)
   plUiWidgetsTestHarness h;
   int iClicks = 0;
   auto frame = [&](plUiContext& ui) {
-    if (ui.Button(ui.GetId("quiet"), plUiRect(10, 10, 100, 30), "Cancel", plUiButtonStyle::Quiet))
+    if (ui.Button(ui.GetId("quiet"), plUiRect(10, 10, 100, 30), "Cancel", {.m_Style = plUiButtonStyle::Quiet}))
       ++iClicks;
   };
   h.Click(plUiVec2(50, 25), frame);
@@ -351,4 +351,56 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, QuietButtonAndCharts)
   // A bar chart narrower than its bars keeps the newest values: 5 values need 5 * 2 + 4 * 2 = 18 units.
   h.Frame([&](plUiContext& ui) { ui.BarChart(plUiRect(0, 0, 10, 20), std::span(values), 0.0f, &colors[0]); });
   PLUI_TEST_INT(h.Output().m_Vertices.size(), 3 * 4);
+}
+
+PLUI_CREATE_SIMPLE_TEST(UiWidgets, OptionStructs)
+{
+  plUiWidgetsTestHarness h;
+
+  // A scroll area gives back where its content starts on both axes: the padded corner with a frame, the region's
+  // own corner without one.
+  float fScrollY = 0.0f;
+  plUiVec2 vFramed(0, 0), vPlain(0, 0);
+  h.Frame([&](plUiContext& ui) {
+    vFramed = ui.BeginScrollArea(ui.GetId("framed"), plUiRect(10, 20, 200, 100), 50.0f, fScrollY);
+    ui.EndScrollArea();
+    vPlain = ui.BeginScrollArea(ui.GetId("plain"), plUiRect(10, 20, 200, 100), 50.0f, fScrollY, {.m_bFrame = false});
+    ui.EndScrollArea();
+  });
+  PLUI_TEST_BOOL(vFramed.x > 10.0f && vFramed.y > 20.0f);
+  PLUI_TEST_FLOAT(vPlain.x, 10.0f, 0.001f);
+  PLUI_TEST_FLOAT(vPlain.y, 20.0f, 0.001f);
+
+  // A disabled button ignores clicks; an enabled one with options reports them.
+  int iClicks = 0;
+  auto buttons = [&](plUiContext& ui) {
+    if (ui.Button(ui.GetId("off"), plUiRect(10, 10, 100, 30), "Off", {.m_Style = plUiButtonStyle::Primary, .m_bDisabled = true}))
+      iClicks += 10;
+    if (ui.Button(ui.GetId("on"), plUiRect(120, 10, 100, 30), "On", {.m_szIconPath = plUiIcons::kPlus, .m_sTooltip = "Adds one"}))
+      ++iClicks;
+  };
+  h.Click(plUiVec2(50, 25), buttons);
+  h.Click(plUiVec2(160, 25), buttons);
+  PLUI_TEST_INT(iClicks, 1);
+
+  // A menu item's options carry its icon and state; a disabled item cannot be chosen.
+  bool bOpen = false;
+  bool bChosen = false;
+  auto menu = [&](plUiContext& ui) {
+    ui.BeginMenuBar(plUiRect(0, 0, 400, 28));
+    bOpen = ui.BeginMenu("File");
+    if (bOpen)
+    {
+      if (ui.MenuItem("Off", {.m_sShortcut = "Ctrl+O", .m_bEnabled = false, .m_szIconPath = plUiIcons::kFolder}))
+        bChosen = true;
+      ui.EndMenu();
+    }
+    ui.EndMenuBar();
+  };
+  h.Click(plUiVec2(20, 14), menu);
+  h.Frame(menu);
+  PLUI_TEST_BOOL(bOpen);
+  h.Key(plUiKey::Enter);
+  h.Frame(menu);
+  PLUI_TEST_BOOL(!bChosen);
 }
