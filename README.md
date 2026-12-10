@@ -6,7 +6,7 @@
   <a href="https://plasmagui.com/"><b>Website</b></a> &nbsp;·&nbsp;
   <a href="https://plasmagui.com/showcase.html"><b>Live showcase (WebGPU)</b></a> &nbsp;·&nbsp;
   <a href="https://plasmagui.com/docs.html"><b>Documentation</b></a> &nbsp;·&nbsp;
-  <a href="CHANGELOG.md">Changelog</a>
+  <a href="https://plasmagui.com/docs-changelog.html">Changelog</a>
 </p>
 
 # Plasma UI
@@ -111,7 +111,7 @@ There is no hosted CI. Build every target and run these suites locally before op
 
 `UiBackendTest` runs the DX12 conformance cases twice: on the first hardware adapter, and on WARP, the software rasteriser that machines without a GPU fall back to. `PLUI_DX12_ADAPTER=warp` makes any Plasma UI app skip the hardware adapters the same way, for example to reproduce what a user in a virtual machine sees.
 
-The documentation at [plasmagui.com/docs.html](https://plasmagui.com/docs.html) shows how to [write a first app](https://plasmagui.com/docs-first-app.html) with `plUiApp`, goes through [every widget](https://plasmagui.com/docs-widgets.html), and covers [accessibility](https://plasmagui.com/docs-accessibility.html). [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
+The documentation at [plasmagui.com/docs.html](https://plasmagui.com/docs.html) shows how to [write a first app](https://plasmagui.com/docs-first-app.html) with `plUiApp`, goes through [every widget](https://plasmagui.com/docs-widgets.html), and covers [accessibility](https://plasmagui.com/docs-accessibility.html). The [changelog](https://plasmagui.com/docs-changelog.html) lists what changed in each version. It lives on the website: to add release notes, edit `src/docs/changelog.html` in the website repository and put your entry under *Unreleased*.
 
 ### Performance
 
@@ -133,7 +133,7 @@ The CPU time is the whole of `plUiApp::RenderFrame()`: input, widgets, layout, t
 ./Tools/package.ps1
 ```
 
-This builds and writes two zips to `Output/`, named after the version in `Code/Core/UiCore/UiCoreVersion.h`: `PlasmaUI-<version>-Windows-x64-SDK.zip` (headers, import libraries, DLLs, PDBs, the showcase, `LICENSE` and the third-party notices, with a README on the compiler definitions to use) and `PlasmaUI-<version>-Showcase-Web.zip` (the browser showcase, ready to serve). Bump the version there and add its `CHANGELOG.md` section before packaging a release.
+This builds and writes two zips to `Output/`, named after the version in `Code/Core/UiCore/UiCoreVersion.h`: `PlasmaUI-<version>-Windows-x64-SDK.zip` (headers, import libraries, DLLs, PDBs, the showcase, `LICENSE` and the third-party notices, with a README on the compiler definitions to use) and `PlasmaUI-<version>-Showcase-Web.zip` (the browser showcase, ready to serve). Bump the version there and give it a section on the [changelog page](https://plasmagui.com/docs-changelog.html) before packaging a release.
 
 ## Building on Linux
 

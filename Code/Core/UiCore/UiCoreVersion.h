@@ -5,8 +5,8 @@
 
 /// \brief PlasmaUI's version, following semantic versioning. Before 1.0.0 a minor version may change the API.
 ///
-/// CHANGELOG.md at the repository root lists what changed in each version. A host can check the version it compiles
-/// against with PLASMAUI_VERSION_AT_LEAST().
+/// https://plasmagui.com/docs-changelog.html lists what changed in each version. A host can check the version it
+/// compiles against with PLASMAUI_VERSION_AT_LEAST().
 #define PLASMAUI_VERSION_MAJOR 0
 #define PLASMAUI_VERSION_MINOR 5
 #define PLASMAUI_VERSION_PATCH 0

@@ -13,7 +13,7 @@
       include/   headers of every Windows module, laid out as the sources include them (<UiCore/...>)
       lib/       import libraries
       bin/       DLLs and PDBs, FreeType, and UiShowcase.exe as a demo
-      LICENSE, THIRD_PARTY_NOTICES.md, CHANGELOG.md, README.md (how to compile and link against the SDK)
+      LICENSE, THIRD_PARTY_NOTICES.md, README.md (how to compile and link against the SDK, and where the changelog is)
 
     PlasmaUI-<version>-Showcase-Web.zip
       UiShowcase.html, .js, .wasm and .data, LICENSE and THIRD_PARTY_NOTICES.md. Serve the folder over HTTP and open
@@ -142,7 +142,6 @@ try {
     }
 
     Copy-ReleaseDocs $sdk
-    Copy-Item (Join-Path $RepoRoot 'CHANGELOG.md') $sdk
     @"
 # Plasma UI $version SDK for Windows x64
 
@@ -169,7 +168,8 @@ third-party code inside, THIRD_PARTY_NOTICES.md.
 ``include/UiCore/UiCoreVersion.h`` is the version these files were built from.
 
 Plasma UI is built with PlasmaBuild (https://plasmabuild.com/). The documentation is at https://plasmagui.com/docs.html;
-to embed Plasma UI from source instead, see https://plasmagui.com/docs-setup.html#embedding.
+to embed Plasma UI from source instead, see https://plasmagui.com/docs-setup.html#embedding. What changed in each
+version is at https://plasmagui.com/docs-changelog.html.
 "@ | Set-Content -Encoding utf8 (Join-Path $sdk 'README.md')
 
     New-Zip $sdk (Join-Path $outDir "$sdkName-SDK.zip")
