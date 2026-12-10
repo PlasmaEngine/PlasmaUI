@@ -13,14 +13,6 @@
 
 // --- plUiShortcut ---
 
-plUiShortcut::plUiShortcut(plUiKey key, bool bCtrl, bool bShift, bool bAlt)
-  : m_Key(key)
-{
-  m_Modifiers.m_bCtrl = bCtrl;
-  m_Modifiers.m_bShift = bShift;
-  m_Modifiers.m_bAlt = bAlt;
-}
-
 bool plUiShortcut::Matches(const plUiKeyEvent& e) const
 {
   return IsValid() && !e.m_bRepeat && e.m_Key == m_Key && e.m_Modifiers == m_Modifiers;
@@ -184,8 +176,10 @@ std::uint32_t plUiContext::ProcessShortcuts(plUiActionRegistry& ref_actions)
     ++i;
   }
 
+  PLUI_SUPPRESS_DEPRECATED_BEGIN
   if (uiCount > 0)
     m_Input.UpdateShorthands();
+  PLUI_SUPPRESS_DEPRECATED_END
   return uiCount;
 }
 
@@ -534,7 +528,7 @@ bool plUiContext::BeginMenu(plUiStringView sLabel, bool bEnabled)
       OpenPopup(menuId);
       bOpen = true;
     }
-    else if (IsHot(r) && m_Input.WasPressed(plUiMouseButton::Left))
+    else if (IsHot(r) && m_Input.WasButtonPressed(plUiMouseButton::Left))
     {
       OpenPopup(menuId);
       bOpen = true;
@@ -589,7 +583,7 @@ void plUiContext::BeginMenuBar(const plUiRect& rect)
     return;
 
   // Alt alone or F10 toggles keyboard focus on the bar.
-  if (m_bAltTapped || m_Input.WasShortcutPressed(plUiKey::F10, false))
+  if (m_bAltTapped || m_Input.WasShortcutPressed(plUiKey::F10))
   {
     ConsumeKey(plUiKey::F10);
     if (m_uiBarFocusId == m_uiBarId || m_bBarMenuOpen)
@@ -674,7 +668,7 @@ void plUiContext::EndMenuBar()
 
 bool plUiContext::BeginContextMenu(plUiId id, const plUiRect& triggerRect)
 {
-  if (!IsPopupOpen(id) && m_Input.WasReleased(plUiMouseButton::Right) && m_uiActiveId == 0 && IsCurrentLayerHovered() &&
+  if (!IsPopupOpen(id) && m_Input.WasButtonReleased(plUiMouseButton::Right) && m_uiActiveId == 0 && IsCurrentLayerHovered() &&
       Hit(triggerRect, m_Input.m_vMousePos) && IsMouseInHitClip())
   {
     OpenPopup(id);

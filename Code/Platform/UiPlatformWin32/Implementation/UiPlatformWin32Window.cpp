@@ -223,7 +223,7 @@ long long __stdcall UiPlatformWin32WndProc(void* pRawHwnd, unsigned int msg, uns
 
       // While a button is held the window has the capture and keeps getting moves, so the position only goes away
       // when nothing is held.
-      if (!input.IsDown(plUiMouseButton::Left) && !input.IsDown(plUiMouseButton::Right) && !input.IsDown(plUiMouseButton::Middle))
+      if (!input.IsButtonDown(plUiMouseButton::Left) && !input.IsButtonDown(plUiMouseButton::Right) && !input.IsButtonDown(plUiMouseButton::Middle))
       {
         input.m_vMousePos = plUiVec2(-10000.0f, -10000.0f);
         ev.m_bMouseMoved = true;
@@ -571,8 +571,9 @@ bool plUiPlatformWin32Window::DispatchMessages()
 void plUiPlatformWin32Window::CollectEvents(plUiWindowEvents& out_events)
 {
   m_Pending.m_Input.m_fDpiScale = m_fDpiScale;
-  m_Pending.m_fDpiScale = m_fDpiScale;
-  m_Pending.m_Input.UpdateShorthands();
+  PLUI_SUPPRESS_DEPRECATED_BEGIN
+  m_Pending.m_fDpiScale = m_fDpiScale; // the deprecated copy, until it goes
+  PLUI_SUPPRESS_DEPRECATED_END
   out_events = m_Pending;
 
   // Held state (buttons down, modifiers, position, focus) carries over; everything that happened is cleared.
@@ -1034,7 +1035,7 @@ void plUiPlatformWin32Window::OnButton(plUiMouseButton button, bool bDown, std::
   input.m_ButtonReleased[iButton] = true;
 
   // Clear the state first: ReleaseCapture() sends WM_CAPTURECHANGED synchronously.
-  if (!input.IsDown(plUiMouseButton::Left) && !input.IsDown(plUiMouseButton::Right) && !input.IsDown(plUiMouseButton::Middle) && ::GetCapture() == hWnd)
+  if (!input.IsButtonDown(plUiMouseButton::Left) && !input.IsButtonDown(plUiMouseButton::Right) && !input.IsButtonDown(plUiMouseButton::Middle) && ::GetCapture() == hWnd)
     ::ReleaseCapture();
 }
 
@@ -1072,7 +1073,6 @@ void plUiPlatformWin32Window::UpdateDpiScale(std::uint32_t uiDpi)
 
   m_fDpiScale = fScale;
   m_Pending.m_bDpiChanged = true;
-  m_Pending.m_fDpiScale = fScale;
 
   // The IME's caret rectangle is in physical pixels: the next SetTextInput() places it again at the new scale, even
   // though the logical request did not change.

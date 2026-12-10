@@ -89,6 +89,11 @@ void plUiContext::BeginFrame(plUiDrawBuilder& ref_builder, const plUiTheme& them
   m_pBuilder = &ref_builder;
   m_Theme = theme;
   m_Input = input;
+
+  // Keeps the deprecated shorthands right for programs that still read them, whatever the host did.
+  PLUI_SUPPRESS_DEPRECATED_BEGIN
+  m_Input.UpdateShorthands();
+  PLUI_SUPPRESS_DEPRECATED_END
   m_fDeltaTime = m_uiFrame == 0 ? 0.0f : plUiMath::Clamp(fTimeSeconds - m_fTime, 0.0f, 0.25f);
   m_fTime = fTimeSeconds;
   ++m_uiFrame;
@@ -193,7 +198,7 @@ void plUiContext::BeginFrame(plUiDrawBuilder& ref_builder, const plUiTheme& them
   m_bHasOpenOverlay = !m_PopupStack.empty();
   UpdateHoverLayer();
 
-  if (m_Input.m_bEscapePressed)
+  if (m_Input.WasKeyPressed(plUiKey::Escape))
     m_uiFocusedInputId = 0;
 
   // Tab and Shift+Tab move the focus along last frame's Tab order, inside the topmost modal while one is open.
@@ -260,7 +265,7 @@ void plUiContext::EndFrame()
 
   m_bHasOpenOverlay = !m_PopupStack.empty();
 
-  bool bAnyButtonDown = m_Input.m_bMouseDown;
+  bool bAnyButtonDown = m_Input.IsButtonDown(plUiMouseButton::Left);
   for (int i = 0; i < (int)plUiMouseButton::Count; ++i)
     bAnyButtonDown |= m_Input.m_ButtonDown[i];
   if (!bAnyButtonDown)
@@ -365,7 +370,9 @@ void plUiContext::ConsumeKey(plUiKey key)
     if (m_Input.m_KeyEvents[i].m_Key == key)
       m_Input.m_KeyEvents.erase(m_Input.m_KeyEvents.begin() + i);
   }
+  PLUI_SUPPRESS_DEPRECATED_BEGIN
   m_Input.UpdateShorthands();
+  PLUI_SUPPRESS_DEPRECATED_END
 }
 
 void plUiContext::ConsumeMousePresses()
@@ -373,7 +380,9 @@ void plUiContext::ConsumeMousePresses()
   for (int i = 0; i < (int)plUiMouseButton::Count; ++i)
     m_Input.m_ButtonPressed[i] = false;
   m_Input.m_uiClickCount = 0;
+  PLUI_SUPPRESS_DEPRECATED_BEGIN
   m_Input.UpdateShorthands();
+  PLUI_SUPPRESS_DEPRECATED_END
 }
 
 void plUiContext::PushHitClip(const plUiRect& rect)
@@ -408,7 +417,7 @@ bool plUiContext::ButtonBehavior(plUiId id, const plUiRect& rect, bool* out_pHov
   const bool bOver = Hit(rect, m_Input.m_vMousePos) && IsMouseInHitClip();
   const bool bHovered = (m_uiActiveId == id) ? bOver : IsHot(rect);
 
-  if (bHovered && m_uiActiveId == 0 && m_Input.WasPressed(button))
+  if (bHovered && m_uiActiveId == 0 && m_Input.WasButtonPressed(button))
   {
     m_uiActiveId = id;
     m_uiActivePressButton = static_cast<plUiId>(button);
@@ -416,14 +425,14 @@ bool plUiContext::ButtonBehavior(plUiId id, const plUiRect& rect, bool* out_pHov
   }
 
   const bool bMine = m_uiActiveId == id && m_uiActivePressButton == static_cast<plUiId>(button);
-  const bool bHeld = bMine && m_Input.IsDown(button);
-  bool bClicked = bMine && m_Input.WasReleased(button) && bOver;
+  const bool bHeld = bMine && m_Input.IsButtonDown(button);
+  bool bClicked = bMine && m_Input.WasButtonReleased(button) && bOver;
 
   // A screen reader's Press or Select is a left click.
   if (button == plUiMouseButton::Left && TakeAccessAction(id, plUiAccessAction::Press | plUiAccessAction::Select))
     bClicked = true;
 
-  if (bMine && !m_Input.IsDown(button))
+  if (bMine && !m_Input.IsButtonDown(button))
     m_uiActiveId = 0;
 
   m_uiLastItemId = id;
@@ -486,7 +495,7 @@ bool plUiContext::IsHot(const plUiRect& rect) const
 
 bool plUiContext::WasClicked(const plUiRect& rect) const
 {
-  return m_Input.m_bMousePressed && IsHot(rect);
+  return m_Input.WasButtonPressed(plUiMouseButton::Left) && IsHot(rect);
 }
 
 void plUiContext::Label(plUiFontSlot slot, const plUiRect& rect, plUiStringView sText, float fSize, const plUiColor8& color,

@@ -139,7 +139,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, CommandPaletteFiltersAndRuns)
   // The registry overload triggers the chosen action.
   plUiActionRegistry actions;
   int iRebuilds = 0;
-  actions.Add("build.rebuild", "Rebuild", plUiShortcut(plUiKey::B, true, true), [&]() { ++iRebuilds; });
+  actions.Add("build.rebuild", "Rebuild", plUiShortcut(plUiKey::B, plUiModifiers::Ctrl() | plUiModifiers::Shift()), [&]() { ++iRebuilds; });
   actions.Add("build.clean", "Clean");
   bool bRan = false;
   state.Open();

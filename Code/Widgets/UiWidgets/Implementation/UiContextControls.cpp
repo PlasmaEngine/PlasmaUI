@@ -398,7 +398,7 @@ bool plUiContext::TextInput(std::uint32_t uiInputId, const plUiRect& rect, plUiS
     SetCursor(plUiCursor::IBeam);
 
   // A click inside focuses the field and a click anywhere else unfocuses it, unless the click lands on a higher layer.
-  if (m_Input.m_bMousePressed && m_iCurrentLayer == GetTopLayer())
+  if (m_Input.WasButtonPressed(plUiMouseButton::Left) && m_iCurrentLayer == GetTopLayer())
   {
     if (Hit(rect, m_Input.m_vMousePos) && IsMouseInHitClip())
       m_uiFocusedInputId = uiInputId;
@@ -411,10 +411,10 @@ bool plUiContext::TextInput(std::uint32_t uiInputId, const plUiRect& rect, plUiS
   {
     MarkTextInput(uiInputId);
 
-    if (m_Input.m_bEnterPressed)
+    if (m_Input.WasKeyPressed(plUiKey::Enter))
       m_uiFocusedInputId = 0;
 
-    if (m_Input.m_bBackspacePressed && !ref_sText.empty())
+    if (m_Input.WasKeyPressed(plUiKey::Backspace) && !ref_sText.empty())
     {
       plUiUtf8::PopBack(ref_sText);
       bChanged = true;
@@ -638,7 +638,7 @@ bool plUiContext::Dropdown(plUiId id, const plUiRect& rect, plUiSpan<const char*
   // Keys on the focused, closed trigger.
   if (!bOpen && bFocused && IsKeyboardLayer() && uiCount > 0)
   {
-    if (KeyPressed(plUiKey::Space, false) || KeyPressed(plUiKey::Enter, false) || KeyPressed(plUiKey::F4, false) || m_Input.WasShortcutPressed(plUiKey::Down, false, false, true))
+    if (KeyPressed(plUiKey::Space, false) || KeyPressed(plUiKey::Enter, false) || KeyPressed(plUiKey::F4, false) || m_Input.WasShortcutPressed(plUiKey::Down, plUiModifiers::Alt()))
     {
       // The opening key must not also pick an item in the list drawn below.
       bOpenNow = true;

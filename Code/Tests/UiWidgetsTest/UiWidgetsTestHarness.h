@@ -30,7 +30,6 @@ public:
   {
     m_Output.Clear();
     m_Builder.Begin(m_Output, plUiRectU32(0, 0, (std::uint32_t)m_vSize.x, (std::uint32_t)m_vSize.y));
-    Input.UpdateShorthands();
     m_Ui.BeginFrame(m_Builder, m_Theme, Input, m_fTime);
     func(m_Ui);
     m_Ui.EndFrame();

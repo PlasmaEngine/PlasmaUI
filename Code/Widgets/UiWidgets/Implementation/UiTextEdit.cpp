@@ -310,7 +310,7 @@ bool plUiTextEdit::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, pl
   };
 
   // Focus that arrived by Tab selects everything when asked to.
-  if (ref_ui.HasFocus(id) && !s.m_bHadFocus && options.m_bSelectAllOnFocus && !in.WasPressed(plUiMouseButton::Left))
+  if (ref_ui.HasFocus(id) && !s.m_bHadFocus && options.m_bSelectAllOnFocus && !in.WasButtonPressed(plUiMouseButton::Left))
     s.SelectAll();
 
   // --- mouse ---
@@ -320,7 +320,7 @@ bool plUiTextEdit::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, pl
   if (bHovered || bHeld)
     ref_ui.SetCursor(plUiCursor::IBeam);
 
-  if (bHeld && in.WasPressed(plUiMouseButton::Left))
+  if (bHeld && in.WasButtonPressed(plUiMouseButton::Left))
   {
     const bool bWasFocused = ref_ui.HasFocus(id);
     ref_ui.SetFocus(id);
@@ -358,7 +358,7 @@ bool plUiTextEdit::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, pl
     s.m_bDragSelecting = false;
 
   // a press anywhere else takes the focus away
-  if (in.WasPressed(plUiMouseButton::Left) && !plUiContext::Hit(rect, in.m_vMousePos) && ref_ui.HasFocus(id))
+  if (in.WasButtonPressed(plUiMouseButton::Left) && !plUiContext::Hit(rect, in.m_vMousePos) && ref_ui.HasFocus(id))
     ref_ui.ClearFocus();
 
   // --- clear button ---

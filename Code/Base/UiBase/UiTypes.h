@@ -93,6 +93,18 @@ private:
   type(const type&) = delete;               \
   type& operator=(const type&) = delete
 
+/// Marks API that is replaced and goes away in the next minor version. The message names the replacement.
+#define PLUI_DEPRECATED(msg) [[deprecated(msg)]]
+
+/// Brackets code that still has to touch deprecated API, such as the code keeping a deprecated field filled.
+#if defined(_MSC_VER) && !defined(__clang__)
+#  define PLUI_SUPPRESS_DEPRECATED_BEGIN __pragma(warning(push)) __pragma(warning(disable : 4996))
+#  define PLUI_SUPPRESS_DEPRECATED_END __pragma(warning(pop))
+#else
+#  define PLUI_SUPPRESS_DEPRECATED_BEGIN _Pragma("GCC diagnostic push") _Pragma("GCC diagnostic ignored \"-Wdeprecated-declarations\"")
+#  define PLUI_SUPPRESS_DEPRECATED_END _Pragma("GCC diagnostic pop")
+#endif
+
 /// The index value meaning "none".
 inline constexpr std::uint32_t plUiInvalidIndex = 0xFFFFFFFFu;
 

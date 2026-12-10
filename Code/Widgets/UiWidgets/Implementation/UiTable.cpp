@@ -59,7 +59,7 @@ namespace plUiTableShared
     b.PushClip(rect);
     ref_ui.PushId(static_cast<std::uint64_t>(id));
 
-    if (!in.IsDown(plUiMouseButton::Left))
+    if (!in.IsButtonDown(plUiMouseButton::Left))
       ref_header.m_iResizing = -1;
 
     // Screen readers get every column header, scrolled out of view or not, in a header row.
@@ -105,7 +105,7 @@ namespace plUiTableShared
       if (bSepHovered || bSepHeld)
         ref_ui.SetCursor(plUiCursor::ResizeEW);
 
-      if (bSepHeld && in.WasPressed(plUiMouseButton::Left))
+      if (bSepHeld && in.WasButtonPressed(plUiMouseButton::Left))
       {
         if (in.m_uiClickCount >= 2)
         {
@@ -777,7 +777,7 @@ plUiTableResult plUiTable::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& 
   bool bHeld = false;
   ref_ui.ButtonBehavior(id, body, &bHovered, &bHeld);
 
-  if (bHeld && in.WasPressed(plUiMouseButton::Left))
+  if (bHeld && in.WasButtonPressed(plUiMouseButton::Left))
   {
     ref_ui.SetFocus(id);
     const std::uint32_t uiRow = rowAt(in.m_vMousePos.y);
@@ -799,7 +799,7 @@ plUiTableResult plUiTable::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& 
     }
   }
 
-  if (in.WasPressed(plUiMouseButton::Right) && ref_ui.IsHot(body))
+  if (in.WasButtonPressed(plUiMouseButton::Right) && ref_ui.IsHot(body))
   {
     ref_ui.SetFocus(id);
     const std::uint32_t uiRow = rowAt(in.m_vMousePos.y);
@@ -811,7 +811,7 @@ plUiTableResult plUiTable::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& 
     }
   }
 
-  if (in.WasPressed(plUiMouseButton::Left) && !plUiContext::Hit(rect, in.m_vMousePos) && ref_ui.HasFocus(id))
+  if (in.WasButtonPressed(plUiMouseButton::Left) && !plUiContext::Hit(rect, in.m_vMousePos) && ref_ui.HasFocus(id))
     ref_ui.ClearFocus();
 
   if (bHovered)

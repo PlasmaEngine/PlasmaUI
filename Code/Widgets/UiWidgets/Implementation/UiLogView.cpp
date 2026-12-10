@@ -839,7 +839,7 @@ void plUiLogView::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, con
   else if (bHovered || bHeld)
     ref_ui.SetCursor(plUiCursor::IBeam);
 
-  if (bHeld && in.WasPressed(plUiMouseButton::Left))
+  if (bHeld && in.WasButtonPressed(plUiMouseButton::Left))
   {
     ref_ui.SetFocus(id);
 
@@ -910,7 +910,7 @@ void plUiLogView::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, con
     s.m_bPressOnLink = false;
   }
 
-  if (in.WasPressed(plUiMouseButton::Left) && !plUiContext::Hit(rect, in.m_vMousePos) && ref_ui.HasFocus(id))
+  if (in.WasButtonPressed(plUiMouseButton::Left) && !plUiContext::Hit(rect, in.m_vMousePos) && ref_ui.HasFocus(id))
     ref_ui.ClearFocus();
 
   // --- settle the scroll position; being at the end means following the tail ---

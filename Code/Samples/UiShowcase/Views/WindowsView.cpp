@@ -217,14 +217,14 @@ void WindowsView::RegisterWindowActions()
   auto report = [this](const char* szText) { return plUiFunction<void()>([this, szText]() { m_sLastResult = szText; }); };
 
   // File
-  m_WinActions.Add("note.new", "New note", plUiShortcut(plUiKey::N, true), report("New note"));
-  m_WinActions.Add("note.open", "Open...", plUiShortcut(plUiKey::O, true), plUiFunction<void()>([this]() { OpenFileFromAction(); }));
-  m_WinActions.Add("note.folder", "Choose notes folder...", plUiShortcut(plUiKey::O, true, true), plUiFunction<void()>([this]() { ChooseFolderFromAction(); }));
-  m_WinActions.Add("note.close", "Close note", plUiShortcut(plUiKey::W, true), plUiFunction<void()>([this]() { CloseNote(m_uiWinOpenNote); }));
+  m_WinActions.Add("note.new", "New note", plUiShortcut(plUiKey::N, plUiModifiers::Ctrl()), report("New note"));
+  m_WinActions.Add("note.open", "Open...", plUiShortcut(plUiKey::O, plUiModifiers::Ctrl()), plUiFunction<void()>([this]() { OpenFileFromAction(); }));
+  m_WinActions.Add("note.folder", "Choose notes folder...", plUiShortcut(plUiKey::O, plUiModifiers::Ctrl() | plUiModifiers::Shift()), plUiFunction<void()>([this]() { ChooseFolderFromAction(); }));
+  m_WinActions.Add("note.close", "Close note", plUiShortcut(plUiKey::W, plUiModifiers::Ctrl()), plUiFunction<void()>([this]() { CloseNote(m_uiWinOpenNote); }));
   m_WinActions.Add("note.closeothers", "Close other notes...", plUiShortcut(), plUiFunction<void()>([this]() { AskToCloseOtherNotes(); }));
 
   // Edit
-  m_WinActions.Add("edit.undo", "Undo delete", plUiShortcut(plUiKey::Z, true), plUiFunction<void()>([this]() {
+  m_WinActions.Add("edit.undo", "Undo delete", plUiShortcut(plUiKey::Z, plUiModifiers::Ctrl()), plUiFunction<void()>([this]() {
     if (m_uiWinLastDeleted == plUiInvalidIndex)
       return;
     const std::uint32_t uiNote = m_uiWinLastDeleted;
@@ -233,14 +233,14 @@ void WindowsView::RegisterWindowActions()
     OpenNote(uiNote);
     m_sLastResult = plUiString8::Format("Brought back {}", m_sWinNoteTitle[uiNote]);
   }));
-  m_WinActions.Add("edit.copy", "Copy title", plUiShortcut(plUiKey::C, true, true), plUiFunction<void()>([this]() {
+  m_WinActions.Add("edit.copy", "Copy title", plUiShortcut(plUiKey::C, plUiModifiers::Ctrl() | plUiModifiers::Shift()), plUiFunction<void()>([this]() {
     m_Ui.GetPlatformServices().SetClipboardText(m_sWinNoteTitle[m_uiWinListNote]);
     m_sLastResult = plUiString8::Format("Copied the title {}", m_sWinNoteTitle[m_uiWinListNote]);
   }));
-  m_WinActions.Add("edit.find", "Find in notes", plUiShortcut(plUiKey::F, true), report("Find in notes"));
+  m_WinActions.Add("edit.find", "Find in notes", plUiShortcut(plUiKey::F, plUiModifiers::Ctrl()), report("Find in notes"));
 
   // View
-  plUiAction& details = m_WinActions.Add("view.details", "Details pane", plUiShortcut(plUiKey::Grave, true));
+  plUiAction& details = m_WinActions.Add("view.details", "Details pane", plUiShortcut(plUiKey::Grave, plUiModifiers::Ctrl()));
   details.m_bCheckable = true;
   details.m_bChecked = true;
   plUiAction& grid = m_WinActions.Add("view.grid", "Dot grid");
@@ -258,12 +258,12 @@ void WindowsView::RegisterWindowActions()
       plUiContext::ZoomCanvas(m_WinBoard, m_WinBoard.m_fZoom * fFactor, m_vWinBoardView * 0.5f, WinBoardDesc(false));
     });
   };
-  m_WinActions.Add("view.zoomin", "Zoom in", plUiShortcut(plUiKey::Equals, true), zoomBy(kWinZoomStep));
-  m_WinActions.Add("view.zoomout", "Zoom out", plUiShortcut(plUiKey::Minus, true), zoomBy(1.0f / kWinZoomStep));
-  m_WinActions.Add("view.actual", "Actual size", plUiShortcut(plUiKey::Key0, true), plUiFunction<void()>([this]() {
+  m_WinActions.Add("view.zoomin", "Zoom in", plUiShortcut(plUiKey::Equals, plUiModifiers::Ctrl()), zoomBy(kWinZoomStep));
+  m_WinActions.Add("view.zoomout", "Zoom out", plUiShortcut(plUiKey::Minus, plUiModifiers::Ctrl()), zoomBy(1.0f / kWinZoomStep));
+  m_WinActions.Add("view.actual", "Actual size", plUiShortcut(plUiKey::Key0, plUiModifiers::Ctrl()), plUiFunction<void()>([this]() {
     plUiContext::ZoomCanvas(m_WinBoard, 1.0f, m_vWinBoardView * 0.5f, WinBoardDesc(false));
   }));
-  m_WinActions.Add("view.fit", "Fit cards", plUiShortcut(plUiKey::Key1, false, true), plUiFunction<void()>([this]() {
+  m_WinActions.Add("view.fit", "Fit cards", plUiShortcut(plUiKey::Key1, plUiModifiers::Shift()), plUiFunction<void()>([this]() {
     plUiContext::FrameCanvas(m_WinBoard, WinCardBounds(*this, m_uiWinOpenNote), m_vWinBoardView, 32.0f, WinBoardDesc(false));
   }));
   m_WinActions.Add("view.arrange", "Arrange cards", plUiShortcut(), plUiFunction<void()>([this]() {
@@ -273,14 +273,14 @@ void WindowsView::RegisterWindowActions()
   }));
 
   // Note
-  m_WinActions.Add("note.done", "Mark as done", plUiShortcut(plUiKey::D, true), plUiFunction<void()>([this]() {
+  m_WinActions.Add("note.done", "Mark as done", plUiShortcut(plUiKey::D, plUiModifiers::Ctrl()), plUiFunction<void()>([this]() {
     m_bWinNoteDone[m_uiWinListNote] = m_WinActions.Find("note.done")->m_bChecked;
     m_sLastResult = m_bWinNoteDone[m_uiWinListNote] ? plUiString8::Format("Marked {} as done", m_sWinNoteTitle[m_uiWinListNote]) : plUiString8::Format("Marked {} as open", m_sWinNoteTitle[m_uiWinListNote]);
   })).m_bCheckable = true;
   m_WinActions.Add("note.rename", "Rename...", plUiShortcut(plUiKey::F2), plUiFunction<void()>([this]() { AskToRenameNote(m_uiWinListNote); }));
   m_WinActions.Add("card.next", "Next card", plUiShortcut(plUiKey::F8), plUiFunction<void()>([this]() { SelectCard((m_uiWinCard + 1) % kWinCardCount); }));
-  m_WinActions.Add("card.previous", "Previous card", plUiShortcut(plUiKey::F8, false, true), plUiFunction<void()>([this]() { SelectCard((m_uiWinCard + kWinCardCount - 1) % kWinCardCount); }));
-  m_WinActions.Add("note.preferences", "Preferences...", plUiShortcut(plUiKey::Comma, true), plUiFunction<void()>([this]() { m_bModalOpen = true; }));
+  m_WinActions.Add("card.previous", "Previous card", plUiShortcut(plUiKey::F8, plUiModifiers::Shift()), plUiFunction<void()>([this]() { SelectCard((m_uiWinCard + kWinCardCount - 1) % kWinCardCount); }));
+  m_WinActions.Add("note.preferences", "Preferences...", plUiShortcut(plUiKey::Comma, plUiModifiers::Ctrl()), plUiFunction<void()>([this]() { m_bModalOpen = true; }));
   m_WinActions.Add("note.delete", "Delete note...", plUiShortcut(plUiKey::Delete), plUiFunction<void()>([this]() { AskToDeleteNote(m_uiWinListNote); }));
 
   // Help
@@ -803,7 +803,7 @@ void WindowsView::DrawNoteList(const plUiRect& pane)
     bool bHovered = false;
     if (m_Ui.ButtonBehavior(m_Ui.GetId(static_cast<std::uint64_t>(uiNote)), row, &bHovered))
       OpenNote(uiNote);
-    if (bHovered && m_Ui.GetInput().WasPressed(plUiMouseButton::Right))
+    if (bHovered && m_Ui.GetInput().WasButtonPressed(plUiMouseButton::Right))
       m_uiWinListNote = uiNote;
 
     const bool bSelected = uiNote == m_uiWinListNote;

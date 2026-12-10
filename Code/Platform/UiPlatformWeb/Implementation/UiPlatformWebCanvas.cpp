@@ -259,8 +259,9 @@ bool plUiPlatformWebCanvas::PumpEvents(plUiWindowEvents& out_events)
 void plUiPlatformWebCanvas::CollectEvents(plUiWindowEvents& out_events)
 {
   m_Pending.m_Input.m_fDpiScale = m_fDpiScale;
-  m_Pending.m_fDpiScale = m_fDpiScale;
-  m_Pending.m_Input.UpdateShorthands();
+  PLUI_SUPPRESS_DEPRECATED_BEGIN
+  m_Pending.m_fDpiScale = m_fDpiScale; // the deprecated copy, until it goes
+  PLUI_SUPPRESS_DEPRECATED_END
   out_events = m_Pending;
 
   // Held state (buttons down, modifiers, position, focus) carries over; everything that happened is cleared.
@@ -618,7 +619,6 @@ void plUiPlatformWebCanvas::OnResize(double fCssWidth, double fCssHeight, double
   {
     m_fDpiScale = fScale;
     m_Pending.m_bDpiChanged = true;
-    m_Pending.m_fDpiScale = fScale;
   }
 
   if (!(size == m_ClientSize))
