@@ -1,0 +1,220 @@
+{
+  "machine": "Ryzen 9 9900X, RTX-class GPU, Windows 11, DX12, Release build",
+  "target": 0.1,
+  "headroom": {
+    "cpuMedian": 1.25,
+    "cpuMin": 1.15
+  },
+  "pages": {
+    "UiBench|1920x1080@1|canvas": {
+      "cpuMin": 0.44,
+      "cpuMedian": 0.512,
+      "allocs": 16
+    },
+    "UiBench|1920x1080@1|document": {
+      "cpuMin": 3.766,
+      "cpuMedian": 4.725,
+      "allocs": 3786
+    },
+    "UiBench|1920x1080@1|form": {
+      "cpuMin": 0.152,
+      "cpuMedian": 0.168,
+      "allocs": 7
+    },
+    "UiBench|1920x1080@1|log": {
+      "cpuMin": 0.179,
+      "cpuMedian": 0.205,
+      "allocs": 2
+    },
+    "UiBench|1920x1080@1|table": {
+      "cpuMin": 0.147,
+      "cpuMedian": 0.162,
+      "allocs": 43
+    },
+    "UiBench|3840x2160@1|canvas": {
+      "cpuMin": 1.694,
+      "cpuMedian": 1.929,
+      "allocs": 16
+    },
+    "UiBench|3840x2160@1|document": {
+      "cpuMin": 6.203,
+      "cpuMedian": 7.622,
+      "allocs": 2320
+    },
+    "UiBench|3840x2160@1|form": {
+      "cpuMin": 0.293,
+      "cpuMedian": 0.332,
+      "allocs": 8
+    },
+    "UiBench|3840x2160@1|log": {
+      "cpuMin": 0.34,
+      "cpuMedian": 0.382,
+      "allocs": 2
+    },
+    "UiBench|3840x2160@1|table": {
+      "cpuMin": 0.283,
+      "cpuMedian": 0.316,
+      "allocs": 85
+    },
+    "UiBench|3840x2160@2|canvas": {
+      "cpuMin": 0.44,
+      "cpuMedian": 0.515,
+      "allocs": 16
+    },
+    "UiBench|3840x2160@2|document": {
+      "cpuMin": 2.751,
+      "cpuMedian": 4.671,
+      "allocs": 3786
+    },
+    "UiBench|3840x2160@2|form": {
+      "cpuMin": 0.152,
+      "cpuMedian": 0.171,
+      "allocs": 7
+    },
+    "UiBench|3840x2160@2|log": {
+      "cpuMin": 0.183,
+      "cpuMedian": 0.255,
+      "allocs": 2
+    },
+    "UiBench|3840x2160@2|table": {
+      "cpuMin": 0.154,
+      "cpuMedian": 0.24,
+      "allocs": 43
+    },
+    "UiShowcase|1920x1080@1|Controls": {
+      "cpuMin": 0.152,
+      "cpuMedian": 0.184,
+      "allocs": 358
+    },
+    "UiShowcase|1920x1080@1|Data": {
+      "cpuMin": 0.242,
+      "cpuMedian": 0.35,
+      "allocs": 522
+    },
+    "UiShowcase|1920x1080@1|Motion": {
+      "cpuMin": 0.179,
+      "cpuMedian": 0.206,
+      "allocs": 296
+    },
+    "UiShowcase|1920x1080@1|Stage": {
+      "cpuMin": 0.16,
+      "cpuMedian": 0.182,
+      "allocs": 245
+    },
+    "UiShowcase|1920x1080@1|Surface": {
+      "cpuMin": 0.212,
+      "cpuMedian": 0.24,
+      "allocs": 941
+    },
+    "UiShowcase|1920x1080@1|Text": {
+      "cpuMin": 0.306,
+      "cpuMedian": 0.439,
+      "allocs": 827
+    },
+    "UiShowcase|1920x1080@1|Tools": {
+      "cpuMin": 0.246,
+      "cpuMedian": 0.398,
+      "allocs": 874
+    },
+    "UiShowcase|1920x1080@1|Type": {
+      "cpuMin": 0.078,
+      "cpuMedian": 0.088,
+      "allocs": 127
+    },
+    "UiShowcase|1920x1080@1|Windows": {
+      "cpuMin": 0.463,
+      "cpuMedian": 0.736,
+      "allocs": 1309
+    },
+    "UiShowcase|3840x2160@1|Controls": {
+      "cpuMin": 0.15,
+      "cpuMedian": 0.171,
+      "allocs": 357
+    },
+    "UiShowcase|3840x2160@1|Data": {
+      "cpuMin": 0.251,
+      "cpuMedian": 0.29,
+      "allocs": 522
+    },
+    "UiShowcase|3840x2160@1|Motion": {
+      "cpuMin": 0.278,
+      "cpuMedian": 0.321,
+      "allocs": 300
+    },
+    "UiShowcase|3840x2160@1|Stage": {
+      "cpuMin": 0.16,
+      "cpuMedian": 0.189,
+      "allocs": 245
+    },
+    "UiShowcase|3840x2160@1|Surface": {
+      "cpuMin": 0.213,
+      "cpuMedian": 0.251,
+      "allocs": 941
+    },
+    "UiShowcase|3840x2160@1|Text": {
+      "cpuMin": 0.384,
+      "cpuMedian": 0.455,
+      "allocs": 827
+    },
+    "UiShowcase|3840x2160@1|Tools": {
+      "cpuMin": 0.246,
+      "cpuMedian": 0.279,
+      "allocs": 876
+    },
+    "UiShowcase|3840x2160@1|Type": {
+      "cpuMin": 0.078,
+      "cpuMedian": 0.099,
+      "allocs": 127
+    },
+    "UiShowcase|3840x2160@1|Windows": {
+      "cpuMin": 0.895,
+      "cpuMedian": 1.072,
+      "allocs": 1308
+    },
+    "UiShowcase|3840x2160@2|Controls": {
+      "cpuMin": 0.152,
+      "cpuMedian": 0.24,
+      "allocs": 358
+    },
+    "UiShowcase|3840x2160@2|Data": {
+      "cpuMin": 0.242,
+      "cpuMedian": 0.355,
+      "allocs": 522
+    },
+    "UiShowcase|3840x2160@2|Motion": {
+      "cpuMin": 0.179,
+      "cpuMedian": 0.232,
+      "allocs": 296
+    },
+    "UiShowcase|3840x2160@2|Stage": {
+      "cpuMin": 0.161,
+      "cpuMedian": 0.255,
+      "allocs": 245
+    },
+    "UiShowcase|3840x2160@2|Surface": {
+      "cpuMin": 0.216,
+      "cpuMedian": 0.331,
+      "allocs": 941
+    },
+    "UiShowcase|3840x2160@2|Text": {
+      "cpuMin": 0.299,
+      "cpuMedian": 0.344,
+      "allocs": 827
+    },
+    "UiShowcase|3840x2160@2|Tools": {
+      "cpuMin": 0.239,
+      "cpuMedian": 0.299,
+      "allocs": 874
+    },
+    "UiShowcase|3840x2160@2|Type": {
+      "cpuMin": 0.08,
+      "cpuMedian": 0.092,
+      "allocs": 127
+    },
+    "UiShowcase|3840x2160@2|Windows": {
+      "cpuMin": 0.444,
+      "cpuMedian": 0.515,
+      "allocs": 1309
+    }
+  }
+}

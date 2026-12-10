@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- Source of banner.png, the README banner. To regenerate (Windows, Edge):
+     msedge --headless=new --hide-scrollbars --force-device-scale-factor=2 --window-size=1280,320 \
+       --screenshot=banner.png file:///<repo>/Docs/Images/banner.html
+     showcase.png is: UiShowcase --snapshot showcase.bmp --tab 0 --size 1600x1000, saved as PNG. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; padding: 0; }
+  body { width: 1280px; height: 320px; overflow: hidden; background: #111112; font-family: "Segoe UI", sans-serif; }
+  .banner { position: relative; width: 1280px; height: 320px; overflow: hidden;
+    background: radial-gradient(ellipse 620px 360px at 1010px 330px, rgba(242,56,160,0.20), rgba(242,56,160,0) 70%), #111112; }
+  svg.grid { position: absolute; left: 0; top: 0; }
+  .left { position: absolute; left: 72px; top: 0; height: 320px; display: flex; flex-direction: column; justify-content: center; }
+  .brand { display: flex; align-items: center; gap: 22px; }
+  .word { font-weight: 900; font-style: italic; font-size: 86px; line-height: 1; letter-spacing: -1px; color: #ececee; }
+  .word span { color: #f238a0; }
+  .tag { margin-top: 20px; font-size: 25px; color: #b4b4bb; font-weight: 400; letter-spacing: 0.1px; }
+  .tag b { color: #ececee; font-weight: 600; }
+  .chips { margin-top: 22px; display: flex; gap: 10px; }
+  .chip { font-family: "Cascadia Mono", Consolas, monospace; font-size: 14px; color: #d8d8dc; padding: 6px 12px; border-radius: 7px;
+    background: #1c1c1f; border: 1px solid #2c2c31; }
+  .chip.accent { color: #ffd6ec; background: #3e1529; border-color: #6a2148; }
+  .panel { position: absolute; left: 820px; top: 54px; width: 380px; height: 212px; border-radius: 18px; background: #1d1d20;
+    border: 1px solid #2e2e33; box-shadow: 0 30px 60px rgba(0,0,0,0.55); transform: perspective(900px) rotateY(-16deg) rotateX(4deg); }
+  .panel .title { position: absolute; left: 20px; top: 16px; font-size: 17px; font-weight: 600; color: #ececee; }
+  .panel .db { position: absolute; right: 22px; top: 16px; font-family: "Cascadia Mono", Consolas, monospace; font-size: 17px; color: #f238a0; }
+</style>
+</head>
+<body>
+<div class="banner">
+  <svg class="grid" width="1280" height="320" viewBox="0 0 1280 320">
+    <g stroke="#f238a0" stroke-opacity="0.16" stroke-width="1" fill="none">
+      <line x1="1010" y1="170" x2="640" y2="320"/><line x1="1010" y1="170" x2="760" y2="320"/><line x1="1010" y1="170" x2="880" y2="320"/>
+      <line x1="1010" y1="170" x2="1000" y2="320"/><line x1="1010" y1="170" x2="1120" y2="320"/><line x1="1010" y1="170" x2="1240" y2="320"/>
+      <line x1="1010" y1="170" x2="1360" y2="320"/><line x1="1010" y1="170" x2="1480" y2="320"/>
+      <line x1="1060" y1="232" x2="1280" y2="232"/><line x1="1060" y1="258" x2="1280" y2="258"/><line x1="1060" y1="290" x2="1280" y2="290"/>
+    </g>
+  </svg>
+  <div class="panel">
+    <div class="title">Scope</div><div class="db">-9.8 dB</div>
+    <svg width="380" height="212" viewBox="0 0 380 212" style="position:absolute;left:0;top:0">
+      <g stroke="#2e2e33" stroke-width="1"><line x1="20" y1="70" x2="360" y2="70"/><line x1="20" y1="110" x2="360" y2="110"/><line x1="20" y1="150" x2="360" y2="150"/></g>
+      <path d="M 20 112 C 45 112, 55 128, 75 116 S 100 80, 120 92 S 140 150, 160 154 S 185 96, 205 92 S 225 56, 240 60 S 262 130, 280 124 S 305 100, 325 98 S 350 102, 360 104"
+        fill="none" stroke="#f238a0" stroke-opacity="0.28" stroke-width="9" stroke-linecap="round"/>
+      <path d="M 20 112 C 45 112, 55 128, 75 116 S 100 80, 120 92 S 140 150, 160 154 S 185 96, 205 92 S 225 56, 240 60 S 262 130, 280 124 S 305 100, 325 98 S 350 102, 360 104"
+        fill="none" stroke="#f238a0" stroke-width="3" stroke-linecap="round"/>
+      <g fill="#f238a0">
+        <rect x="22" y="176" width="9" height="20" rx="2" opacity="0.9"/><rect x="36" y="182" width="9" height="14" rx="2" opacity="0.55"/>
+        <rect x="50" y="170" width="9" height="26" rx="2" opacity="0.9"/><rect x="64" y="180" width="9" height="16" rx="2" opacity="0.55"/>
+        <rect x="78" y="186" width="9" height="10" rx="2" opacity="0.4"/><rect x="92" y="174" width="9" height="22" rx="2" opacity="0.75"/>
+        <rect x="106" y="168" width="9" height="28" rx="2" opacity="0.9"/><rect x="120" y="182" width="9" height="14" rx="2" opacity="0.5"/>
+        <rect x="134" y="178" width="9" height="18" rx="2" opacity="0.7"/><rect x="148" y="186" width="9" height="10" rx="2" opacity="0.4"/>
+        <rect x="162" y="172" width="9" height="24" rx="2" opacity="0.85"/><rect x="176" y="180" width="9" height="16" rx="2" opacity="0.6"/>
+        <rect x="190" y="184" width="9" height="12" rx="2" opacity="0.45"/><rect x="204" y="170" width="9" height="26" rx="2" opacity="0.9"/>
+        <rect x="218" y="176" width="9" height="20" rx="2" opacity="0.7"/><rect x="232" y="186" width="9" height="10" rx="2" opacity="0.4"/>
+        <rect x="246" y="180" width="9" height="16" rx="2" opacity="0.6"/><rect x="260" y="174" width="9" height="22" rx="2" opacity="0.8"/>
+        <rect x="274" y="184" width="9" height="12" rx="2" opacity="0.45"/><rect x="288" y="178" width="9" height="18" rx="2" opacity="0.7"/>
+        <rect x="302" y="170" width="9" height="26" rx="2" opacity="0.9"/><rect x="316" y="182" width="9" height="14" rx="2" opacity="0.55"/>
+        <rect x="330" y="176" width="9" height="20" rx="2" opacity="0.75"/><rect x="344" y="186" width="9" height="10" rx="2" opacity="0.4"/>
+      </g>
+    </svg>
+  </div>
+  <div class="left">
+    <div class="brand">
+      <svg width="92" height="92" viewBox="0 0 64 64">
+        <path fill="#e7e7e9" d="M 12.5 14.96 A 6 6 0 0 1 18.41 10 L 25.29 10 A 1.75 1.75 0 0 1 27.02 12.05 L 19.88 52.55 A 1.75 1.75 0 0 1 18.15 54 L 12.77 54 A 6 6 0 0 1 6.86 46.96 Z"/>
+        <path fill="#f238a0" d="M 31.12 11.45 A 1.75 1.75 0 0 1 32.85 10 L 51.23 10 A 6 6 0 0 1 57.14 17.04 L 54.05 34.55 A 1.75 1.75 0 0 1 52.33 36 L 28.88 36 A 1.75 1.75 0 0 1 27.16 33.95 Z"/>
+        <path fill="#a6a6ad" d="M 25.83 41.45 A 1.75 1.75 0 0 1 27.56 40 L 51 40 A 1.75 1.75 0 0 1 52.73 42.05 L 51.5 49.04 A 6 6 0 0 1 45.59 54 L 25.71 54 A 1.75 1.75 0 0 1 23.98 51.95 Z"/>
+      </svg>
+      <div class="word">PLASMA <span>UI</span></div>
+    </div>
+    <div class="tag">GPU-rendered C++20 UI for <b>desktop apps</b>, <b>tools</b> and <b>games</b>.</div>
+    <div class="chips">
+      <div class="chip accent">Direct3D 12</div><div class="chip accent">Vulkan</div><div class="chip accent">WebGPU</div>
+      <div class="chip">Windows &middot; Linux &middot; Browser</div><div class="chip">MIT</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
+

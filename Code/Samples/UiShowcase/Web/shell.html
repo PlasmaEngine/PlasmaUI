@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Plasma Technology | SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plasma UI</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #111214; color: #d8dade;
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+  #status { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px;
+    box-sizing: border-box; pointer-events: none; }
+  #status.hidden { display: none; }
+  #status .box { max-width: 560px; text-align: center; pointer-events: auto; }
+  #status h1 { font-size: 20px; font-weight: 600; margin: 0 0 8px; color: #f2f3f5; }
+  #status p { margin: 0 0 8px; color: #a9adb5; }
+  #status a { color: #7fb2ff; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+<div id="status"><div class="box"><p id="status-text">Loading…</p></div></div>
+<script>
+  (function () {
+    var status = document.getElementById('status');
+    var shownError = false;
+    function showError(title, detail) {
+      if (shownError) return; // the first report says the most
+      shownError = true;
+      status.classList.remove('hidden');
+      status.querySelector('.box').innerHTML = '';
+      var h = document.createElement('h1'); h.textContent = title;
+      var p = document.createElement('p'); p.textContent = detail;
+      var q = document.createElement('p');
+      q.innerHTML = 'Plasma UI draws with WebGPU. Use a current version of Chrome, Edge or Safari, or Firefox with WebGPU ' +
+        'turned on, and check that hardware acceleration is enabled.';
+      status.querySelector('.box').append(h, p, q);
+      document.getElementById('canvas').style.visibility = 'hidden';
+    }
+
+    window.Module = {
+      canvas: document.getElementById('canvas'),
+      // ?arg=--tab&arg=3 passes command-line arguments to main(), as plasmabuild run does.
+      arguments: new URLSearchParams(window.location.search).getAll('arg'),
+      print: function (text) { console.log(text); },
+      printErr: function (text) { console.error(text); },
+      setStatus: function (text) {
+        if (!text) return;
+        var line = document.getElementById('status-text');
+        if (line) line.textContent = text;
+      },
+      monitorRunDependencies: function () {},
+      onRuntimeInitialized: function () { status.classList.add('hidden'); },
+      plUiOnFatalError: function (message) { showError('Plasma UI cannot start', message); },
+      onAbort: function (what) { showError('Plasma UI stopped', String(what)); }
+    };
+
+    if (!navigator.gpu) {
+      showError('WebGPU is not available', 'This browser does not support WebGPU, or it is turned off.');
+    }
+  })();
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

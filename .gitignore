@@ -1,0 +1,28 @@
+# Build outputs & generated workspaces
+Binaries/
+Intermediate/
+Output/
+Workspace/
+x64/
+.vs/
+.vscode/
+.idea/
+compile_commands.json
+/CMakeLists.txt
+
+# Visual Studio & user files
+*.user
+*.suo
+*.sln
+*.vcxproj*
+*.pdb
+*.ilk
+*.exp
+*.log
+
+# Local test artifacts & snapshots
+*.bmp
+*.png
+!Docs/Images/*.png
+plDefaultAssertHandlerOutput.txt
+plMemoryLeaks.txt
