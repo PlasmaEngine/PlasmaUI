@@ -73,6 +73,6 @@ namespace plUiWidgetsShared
   /// Whether the left button went down this frame over rect while nothing else holds the mouse.
   inline bool PressedOver(const plUiContext& ui, const plUiRect& rect, plUiMouseButton button = plUiMouseButton::Left)
   {
-    return ui.GetInput().WasPressed(button) && ui.IsHot(rect);
+    return ui.GetInput().WasButtonPressed(button) && ui.IsHot(rect);
   }
 } // namespace plUiWidgetsShared

@@ -236,7 +236,7 @@ void MotionView::UpdateEaseHandles(const plUiRect& curve)
   {
     plUiVec2& handle = i == 0 ? m_vEaseP1 : m_vEaseP2;
     const std::uint32_t uiId = i == 0 ? WidgetEaseP1 : WidgetEaseP2;
-    if (m_Showcase.m_Input.m_bMousePressed && m_Ui.IsHot(HandleRect(vOrigin + plot.ToLocal(handle), kHandleHitRadius)))
+    if (m_Showcase.m_Input.WasButtonPressed(plUiMouseButton::Left) && m_Ui.IsHot(HandleRect(vOrigin + plot.ToLocal(handle), kHandleHitRadius)))
       m_Ui.SetActiveId(uiId);
     if (m_Ui.GetActiveId() == uiId)
     {
@@ -380,7 +380,7 @@ void MotionView::DrawTimeline(const plUiRect& timeline, std::uint32_t uiWaveColu
 
   // Pressing anywhere over the lane starts scrubbing. Advance() pauses playback while the scrub is active.
   const plUiRect scrubRect(timeline.x + kTrackHeaderW - 6.0f, timeline.y, layout.m_Lane.width + 12.0f, timeline.height);
-  if (m_Showcase.m_Input.m_bMousePressed && m_Ui.IsHot(scrubRect))
+  if (m_Showcase.m_Input.WasButtonPressed(plUiMouseButton::Left) && m_Ui.IsHot(scrubRect))
     m_Ui.SetActiveId(WidgetScrub);
   if (m_Ui.GetActiveId() == WidgetScrub)
     m_fPlayhead = ShowcaseAssets::Saturate((m_Showcase.m_Input.m_vMousePos.x - timeline.x - layout.m_Lane.x) / layout.m_Lane.width) * ShowcaseAssets::kTimelineDuration;

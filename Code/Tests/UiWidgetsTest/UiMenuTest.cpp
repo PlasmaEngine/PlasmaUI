@@ -186,7 +186,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ContextMenuOpensOnRightRelease)
 
 PLUI_CREATE_SIMPLE_TEST(UiWidgets, ShortcutsAndActions)
 {
-  plUiShortcut s(plUiKey::B, true, true);
+  plUiShortcut s(plUiKey::B, plUiModifiers::Ctrl() | plUiModifiers::Shift());
   plUiString sText;
   s.Format(sText);
   PLUI_TEST_STRING(sText, "Ctrl+Shift+B");
@@ -196,7 +196,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ShortcutsAndActions)
   int iBuilds = 0;
   int iToggles = 0;
   plUiActionRegistry actions;
-  actions.Add("Build", "Build", plUiShortcut(plUiKey::B, true), [&]() { ++iBuilds; });
+  actions.Add("Build", "Build", plUiShortcut(plUiKey::B, plUiModifiers::Ctrl()), [&]() { ++iBuilds; });
   plUiAction& toggle = actions.Add("Toggle", "Toggle panel", plUiShortcut(plUiKey::T), [&]() { ++iToggles; });
   toggle.m_bCheckable = true;
 
@@ -235,4 +235,41 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ShortcutsAndActions)
   actions.Find("Build")->m_bEnabled = true;
   PLUI_TEST_BOOL(actions.Trigger("Build"));
   PLUI_TEST_INT(iBuilds, 3);
+}
+
+PLUI_CREATE_SIMPLE_TEST(UiWidgets, ModifiersAndInputHelpers)
+{
+  const plUiModifiers ctrlShift = plUiModifiers::Ctrl() | plUiModifiers::Shift();
+  PLUI_TEST_BOOL(ctrlShift.m_bCtrl && ctrlShift.m_bShift && !ctrlShift.m_bAlt);
+  PLUI_TEST_BOOL(plUiModifiers().IsNone() && !plUiModifiers::Alt().IsNone());
+
+  plUiInputState input;
+  plUiKeyEvent e;
+  e.m_Key = plUiKey::S;
+  e.m_Modifiers = ctrlShift;
+  input.m_KeyEvents.push_back(e);
+
+  // Exactly these modifiers: Ctrl alone or no modifiers is another shortcut.
+  PLUI_TEST_BOOL(input.WasShortcutPressed(plUiKey::S, ctrlShift));
+  PLUI_TEST_BOOL(!input.WasShortcutPressed(plUiKey::S, plUiModifiers::Ctrl()));
+  PLUI_TEST_BOOL(!input.WasShortcutPressed(plUiKey::S));
+  PLUI_TEST_BOOL(plUiShortcut(plUiKey::S, ctrlShift).Matches(e));
+  PLUI_TEST_BOOL(!plUiShortcut(plUiKey::S).Matches(e));
+
+  // A repeat is not a shortcut press.
+  input.m_KeyEvents[0].m_bRepeat = true;
+  PLUI_TEST_BOOL(!input.WasShortcutPressed(plUiKey::S, ctrlShift));
+
+  input.m_ButtonDown[(int)plUiMouseButton::Right] = true;
+  input.m_ButtonPressed[(int)plUiMouseButton::Right] = true;
+  PLUI_TEST_BOOL(input.IsButtonDown(plUiMouseButton::Right) && input.WasButtonPressed(plUiMouseButton::Right));
+  PLUI_TEST_BOOL(!input.WasButtonReleased(plUiMouseButton::Right) && !input.IsButtonDown(plUiMouseButton::Left));
+
+  // The deprecated names still answer the same, for one release.
+  PLUI_SUPPRESS_DEPRECATED_BEGIN
+  PLUI_TEST_BOOL(input.IsDown(plUiMouseButton::Right) && input.WasPressed(plUiMouseButton::Right));
+  PLUI_TEST_BOOL(plUiShortcut(plUiKey::S, true, true).m_Modifiers == ctrlShift);
+  input.m_KeyEvents[0].m_bRepeat = false;
+  PLUI_TEST_BOOL(input.WasShortcutPressed(plUiKey::S, true, true));
+  PLUI_SUPPRESS_DEPRECATED_END
 }

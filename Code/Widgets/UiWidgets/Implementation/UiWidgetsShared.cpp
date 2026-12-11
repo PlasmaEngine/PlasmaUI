@@ -187,7 +187,7 @@ namespace plUiWidgetsShared
 
     if (bHeld)
     {
-      if (ui.GetInput().WasPressed(plUiMouseButton::Left))
+      if (ui.GetInput().WasButtonPressed(plUiMouseButton::Left))
       {
         // a press on the thumb keeps its grab point; a press on the track centres the thumb under the mouse
         const bool bOnThumb = fMouse >= fThumbStart && fMouse < fThumbStart + fThumbLen;

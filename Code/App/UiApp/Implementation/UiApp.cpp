@@ -368,7 +368,6 @@ plUiResult plUiApp::RenderFrame(plUiSwapChainId uiSwapChain, plUiSizeU32 targetS
 
     plUiInputState frameInput = input;
     frameInput.m_fDpiScale = fDpiScale;
-    frameInput.UpdateShorthands();
 
     m_DrawBuilder.Begin(m_DrawOutput, plUiRectU32(0, 0, targetSize.width, targetSize.height), fDpiScale);
     m_Context.BeginFrame(m_DrawBuilder, m_Theme, frameInput, GetTimeSeconds());
@@ -446,7 +445,7 @@ void plUiApp::Tick()
 
   if (events.m_bDpiChanged)
   {
-    BakeFonts(events.m_fDpiScale).IgnoreResult();
+    BakeFonts(events.m_Input.m_fDpiScale).IgnoreResult();
     m_Scheduler.NotifyChange();
   }
 

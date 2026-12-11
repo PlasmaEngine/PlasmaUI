@@ -422,7 +422,7 @@ bool plUiContext::BeginSideSheet(plUiId id, plUiStringView sTitle, float fWidth,
   // dropdowns) close first, because they sit above it.
   const float fSheetWidth = plUiMath::Min(fWidth, m_Viewport.width);
   const plUiRect sheet(m_Viewport.Right() - fSheetWidth, m_Viewport.y, fSheetWidth, m_Viewport.height);
-  if (static_cast<std::int32_t>(uiIndex) == GetTopLayer() && m_Input.WasPressed(plUiMouseButton::Left) && Hit(m_Viewport, m_Input.m_vMousePos) &&
+  if (static_cast<std::int32_t>(uiIndex) == GetTopLayer() && m_Input.WasButtonPressed(plUiMouseButton::Left) && Hit(m_Viewport, m_Input.m_vMousePos) &&
       !Hit(sheet, m_Input.m_vMousePos))
   {
     ClosePopup(id);

@@ -34,7 +34,19 @@ struct PLUI_WIDGETS_API plUiShortcut
   plUiModifiers m_Modifiers;
 
   plUiShortcut() = default;
-  plUiShortcut(plUiKey key, bool bCtrl = false, bool bShift = false, bool bAlt = false);
+
+  /// plUiShortcut(plUiKey::S, plUiModifiers::Ctrl()), or plUiShortcut(plUiKey::F7) for a key on its own.
+  explicit plUiShortcut(plUiKey key, plUiModifiers modifiers = {})
+    : m_Key(key)
+    , m_Modifiers(modifiers)
+  {
+  }
+
+  PLUI_DEPRECATED("Use plUiShortcut(key, plUiModifiers), such as plUiModifiers::Ctrl() | plUiModifiers::Shift().")
+  plUiShortcut(plUiKey key, bool bCtrl, bool bShift = false, bool bAlt = false)
+    : plUiShortcut(key, plUiModifiers{bCtrl, bShift, bAlt})
+  {
+  }
 
   bool IsValid() const { return m_Key != plUiKey::None; }
 

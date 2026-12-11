@@ -25,7 +25,9 @@ namespace
       *pX = plUiMath::Clamp(*pX + dx, 0.0f, vMax.x);
     }
     ref_input.m_vWheel = plUiVec2::MakeZero();
-    ref_input.m_fWheelDelta = 0.0f;
+    PLUI_SUPPRESS_DEPRECATED_BEGIN
+    ref_input.m_fWheelDelta = 0.0f; // the deprecated copy, until it goes
+    PLUI_SUPPRESS_DEPRECATED_END
   }
 
   /// The wheel over a canvas: vertical zooms about the mouse, horizontal (or Shift+vertical) pans sideways.
@@ -47,7 +49,9 @@ namespace
       }
     }
     ref_input.m_vWheel = plUiVec2::MakeZero();
-    ref_input.m_fWheelDelta = 0.0f;
+    PLUI_SUPPRESS_DEPRECATED_BEGIN
+    ref_input.m_fWheelDelta = 0.0f; // the deprecated copy, until it goes
+    PLUI_SUPPRESS_DEPRECATED_END
   }
 } // namespace
 
@@ -105,7 +109,7 @@ float plUiContext::BeginScrollFrame(plUiId id, const plUiRect& rect, const plUiV
   // A pan that EndScrollFrame() started follows the mouse here, before the content is placed, so it moves this frame.
   if (bPan && m_uiActiveId == MakeSubId(id, "##pan"))
   {
-    if (m_Input.IsDown(static_cast<plUiMouseButton>(m_uiActivePressButton)))
+    if (m_Input.IsButtonDown(static_cast<plUiMouseButton>(m_uiActivePressButton)))
     {
       const plUiVec2 vDelta = m_Input.m_vMousePos - m_vPrevMousePos;
       if (pX != nullptr)
@@ -215,7 +219,7 @@ void plUiContext::EndScrollFrame()
   {
     for (const plUiMouseButton button : {plUiMouseButton::Middle, plUiMouseButton::Left})
     {
-      if (m_Input.WasPressed(button))
+      if (m_Input.WasButtonPressed(button))
       {
         m_uiActiveId = MakeSubId(frame.m_Id, "##pan");
         m_uiActivePressButton = static_cast<plUiId>(button);
@@ -305,7 +309,7 @@ plUiCanvas plUiContext::BeginCanvas(plUiId id, const plUiRect& rect, plUiCanvasS
   // A pan that EndCanvas() started follows the mouse here, before the content is placed, so it moves this frame.
   if (m_uiActiveId == MakeSubId(id, "##pan"))
   {
-    if (m_Input.IsDown(static_cast<plUiMouseButton>(m_uiActivePressButton)))
+    if (m_Input.IsButtonDown(static_cast<plUiMouseButton>(m_uiActivePressButton)))
     {
       ref_state.m_vPan -= (m_Input.m_vMousePos - m_vPrevMousePos) / ref_state.m_fZoom;
       SetCursor(plUiCursor::Move);
@@ -379,7 +383,7 @@ void plUiContext::EndCanvas()
   {
     for (const plUiMouseButton button : {plUiMouseButton::Middle, plUiMouseButton::Left})
     {
-      if (m_Input.WasPressed(button))
+      if (m_Input.WasButtonPressed(button))
       {
         m_uiActiveId = MakeSubId(frame.m_Id, "##pan");
         m_uiActivePressButton = static_cast<plUiId>(button);
@@ -403,7 +407,7 @@ bool plUiContext::CanvasNode(plUiId id, plUiVec2& ref_vPos, const plUiVec2& vSiz
 
   // A held node follows the mouse once it has moved a few pixels from the press, so a click does not nudge it.
   bool bDragging = false;
-  if (m_uiActiveId == id && m_uiActivePressButton == static_cast<plUiId>(plUiMouseButton::Left) && m_Input.IsDown(plUiMouseButton::Left))
+  if (m_uiActiveId == id && m_uiActivePressButton == static_cast<plUiId>(plUiMouseButton::Left) && m_Input.IsButtonDown(plUiMouseButton::Left))
   {
     if (!m_bCanvasNodeMoved && (m_Input.m_vMousePos - m_vCanvasNodePress).GetLengthSquared() > 9.0f)
     {

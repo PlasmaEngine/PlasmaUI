@@ -299,7 +299,7 @@ plUiTreeResult plUiTree::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& re
   bool bHeld = false;
   ref_ui.ButtonBehavior(id, body, &bHovered, &bHeld);
 
-  if (bHeld && in.WasPressed(plUiMouseButton::Left))
+  if (bHeld && in.WasButtonPressed(plUiMouseButton::Left))
   {
     ref_ui.SetFocus(id);
     const std::uint32_t uiRow = rowAt(in.m_vMousePos.y);
@@ -333,7 +333,7 @@ plUiTreeResult plUiTree::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& re
     }
   }
 
-  if (in.WasPressed(plUiMouseButton::Right) && ref_ui.IsHot(body))
+  if (in.WasButtonPressed(plUiMouseButton::Right) && ref_ui.IsHot(body))
   {
     ref_ui.SetFocus(id);
     const std::uint32_t uiRow = rowAt(in.m_vMousePos.y);
@@ -345,7 +345,7 @@ plUiTreeResult plUiTree::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& re
     }
   }
 
-  if (in.WasPressed(plUiMouseButton::Left) && !plUiContext::Hit(rect, in.m_vMousePos) && ref_ui.HasFocus(id))
+  if (in.WasButtonPressed(plUiMouseButton::Left) && !plUiContext::Hit(rect, in.m_vMousePos) && ref_ui.HasFocus(id))
     ref_ui.ClearFocus();
 
   // A screen reader selects, expands, collapses or scrolls to an item by its row's id.

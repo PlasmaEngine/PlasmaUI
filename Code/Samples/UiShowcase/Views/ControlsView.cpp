@@ -144,13 +144,13 @@ void ControlsView::DrawTouchStickSection(plUiLayout::VStack& ref_column)
   const plUiRect row = ref_column.Take(80.0f);
   const plUiRect pad(row.x, row.y, plUiMath::Min(row.width * 0.55f, 220.0f), row.height);
 
-  if (m_Showcase.m_Input.m_bMousePressed && m_Ui.IsHot(pad))
+  if (m_Showcase.m_Input.WasButtonPressed(plUiMouseButton::Left) && m_Ui.IsHot(pad))
   {
     m_Ui.SetActiveId(WidgetTouchStick);
     m_vStickCenter = plUiTouchMath::ComputeStickCenter(pad, m_Showcase.m_Input.m_vMousePos, true, kRadius);
   }
 
-  const bool bHeld = m_Ui.GetActiveId() == WidgetTouchStick && m_Showcase.m_Input.m_bMouseDown;
+  const bool bHeld = m_Ui.GetActiveId() == WidgetTouchStick && m_Showcase.m_Input.IsButtonDown(plUiMouseButton::Left);
   const plUiVec2 vCenter = bHeld ? m_vStickCenter : plUiTouchMath::ComputeStickCenter(pad, plUiVec2::MakeZero(), false, kRadius);
   const plUiVec2 vOffset = bHeld ? m_Showcase.m_Input.m_vMousePos - vCenter : plUiVec2::MakeZero();
   const plUiVec2 vKnob = vCenter + plUiTouchMath::ClampToRadius(vOffset, kRadius);
@@ -269,7 +269,7 @@ void ControlsView::DrawListSection(plUiLayout::VStack& ref_column)
     else if (bHot)
       b.AddRect(row, T.m_Raised, plUiTheme::Slant(6.0f));
 
-    if (bHot && m_Showcase.m_Input.m_bMousePressed)
+    if (bHot && m_Showcase.m_Input.WasButtonPressed(plUiMouseButton::Left))
       m_uiSelectedListRow = uiItem;
 
     m_Ui.Label(bSelected ? plUiFontSlot::SemiBold : plUiFontSlot::Body, plUiRect(row.x + 10.0f, row.y, row.width - 20.0f, row.height),

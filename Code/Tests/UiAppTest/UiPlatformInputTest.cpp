@@ -232,7 +232,7 @@ PLUI_CREATE_SIMPLE_TEST(UiPlatform, DpiChangeMovesToTheNewScale)
 
   window.CollectEvents(events);
   PLUI_TEST_BOOL(events.m_bDpiChanged);
-  PLUI_TEST_FLOAT(events.m_fDpiScale, fOldScale * 2.0f, 0.01f);
+  PLUI_TEST_FLOAT(events.m_Input.m_fDpiScale, fOldScale * 2.0f, 0.01f);
   PLUI_TEST_FLOAT(events.m_Input.m_fDpiScale, fOldScale * 2.0f, 0.01f);
   PLUI_TEST_FLOAT(window.GetDpiScale(), fOldScale * 2.0f, 0.01f);
 

@@ -365,8 +365,8 @@ PLUI_CREATE_SIMPLE_TEST(UiPlatformLinux, X11Window)
     xcb_flush(pConnection);
 
     PLUI_TEST_BOOL(PumpWindowUntil(window, events, [](const plUiWindowEvents& e) { return e.m_Input.m_vWheel.y != 0.0f; }));
-    PLUI_TEST_BOOL(events.m_Input.WasPressed(plUiMouseButton::Left));
-    PLUI_TEST_BOOL(events.m_Input.WasReleased(plUiMouseButton::Left));
+    PLUI_TEST_BOOL(events.m_Input.WasButtonPressed(plUiMouseButton::Left));
+    PLUI_TEST_BOOL(events.m_Input.WasButtonReleased(plUiMouseButton::Left));
     PLUI_TEST_FLOAT(events.m_Input.m_vMousePos.x, 40.0f, 0.5f);
     PLUI_TEST_FLOAT(events.m_Input.m_vMousePos.y, 30.0f, 0.5f);
     PLUI_TEST_FLOAT(events.m_Input.m_vWheel.y, -static_cast<float>(plUiPlatformLinuxWindow::kWheelLinesPerStep) * plUiPlatformLinuxWindow::kWheelLinePixels, 0.001f);

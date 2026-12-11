@@ -176,7 +176,7 @@ void SurfaceView::DrawColorPicker(const plUiRect& column, float fTop)
   const plUiRect field(column.x, fTop, column.width - fSphere - 32.0f, fSphere);
 
   // Dragging in the field picks a colour. The sphere is re-shaded and re-uploaded only when it changes.
-  if (m_Showcase.m_Input.m_bMousePressed && m_Ui.IsHot(field))
+  if (m_Showcase.m_Input.WasButtonPressed(plUiMouseButton::Left) && m_Ui.IsHot(field))
     m_Ui.SetActiveId(WidgetColorField);
   if (m_Ui.GetActiveId() == WidgetColorField)
   {
