@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://plasmagui.com/docs.html
+    about: Guides for every module and widget, and a troubleshooting page.
+  - name: Report a security vulnerability
+    url: https://github.com/PlasmaEngine/PlasmaUI/security/advisories/new
+    about: Report it privately, not in a public issue. See SECURITY.md.
