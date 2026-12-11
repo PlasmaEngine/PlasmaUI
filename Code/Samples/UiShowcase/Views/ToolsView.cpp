@@ -91,8 +91,10 @@ void ToolsView::Draw(const plUiRect& area)
 
     const plUiRect split(x1, y, 168.0f, 34.0f);
     const plUiId splitId = m_Ui.GetId("tools.build");
-    if (m_Ui.SplitButton(splitId, split, m_bToolsBusy ? "Cancel" : "Build", m_bToolsBusy ? plUiButtonStyle::Secondary : plUiButtonStyle::Primary,
-          m_bToolsBusy ? plUiIcons::kStop : plUiIcons::kBuild, false, m_bToolsBusy ? "Shift+F5" : "F7") == plUiSplitButtonResult::Main)
+    if (m_Ui.SplitButton(splitId, split, m_bToolsBusy ? "Cancel" : "Build",
+          {.m_Style = m_bToolsBusy ? plUiButtonStyle::Secondary : plUiButtonStyle::Primary,
+            .m_szIconPath = m_bToolsBusy ? plUiIcons::kStop : plUiIcons::kBuild,
+            .m_sKeyHint = m_bToolsBusy ? "Shift+F5" : "F7"}) == plUiSplitButtonResult::Main)
     {
       if (m_bToolsBusy)
         CancelToolsJob();
@@ -101,26 +103,22 @@ void ToolsView::Draw(const plUiRect& area)
     }
     if (m_Ui.BeginSplitButtonMenu(splitId, split))
     {
-      m_Ui.SetNextMenuItemIcon(plUiIcons::kBuild);
-      if (m_Ui.MenuItem("Build", "F7", !m_bToolsBusy))
+      if (m_Ui.MenuItem("Build", {.m_sShortcut = "F7", .m_bEnabled = !m_bToolsBusy, .m_szIconPath = plUiIcons::kBuild}))
         StartToolsJob(false);
-      m_Ui.SetNextMenuItemIcon(plUiIcons::kRefresh);
-      if (m_Ui.MenuItem("Rebuild from scratch", "Ctrl+Shift+B", !m_bToolsBusy))
+      if (m_Ui.MenuItem("Rebuild from scratch", {.m_sShortcut = "Ctrl+Shift+B", .m_bEnabled = !m_bToolsBusy, .m_szIconPath = plUiIcons::kRefresh}))
         StartToolsJob(true);
-      m_Ui.SetNextMenuItemIcon(plUiIcons::kTrash);
-      if (m_Ui.MenuItem("Clean", plUiStringView(), !m_bToolsBusy))
+      if (m_Ui.MenuItem("Clean", {.m_bEnabled = !m_bToolsBusy, .m_szIconPath = plUiIcons::kTrash}))
       {
         m_ToolsOutput.Clear();
         m_ToolsOutputState = plUiLogViewState();
       }
       m_Ui.MenuSeparator();
-      m_Ui.SetNextMenuItemIcon(plUiIcons::kStop);
-      if (m_Ui.MenuItem("Cancel", "Shift+F5", m_bToolsBusy))
+      if (m_Ui.MenuItem("Cancel", {.m_sShortcut = "Shift+F5", .m_bEnabled = m_bToolsBusy, .m_szIconPath = plUiIcons::kStop}))
         CancelToolsJob();
       m_Ui.EndMenu();
     }
 
-    if (m_Ui.Button(m_Ui.GetId("tools.quiet"), plUiRect(split.Right() + 10.0f, y, 116.0f, 34.0f), "Open in IDE", plUiButtonStyle::Quiet, plUiIcons::kFile))
+    if (m_Ui.Button(m_Ui.GetId("tools.quiet"), plUiRect(split.Right() + 10.0f, y, 116.0f, 34.0f), "Open in IDE", {.m_Style = plUiButtonStyle::Quiet, .m_szIconPath = plUiIcons::kFile}))
       m_ToolsToasts.Show("Quiet buttons have no fill until hovered.", plUiToastKind::Info, 3.0f);
     y += 34.0f + kSectionGap;
   }
@@ -275,10 +273,10 @@ void ToolsView::Draw(const plUiRect& area)
   m_Ui.SectionHeader(x3, y, fColumnW, "OVERLAYS");
   y += 34.0f;
   {
-    if (m_Ui.Button(m_Ui.GetId("tools.sheet"), plUiRect(x3, y, fColumnW, 34.0f), "Open a side sheet", plUiButtonStyle::Secondary, plUiIcons::kPlus))
+    if (m_Ui.Button(m_Ui.GetId("tools.sheet"), plUiRect(x3, y, fColumnW, 34.0f), "Open a side sheet", {.m_szIconPath = plUiIcons::kPlus}))
       m_bToolsSheetOpen = true;
     y += 42.0f;
-    if (m_Ui.Button(m_Ui.GetId("tools.palette"), plUiRect(x3, y, fColumnW, 34.0f), "Command palette", plUiButtonStyle::Secondary, plUiIcons::kSearch))
+    if (m_Ui.Button(m_Ui.GetId("tools.palette"), plUiRect(x3, y, fColumnW, 34.0f), "Command palette", {.m_szIconPath = plUiIcons::kSearch}))
       m_ToolsPalette.Open();
     m_Ui.KeyHint(x3 + fColumnW - m_Ui.MeasureKeyHint("Ctrl+K") - 12.0f, y + 17.0f, "Ctrl+K");
     y += 42.0f;
@@ -307,7 +305,7 @@ void ToolsView::DrawOverlays()
   if (m_Ui.BeginSideSheet(m_Ui.GetId("tools.sheet"), "New module", 440.0f, &m_bToolsSheetOpen))
   {
     const plUiRect body = m_Ui.GetPopupContentRect();
-    float y = m_Ui.BeginScrollArea(m_Ui.GetId("tools.sheet.scroll"), body, m_fToolsSheetContent, m_fToolsSheetScroll, false);
+    float y = m_Ui.BeginScrollArea(m_Ui.GetId("tools.sheet.scroll"), body, m_fToolsSheetContent, m_fToolsSheetScroll, {.m_bFrame = false}).y;
     const float x = body.x;
     const float w = body.width - 12.0f;
 

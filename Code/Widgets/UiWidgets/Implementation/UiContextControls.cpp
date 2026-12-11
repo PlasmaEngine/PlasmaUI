@@ -16,22 +16,48 @@ namespace
   }
 } // namespace
 
+namespace
+{
+  plUiButtonOptions MakeButtonOptions(plUiButtonStyle style, const char* szIconPath, bool bDisabled, const plUiColor8* pIconColor = nullptr)
+  {
+    plUiButtonOptions options;
+    options.m_Style = style;
+    options.m_szIconPath = szIconPath;
+    options.m_bDisabled = bDisabled;
+    if (pIconColor != nullptr)
+      options.m_IconColor = *pIconColor;
+    return options;
+  }
+} // namespace
+
 bool plUiContext::Button(const plUiRect& rect, plUiStringView sLabel, bool bPrimary, const char* szIconPath, bool bDisabled)
 {
-  return Button(GetId(sLabel), rect, sLabel, bPrimary, szIconPath, bDisabled);
+  return Button(GetId(sLabel), rect, sLabel, MakeButtonOptions(bPrimary ? plUiButtonStyle::Primary : plUiButtonStyle::Secondary, szIconPath, bDisabled));
 }
 
 bool plUiContext::Button(plUiId id, const plUiRect& rect, plUiStringView sLabel, bool bPrimary, const char* szIconPath, bool bDisabled)
 {
-  return Button(id, rect, sLabel, bPrimary ? plUiButtonStyle::Primary : plUiButtonStyle::Secondary, szIconPath, bDisabled);
+  return Button(id, rect, sLabel, MakeButtonOptions(bPrimary ? plUiButtonStyle::Primary : plUiButtonStyle::Secondary, szIconPath, bDisabled));
 }
 
 bool plUiContext::Button(plUiId id, const plUiRect& rect, plUiStringView sLabel, plUiButtonStyle style, const char* szIconPath, bool bDisabled, const plUiColor8* pIconColor)
 {
+  return Button(id, rect, sLabel, MakeButtonOptions(style, szIconPath, bDisabled, pIconColor));
+}
+
+bool plUiContext::Button(plUiId id, const plUiRect& rect, plUiStringView sLabel, const plUiButtonOptions& options)
+{
+  const plUiButtonStyle style = options.m_Style;
+  const char* szIconPath = options.m_szIconPath;
+  const bool bDisabled = options.m_bDisabled;
+  const plUiColor8* pIconColor = options.m_IconColor.has_value() ? &*options.m_IconColor : nullptr;
+
   bool bHot = false;
   bool bHeld = false;
   bool bFocused = false;
   const bool bClicked = PressableBehavior(id, rect, bDisabled, &bHot, &bHeld, &bFocused);
+  if (!bDisabled)
+    Tooltip(id, options.m_sTooltip);
   const plUiRect r(rect.x, rect.y + (bHeld ? 1.0f : 0.0f), rect.width, rect.height);
   AccessPressable(id, plUiAccessRole::Button, rect, sLabel, bDisabled);
 
@@ -193,32 +219,62 @@ bool plUiContext::Slider(plUiId id, const plUiRect& rect, plUiStringView sLabel,
   return ref_fValue != fBefore;
 }
 
+namespace
+{
+  // Toggles, checkboxes and radios are 20 high, at the left of their rect and centred in its height.
+  constexpr float kToggleRowHeight = 20.0f;
+
+  plUiVec2 ToggleOrigin(const plUiRect& rect)
+  {
+    return plUiVec2(rect.x, rect.y + plUiMath::Max(0.0f, (rect.height - kToggleRowHeight) * 0.5f));
+  }
+
+  plUiRect ToggleRowAt(float x, float y) { return plUiRect(x, y, 0.0f, kToggleRowHeight); }
+} // namespace
+
 bool plUiContext::Toggle(float x, float y, plUiStringView sLabel, bool& ref_bValue)
 {
-  return Toggle(GetId(sLabel), x, y, sLabel, ref_bValue);
+  return Toggle(GetId(sLabel), ToggleRowAt(x, y), sLabel, ref_bValue);
 }
 
 bool plUiContext::Toggle(plUiId id, float x, float y, plUiStringView sLabel, bool& ref_bValue)
 {
+  return Toggle(id, ToggleRowAt(x, y), sLabel, ref_bValue);
+}
+
+bool plUiContext::Toggle(plUiId id, const plUiRect& rect, plUiStringView sLabel, bool& ref_bValue, const plUiToggleOptions& options)
+{
+  const plUiVec2 vOrigin = ToggleOrigin(rect);
+  const float x = vOrigin.x;
+  const float y = vOrigin.y;
+  const bool bDisabled = options.m_bDisabled;
   const float fLabelW = MeasureTextWidth(plUiFontSlot::Body, sLabel, 13.0f);
   const plUiRect hitRect(x, y, 34.0f + 10.0f + fLabelW, 20.0f);
   bool bHot = false;
   bool bFocused = false;
-  const bool bFlipped = PressableBehavior(id, hitRect, false, &bHot, nullptr, &bFocused);
+  const bool bFlipped = PressableBehavior(id, hitRect, bDisabled, &bHot, nullptr, &bFocused);
   if (bFlipped)
     ref_bValue = !ref_bValue;
-  Access(id, plUiAccessRole::Switch, hitRect).Name(sLabel).Checked(ref_bValue).Focusable().Actions(plUiAccessAction::Toggle | plUiAccessAction::Focus);
+  Access(id, plUiAccessRole::Switch, hitRect)
+    .Name(sLabel)
+    .Checked(ref_bValue)
+    .Focusable(!bDisabled)
+    .Disabled(bDisabled)
+    .Actions(plUiAccessAction::Toggle | plUiAccessAction::Focus);
 
   const plUiRect track(x, y + 1.0f, 34.0f, 18.0f);
-  m_pBuilder->AddRect(track, ref_bValue ? m_Theme.m_Accent : m_Theme.m_Raised, 9.0f);
-  if (!ref_bValue)
-    m_pBuilder->AddRectOutline(track, bHot ? m_Theme.m_TextFaint : m_Theme.m_LineStrong, 1.0f, 9.0f);
+  const plUiColor8 trackFill = bDisabled ? m_Theme.m_Surface : (ref_bValue ? m_Theme.m_Accent : m_Theme.m_Raised);
+  m_pBuilder->AddRect(track, trackFill, 9.0f);
+  if (!ref_bValue || bDisabled)
+    m_pBuilder->AddRectOutline(track, bDisabled ? m_Theme.m_Line : (bHot ? m_Theme.m_TextFaint : m_Theme.m_LineStrong), 1.0f, 9.0f);
   if (bFocused)
     DrawFocusRing(track, plUiVec4(9.0f));
 
   const float fKnobX = ref_bValue ? track.x + 18.0f : track.x + 4.0f;
-  m_pBuilder->AddRect(plUiRect(fKnobX, track.y + 3.0f, 12.0f, 12.0f), ref_bValue ? m_Theme.m_OnAccent : m_Theme.m_TextDim, 6.0f);
-  Label(plUiFontSlot::Body, plUiRect(x + 44.0f, y, fLabelW + 4.0f, 20.0f), sLabel, 13.0f, bHot ? m_Theme.m_Text : m_Theme.m_TextDim);
+  const plUiColor8 knob = bDisabled ? m_Theme.m_TextFaint : (ref_bValue ? m_Theme.m_OnAccent : m_Theme.m_TextDim);
+  m_pBuilder->AddRect(plUiRect(fKnobX, track.y + 3.0f, 12.0f, 12.0f), knob, 6.0f);
+  const plUiColor8 ink = bDisabled ? m_Theme.m_TextFaint : (bHot ? m_Theme.m_Text : m_Theme.m_TextDim);
+  Label(plUiFontSlot::Body, plUiRect(x + 44.0f, y, fLabelW + 4.0f, 20.0f), sLabel, 13.0f, ink);
   return bFlipped;
 }
 
@@ -290,11 +346,20 @@ bool plUiContext::Segmented(plUiId id, const plUiRect& rect, plUiSpan<const char
 
 bool plUiContext::Checkbox(float x, float y, plUiStringView sLabel, bool& ref_bChecked, bool bDisabled)
 {
-  return Checkbox(GetId(sLabel), x, y, sLabel, ref_bChecked, bDisabled);
+  return Checkbox(GetId(sLabel), ToggleRowAt(x, y), sLabel, ref_bChecked, {.m_bDisabled = bDisabled});
 }
 
 bool plUiContext::Checkbox(plUiId id, float x, float y, plUiStringView sLabel, bool& ref_bChecked, bool bDisabled)
 {
+  return Checkbox(id, ToggleRowAt(x, y), sLabel, ref_bChecked, {.m_bDisabled = bDisabled});
+}
+
+bool plUiContext::Checkbox(plUiId id, const plUiRect& rect, plUiStringView sLabel, bool& ref_bChecked, const plUiToggleOptions& options)
+{
+  const plUiVec2 vOrigin = ToggleOrigin(rect);
+  const float x = vOrigin.x;
+  const float y = vOrigin.y;
+  const bool bDisabled = options.m_bDisabled;
   const float fLabelW = MeasureTextWidth(plUiFontSlot::Body, sLabel, 13.0f);
   const plUiRect hitRect(x, y, 18.0f + 10.0f + fLabelW, 20.0f);
   bool bHot = false;
@@ -326,23 +391,33 @@ bool plUiContext::Checkbox(plUiId id, float x, float y, plUiStringView sLabel, b
 
 bool plUiContext::Radio(float x, float y, plUiStringView sLabel, std::uint32_t uiOption, std::uint32_t& ref_uiSelected)
 {
-  return Radio(GetId(sLabel), x, y, sLabel, uiOption, ref_uiSelected);
+  return Radio(GetId(sLabel), ToggleRowAt(x, y), sLabel, uiOption, ref_uiSelected);
 }
 
 bool plUiContext::Radio(plUiId id, float x, float y, plUiStringView sLabel, std::uint32_t uiOption, std::uint32_t& ref_uiSelected)
 {
+  return Radio(id, ToggleRowAt(x, y), sLabel, uiOption, ref_uiSelected);
+}
+
+bool plUiContext::Radio(plUiId id, const plUiRect& rect, plUiStringView sLabel, std::uint32_t uiOption, std::uint32_t& ref_uiSelected, const plUiToggleOptions& options)
+{
+  const plUiVec2 vOrigin = ToggleOrigin(rect);
+  const float x = vOrigin.x;
+  const float y = vOrigin.y;
+  const bool bDisabled = options.m_bDisabled;
   const std::uint64_t uiGroup = AddressKey(&ref_uiSelected);
   RadioEntry& entry = m_Radios.emplace_back();
   entry.m_uiGroup = uiGroup;
   entry.m_uiOption = uiOption;
   entry.m_Id = id;
+  entry.m_bDisabled = bDisabled;
 
   const float fLabelW = MeasureTextWidth(plUiFontSlot::Body, sLabel, 13.0f);
   const plUiRect hitRect(x, y, 18.0f + 10.0f + fLabelW, 20.0f);
   bool bHot = false;
   bool bFocused = false;
   const std::uint32_t uiBefore = ref_uiSelected;
-  if (PressableBehavior(id, hitRect, false, &bHot, nullptr, &bFocused))
+  if (PressableBehavior(id, hitRect, bDisabled, &bHot, nullptr, &bFocused))
     ref_uiSelected = uiOption;
 
   // The arrow keys move the selection and the focus to the previous or next radio of the group, as drawn last frame.
@@ -355,7 +430,7 @@ bool plUiContext::Radio(plUiId id, float x, float y, plUiStringView sLabel, std:
       std::int32_t iSelf = -1;
       for (const RadioEntry& e : m_PrevRadios)
       {
-        if (e.m_uiGroup != uiGroup)
+        if (e.m_uiGroup != uiGroup || (e.m_bDisabled && e.m_Id != id))
           continue;
         if (e.m_Id == id)
           iSelf = static_cast<std::int32_t>(group.size());
@@ -377,17 +452,24 @@ bool plUiContext::Radio(plUiId id, float x, float y, plUiStringView sLabel, std:
   }
 
   const bool bSelected = ref_uiSelected == uiOption;
-  Access(id, plUiAccessRole::RadioButton, hitRect).Name(sLabel).Checked(bSelected).Focusable().Actions(plUiAccessAction::Select | plUiAccessAction::Focus);
+  Access(id, plUiAccessRole::RadioButton, hitRect)
+    .Name(sLabel)
+    .Checked(bSelected)
+    .Focusable(!bDisabled)
+    .Disabled(bDisabled)
+    .Actions(plUiAccessAction::Select | plUiAccessAction::Focus);
 
   const plUiRect ring(x, y + 1.0f, 18.0f, 18.0f);
-  m_pBuilder->AddRect(ring, m_Theme.m_Raised, 9.0f);
-  m_pBuilder->AddRectOutline(ring, bSelected ? m_Theme.m_AccentInk : (bHot ? m_Theme.m_TextFaint : m_Theme.m_LineStrong), bSelected ? 1.75f : 1.0f, 9.0f);
+  m_pBuilder->AddRect(ring, bDisabled ? m_Theme.m_Surface : m_Theme.m_Raised, 9.0f);
+  const plUiColor8 ringInk = bDisabled ? m_Theme.m_Line : (bSelected ? m_Theme.m_AccentInk : (bHot ? m_Theme.m_TextFaint : m_Theme.m_LineStrong));
+  m_pBuilder->AddRectOutline(ring, ringInk, bSelected && !bDisabled ? 1.75f : 1.0f, 9.0f);
   if (bSelected)
-    m_pBuilder->AddRect(plUiRect(ring.x + 5.0f, ring.y + 5.0f, 8.0f, 8.0f), m_Theme.m_Accent, 4.0f);
+    m_pBuilder->AddRect(plUiRect(ring.x + 5.0f, ring.y + 5.0f, 8.0f, 8.0f), bDisabled ? m_Theme.m_TextFaint : m_Theme.m_Accent, 4.0f);
   if (bFocused && HasFocus(id))
     DrawFocusRing(ring, plUiVec4(9.0f));
 
-  Label(plUiFontSlot::Body, plUiRect(x + 28.0f, y, fLabelW + 6.0f, 20.0f), sLabel, 13.0f, (bSelected || bHot) ? m_Theme.m_Text : m_Theme.m_TextDim);
+  const plUiColor8 ink = bDisabled ? m_Theme.m_TextFaint : ((bSelected || bHot) ? m_Theme.m_Text : m_Theme.m_TextDim);
+  Label(plUiFontSlot::Body, plUiRect(x + 28.0f, y, fLabelW + 6.0f, 20.0f), sLabel, 13.0f, ink);
   return ref_uiSelected != uiBefore;
 }
 
@@ -815,6 +897,20 @@ bool plUiContext::Dropdown(plUiId id, const plUiRect& rect, plUiSpan<const char*
 
 bool plUiContext::IconButton(plUiId id, const plUiRect& rect, const char* szIconPath, plUiStringView sTooltip, bool bToggled, bool bDisabled)
 {
+  plUiButtonOptions options;
+  options.m_szIconPath = szIconPath;
+  options.m_sTooltip = sTooltip;
+  options.m_bToggled = bToggled;
+  options.m_bDisabled = bDisabled;
+  return IconButton(id, rect, options);
+}
+
+bool plUiContext::IconButton(plUiId id, const plUiRect& rect, const plUiButtonOptions& options)
+{
+  const char* szIconPath = options.m_szIconPath;
+  const plUiStringView sTooltip = options.m_sTooltip;
+  const bool bToggled = options.m_bToggled;
+  const bool bDisabled = options.m_bDisabled;
   bool bHot = false;
   bool bHeld = false;
   bool bFocused = false;

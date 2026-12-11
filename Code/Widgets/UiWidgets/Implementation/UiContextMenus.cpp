@@ -460,18 +460,26 @@ bool plUiContext::MenuItemInternal(plUiStringView sLabel, plUiStringView sShortc
 
 bool plUiContext::MenuItem(plUiStringView sLabel, plUiStringView sShortcut, bool bEnabled, bool bChecked)
 {
-  if (!MenuItemInternal(sLabel, sShortcut, bEnabled, bChecked, false, 0))
+  return MenuItem(sLabel, {.m_sShortcut = sShortcut, .m_bEnabled = bEnabled, .m_bChecked = bChecked, .m_szIconPath = m_szNextMenuIcon});
+}
+
+bool plUiContext::MenuItem(plUiStringView sLabel, const plUiMenuItemOptions& options)
+{
+  if (options.m_szIconPath != nullptr)
+    m_szNextMenuIcon = options.m_szIconPath;
+  if (!MenuItemInternal(sLabel, options.m_sShortcut, options.m_bEnabled, options.m_bChecked, false, 0))
     return false;
 
   CloseMenuChain();
   return true;
 }
 
-bool plUiContext::MenuItem(plUiAction& ref_action)
+bool plUiContext::MenuItem(plUiAction& ref_action, const char* szIconPath)
 {
   plUiString sShortcut;
   ref_action.m_Shortcut.Format(sShortcut);
-  if (!MenuItem(ref_action.m_sLabel, sShortcut, ref_action.m_bEnabled, ref_action.m_bChecked))
+  if (!MenuItem(ref_action.m_sLabel,
+        {.m_sShortcut = sShortcut, .m_bEnabled = ref_action.m_bEnabled, .m_bChecked = ref_action.m_bChecked, .m_szIconPath = szIconPath}))
     return false;
 
   ref_action.Trigger();

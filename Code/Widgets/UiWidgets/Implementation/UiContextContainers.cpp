@@ -268,13 +268,19 @@ void plUiContext::EndScrollFrame()
 
 float plUiContext::BeginScrollArea(const plUiRect& rect, float fContentHeight, float& ref_fScrollY, bool bFrame)
 {
-  return BeginScrollArea(GetId(reinterpret_cast<std::uint64_t>(&ref_fScrollY)), rect, fContentHeight, ref_fScrollY, bFrame);
+  return BeginScrollArea(GetId(reinterpret_cast<std::uint64_t>(&ref_fScrollY)), rect, fContentHeight, ref_fScrollY, {.m_bFrame = bFrame}).y;
 }
 
 float plUiContext::BeginScrollArea(plUiId id, const plUiRect& rect, float fContentHeight, float& ref_fScrollY, bool bFrame)
 {
+  return BeginScrollArea(id, rect, fContentHeight, ref_fScrollY, {.m_bFrame = bFrame}).y;
+}
+
+plUiVec2 plUiContext::BeginScrollArea(plUiId id, const plUiRect& rect, float fContentHeight, float& ref_fScrollY, const plUiScrollAreaOptions& options)
+{
   plUiVec2 vOrigin;
-  return BeginScrollFrame(id, rect, plUiVec2(0.0f, fContentHeight), nullptr, &ref_fScrollY, bFrame, vOrigin);
+  BeginScrollFrame(id, rect, plUiVec2(0.0f, fContentHeight), nullptr, &ref_fScrollY, options.m_bFrame, vOrigin, options.m_bDragToPan);
+  return vOrigin;
 }
 
 void plUiContext::EndScrollArea()
@@ -292,8 +298,13 @@ void plUiContext::EndScrollArea(const plUiRect& rect, float fContentHeight, floa
 
 plUiVec2 plUiContext::BeginScrollArea2D(plUiId id, const plUiRect& rect, const plUiVec2& vContentSize, plUiVec2& ref_vScroll, bool bFrame, bool bDragToPan)
 {
+  return BeginScrollArea2D(id, rect, vContentSize, ref_vScroll, {.m_bFrame = bFrame, .m_bDragToPan = bDragToPan});
+}
+
+plUiVec2 plUiContext::BeginScrollArea2D(plUiId id, const plUiRect& rect, const plUiVec2& vContentSize, plUiVec2& ref_vScroll, const plUiScrollAreaOptions& options)
+{
   plUiVec2 vOrigin;
-  BeginScrollFrame(id, rect, vContentSize, &ref_vScroll.x, &ref_vScroll.y, bFrame, vOrigin, bDragToPan);
+  BeginScrollFrame(id, rect, vContentSize, &ref_vScroll.x, &ref_vScroll.y, options.m_bFrame, vOrigin, options.m_bDragToPan);
   return vOrigin;
 }
 
@@ -596,6 +607,21 @@ bool plUiContext::Callout(plUiId id, const plUiRect& rect, plUiStringView sTitle
 bool plUiContext::Splitter(plUiId id, const plUiRect& rect, bool bVertical, float& ref_fSplit, float fMinA, float fMinB, plUiRect& out_rectA,
   plUiRect& out_rectB, float fDefaultSplit)
 {
+  const plUiSplitterResult result = Splitter(id, rect, ref_fSplit, {.m_bVertical = bVertical, .m_fMinA = fMinA, .m_fMinB = fMinB, .m_fDefaultSplit = fDefaultSplit});
+  out_rectA = result.m_A;
+  out_rectB = result.m_B;
+  return result.m_bChanged;
+}
+
+plUiSplitterResult plUiContext::Splitter(plUiId id, const plUiRect& rect, float& ref_fSplit, const plUiSplitterOptions& options)
+{
+  const bool bVertical = options.m_bVertical;
+  const float fMinA = options.m_fMinA;
+  const float fMinB = options.m_fMinB;
+  const float fDefaultSplit = options.m_fDefaultSplit;
+  plUiSplitterResult result;
+  plUiRect& out_rectA = result.m_A;
+  plUiRect& out_rectB = result.m_B;
   const float fThick = m_Theme.m_fSplitterThickness;
   const float fStart = bVertical ? rect.x : rect.y;
   const float fAvail = plUiMath::Max(0.0f, (bVertical ? rect.width : rect.height) - fThick);
@@ -672,7 +698,8 @@ bool plUiContext::Splitter(plUiId id, const plUiRect& rect, bool bVertical, floa
     out_rectA = plUiRect(rect.x, rect.y, rect.width, ref_fSplit);
     out_rectB = plUiRect(rect.x, rect.y + ref_fSplit + fThick, rect.width, plUiMath::Max(0.0f, rect.height - ref_fSplit - fThick));
   }
-  return ref_fSplit != fBefore;
+  result.m_bChanged = ref_fSplit != fBefore;
+  return result;
 }
 
 // --- Tab bar ---

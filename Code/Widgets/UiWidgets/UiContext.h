@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <optional>
 #include <UiBase/UiTypes.h>
 #include <UiBase/UiSmallArray.h>
 #include <UiBase/UiString.h>
@@ -131,6 +132,62 @@ struct plUiChip
   plUiStringView m_sCount;              ///< a short number after the label, such as "12". Empty shows none.
   const char* m_szIconPath = nullptr; ///< an icon (see plUiIcons) before the label
   bool m_bSelected = false;           ///< drawn with the accent, as a selected filter
+};
+
+/// \brief How a button looks and behaves: plUiContext::Button(), IconButton() and SplitButton(). Every field has a
+/// default, so callers name only what they change: ui.Button(id, rect, "Save", {.m_Style = plUiButtonStyle::Primary}).
+struct plUiButtonOptions
+{
+  plUiButtonStyle m_Style = plUiButtonStyle::Secondary;
+  const char* m_szIconPath = nullptr;     ///< an icon path (see plUiIcons); IconButton() needs one
+  std::optional<plUiColor8> m_IconColor = {}; ///< overrides the icon's colour while the button is enabled
+  bool m_bDisabled = false;
+  bool m_bToggled = false;                    ///< IconButton(): stays latched, for a tool that is on
+  plUiStringView m_sTooltip = {};             ///< shown while hovered; IconButton() also gives it to screen readers as the name
+  plUiStringView m_sKeyHint = {};             ///< SplitButton(): a shortcut shown inside the main part
+};
+
+/// \brief A menu entry's shortcut text, state and icon: plUiContext::MenuItem().
+struct plUiMenuItemOptions
+{
+  plUiStringView m_sShortcut = {}; ///< shown at the right, such as "Ctrl+S"
+  bool m_bEnabled = true;
+  bool m_bChecked = false;
+  const char* m_szIconPath = nullptr; ///< drawn in the icon slot; a checked item shows its check mark instead
+};
+
+/// \brief How a scroll area looks: plUiContext::BeginScrollArea() and BeginScrollArea2D().
+struct plUiScrollAreaOptions
+{
+  /// A background and an outline, with the content padded inside. Without it the content starts at the top-left.
+  bool m_bFrame = true;
+
+  /// The content can be dragged like a canvas: the middle button pans from anywhere, the left button from wherever no
+  /// widget inside took the press.
+  bool m_bDragToPan = false;
+};
+
+/// \brief Options for plUiContext::Toggle(), Checkbox() and Radio().
+struct plUiToggleOptions
+{
+  bool m_bDisabled = false;
+};
+
+/// \brief How a plUiContext::Splitter() divides its rect.
+struct plUiSplitterOptions
+{
+  bool m_bVertical = false;       ///< a vertical bar with pane A left and B right; otherwise A is on top
+  float m_fMinA = 0.0f;           ///< the smallest size of pane A
+  float m_fMinB = 0.0f;           ///< the smallest size of pane B
+  float m_fDefaultSplit = -1.0f;  ///< what a double click or Enter resets to; half when negative
+};
+
+/// \brief What a plUiContext::Splitter() call gives back: the two panes and whether the split moved.
+struct plUiSplitterResult
+{
+  plUiRect m_A = plUiRect(0, 0, 0, 0);
+  plUiRect m_B = plUiRect(0, 0, 0, 0);
+  bool m_bChanged = false;
 };
 
 /// \brief Which part of a plUiContext::SplitButton() was clicked.
@@ -444,22 +501,40 @@ public:
   // controls, radios, sliders and steppers step with the arrow keys. The overloads without an id derive one from the
   // label or from the address of the value they edit.
   bool Button(const plUiRect& rect, plUiStringView sLabel, bool bPrimary = false, const char* szIconPath = nullptr, bool bDisabled = false);
-  bool Button(plUiId id, const plUiRect& rect, plUiStringView sLabel, bool bPrimary = false, const char* szIconPath = nullptr, bool bDisabled = false);
 
-  /// A button in one of the three looks. pIconColor overrides the icon colour while the button is enabled.
+  /// A push button. Returns true on the frame it is clicked (or activated with Enter or Space).
+  bool Button(plUiId id, const plUiRect& rect, plUiStringView sLabel, const plUiButtonOptions& options = {});
+
+  PLUI_DEPRECATED("Use Button(id, rect, sLabel, plUiButtonOptions).")
+  bool Button(plUiId id, const plUiRect& rect, plUiStringView sLabel, bool bPrimary, const char* szIconPath = nullptr, bool bDisabled = false);
+
+  PLUI_DEPRECATED("Use Button(id, rect, sLabel, plUiButtonOptions).")
   bool Button(plUiId id, const plUiRect& rect, plUiStringView sLabel, plUiButtonStyle style, const char* szIconPath = nullptr, bool bDisabled = false,
     const plUiColor8* pIconColor = nullptr);
   /// A slider for ref_fValue in [fMin, fMax]; id 0 derives the id from sLabel. sUnit follows the value in its read-out, such as "px" or "%".
   bool Slider(plUiId id, const plUiRect& rect, plUiStringView sLabel, float& ref_fValue, float fMin, float fMax, plUiStringView sUnit = {});
   bool Toggle(float x, float y, plUiStringView sLabel, bool& ref_bValue);
+  /// A switch with sLabel to its right, at the left of rect and centred in its height. Returns whether it flipped.
+  bool Toggle(plUiId id, const plUiRect& rect, plUiStringView sLabel, bool& ref_bValue, const plUiToggleOptions& options = {});
+
+  PLUI_DEPRECATED("Use Toggle(id, rect, sLabel, ref_bValue).")
   bool Toggle(plUiId id, float x, float y, plUiStringView sLabel, bool& ref_bValue);
   bool Segmented(const plUiRect& rect, plUiSpan<const char* const> labels, std::uint32_t& ref_uiIndex);
   bool Segmented(plUiId id, const plUiRect& rect, plUiSpan<const char* const> labels, std::uint32_t& ref_uiIndex);
   bool Checkbox(float x, float y, plUiStringView sLabel, bool& ref_bChecked, bool bDisabled = false);
+  /// A checkbox with sLabel to its right, at the left of rect and centred in its height. Returns whether it flipped.
+  bool Checkbox(plUiId id, const plUiRect& rect, plUiStringView sLabel, bool& ref_bChecked, const plUiToggleOptions& options = {});
+
+  PLUI_DEPRECATED("Use Checkbox(id, rect, sLabel, ref_bChecked, {.m_bDisabled = ...}).")
   bool Checkbox(plUiId id, float x, float y, plUiStringView sLabel, bool& ref_bChecked, bool bDisabled = false);
 
   /// Radios that share ref_uiSelected form a group; the arrow keys move the selection and focus through the group.
   bool Radio(float x, float y, plUiStringView sLabel, std::uint32_t uiOption, std::uint32_t& ref_uiSelected);
+  /// One radio button, at the left of rect and centred in its height. Choosing it sets ref_uiSelected to uiOption.
+  /// The arrow keys skip disabled radios. Returns whether the selection changed.
+  bool Radio(plUiId id, const plUiRect& rect, plUiStringView sLabel, std::uint32_t uiOption, std::uint32_t& ref_uiSelected, const plUiToggleOptions& options = {});
+
+  PLUI_DEPRECATED("Use Radio(id, rect, sLabel, uiOption, ref_uiSelected).")
   bool Radio(plUiId id, float x, float y, plUiStringView sLabel, std::uint32_t uiOption, std::uint32_t& ref_uiSelected);
   bool TextInput(std::uint32_t uiInputId, const plUiRect& rect, plUiString& ref_sText, plUiStringView sPlaceholder, bool bSearch = false, std::uint32_t uiMaxLength = 48);
   bool NumericStepper(const plUiRect& rect, std::int32_t& ref_iValue, std::int32_t iMin, std::int32_t iMax, std::int32_t iStep, plUiStringView sUnit = {});
@@ -477,6 +552,9 @@ public:
   void ProgressBar(const plUiRect& rect, float fFraction, bool bIndeterminate = false);
 
   /// A square toolbar button showing an icon, with a tooltip. bToggled draws it latched.
+  bool IconButton(plUiId id, const plUiRect& rect, const plUiButtonOptions& options);
+
+  PLUI_DEPRECATED("Use IconButton(id, rect, {.m_szIconPath = ..., .m_sTooltip = ...}).")
   bool IconButton(plUiId id, const plUiRect& rect, const char* szIconPath, plUiStringView sTooltip = plUiStringView(), bool bToggled = false, bool bDisabled = false);
 
   /// Text in the accent ink that shows the Hand cursor and an underline on hover. Returns true when clicked.
@@ -558,13 +636,18 @@ public:
 
   /// A menu entry. Returns true on the frame it is chosen (click, or Enter on the highlighted item), which also closes
   /// the menus. Up and Down move the highlight, Right opens a submenu and Left closes it.
-  bool MenuItem(plUiStringView sLabel, plUiStringView sShortcut = plUiStringView(), bool bEnabled = true, bool bChecked = false);
+  bool MenuItem(plUiStringView sLabel, const plUiMenuItemOptions& options = {});
 
-  /// A menu entry for ref_action: its label, shortcut text, enabled and checked state. Choosing it triggers the action.
-  bool MenuItem(plUiAction& ref_action);
+  PLUI_DEPRECATED("Use MenuItem(sLabel, {.m_sShortcut = ..., .m_bEnabled = ..., .m_bChecked = ...}).")
+  bool MenuItem(plUiStringView sLabel, plUiStringView sShortcut, bool bEnabled = true, bool bChecked = false);
+
+  /// A menu entry for ref_action: its label, shortcut text, enabled and checked state, with an optional icon (see
+  /// plUiIcons). Choosing it triggers the action.
+  bool MenuItem(plUiAction& ref_action, const char* szIconPath = nullptr);
   void MenuSeparator();
 
   /// Draws an icon (see plUiIcons) in the icon slot of the next menu item. A checked item shows its check mark instead.
+  PLUI_DEPRECATED("Use plUiMenuItemOptions::m_szIconPath.")
   void SetNextMenuItemIcon(const char* szIconPath) { m_szNextMenuIcon = szIconPath; }
 
   /// The width of the next menu or context menu begun, at least; menus are otherwise as wide as their widest item. The
@@ -583,8 +666,12 @@ public:
   /// region draws no background or outline and its content starts at the region's top-left without padding.
   float BeginScrollArea(const plUiRect& rect, float fContentHeight, float& ref_fScrollY, bool bFrame = true);
 
-  /// BeginScrollArea() with an explicit id instead of one derived from the address of ref_fScrollY.
-  float BeginScrollArea(plUiId id, const plUiRect& rect, float fContentHeight, float& ref_fScrollY, bool bFrame = true);
+  /// Begins a clipped region that scrolls vertically. Returns the content origin: the region's top-left, padded when
+  /// framed, moved up by ref_fScrollY.
+  plUiVec2 BeginScrollArea(plUiId id, const plUiRect& rect, float fContentHeight, float& ref_fScrollY, const plUiScrollAreaOptions& options = {});
+
+  PLUI_DEPRECATED("Use BeginScrollArea(id, rect, fContentHeight, ref_fScrollY, plUiScrollAreaOptions), which returns the origin.")
+  float BeginScrollArea(plUiId id, const plUiRect& rect, float fContentHeight, float& ref_fScrollY, bool bFrame);
   void EndScrollArea();
 
   PLUI_DEPRECATED("Use EndScrollArea(); it ignored these parameters.")
@@ -596,7 +683,10 @@ public:
   ///
   /// With bDragToPan the content can be dragged like a canvas in a node editor: the middle button pans from anywhere in
   /// the view, the left button from wherever no widget inside took the press.
-  plUiVec2 BeginScrollArea2D(plUiId id, const plUiRect& rect, const plUiVec2& vContentSize, plUiVec2& ref_vScroll, bool bFrame = true, bool bDragToPan = false);
+  plUiVec2 BeginScrollArea2D(plUiId id, const plUiRect& rect, const plUiVec2& vContentSize, plUiVec2& ref_vScroll, const plUiScrollAreaOptions& options = {});
+
+  PLUI_DEPRECATED("Use BeginScrollArea2D(id, rect, vContentSize, ref_vScroll, plUiScrollAreaOptions).")
+  plUiVec2 BeginScrollArea2D(plUiId id, const plUiRect& rect, const plUiVec2& vContentSize, plUiVec2& ref_vScroll, bool bFrame, bool bDragToPan = false);
   void EndScrollArea2D();
 
   /// Begins an endless canvas, the view of a node editor. It has no edges: the middle button pans from anywhere in the
@@ -642,11 +732,13 @@ public:
   bool Callout(const plUiRect& rect, plUiStringView sTitle, plUiStringView sBody, bool bDismissible = true);
   bool Callout(plUiId id, const plUiRect& rect, plUiStringView sTitle, plUiStringView sBody, bool bDismissible = true);
 
-  /// Splits rect into two panes with a draggable handle between them. bVertical: the handle is a vertical bar with pane
-  /// A left and B right; otherwise A is on top and B below. ref_fSplit is pane A's size, kept within fMinA and room for
-  /// fMinB. Double-clicking the handle resets it to fDefaultSplit (half when negative). The handle is a Tab stop: the
-  /// arrows across it move it 10 px (50 with Shift), Home and End give pane A or pane B its minimum, and Enter resets
-  /// it. Returns whether it changed.
+  /// Splits rect into two panes with a draggable handle between them (see plUiSplitterOptions). ref_fSplit is pane A's
+  /// size, kept within m_fMinA and room for m_fMinB. Double-clicking the handle resets it to m_fDefaultSplit. The handle
+  /// is a Tab stop: the arrows across it move it 10 px (50 with Shift), Home and End give pane A or pane B its minimum,
+  /// and Enter resets it. Returns the two panes and whether the split changed.
+  plUiSplitterResult Splitter(plUiId id, const plUiRect& rect, float& ref_fSplit, const plUiSplitterOptions& options = {});
+
+  PLUI_DEPRECATED("Use Splitter(id, rect, ref_fSplit, plUiSplitterOptions), which returns the panes.")
   bool Splitter(plUiId id, const plUiRect& rect, bool bVertical, float& ref_fSplit, float fMinA, float fMinB, plUiRect& out_rectA,
     plUiRect& out_rectB, float fDefaultSplit = -1.0f);
 
@@ -718,7 +810,10 @@ public:
 
   /// A button with a main action and a chevron that opens a menu: fill the menu with BeginSplitButtonMenu(). sKeyHint
   /// shows a shortcut inside the main part. Returns which part was clicked.
-  plUiSplitButtonResult SplitButton(plUiId id, const plUiRect& rect, plUiStringView sLabel, plUiButtonStyle style = plUiButtonStyle::Primary,
+  plUiSplitButtonResult SplitButton(plUiId id, const plUiRect& rect, plUiStringView sLabel, const plUiButtonOptions& options = {.m_Style = plUiButtonStyle::Primary});
+
+  PLUI_DEPRECATED("Use SplitButton(id, rect, sLabel, plUiButtonOptions).")
+  plUiSplitButtonResult SplitButton(plUiId id, const plUiRect& rect, plUiStringView sLabel, plUiButtonStyle style,
     const char* szIconPath = nullptr, bool bDisabled = false, plUiStringView sKeyHint = plUiStringView());
 
   /// The menu of split button id drawn at rect. Returns true while it is open; then fill it with MenuItem() and friends
@@ -886,6 +981,7 @@ private:
     std::uint64_t m_uiGroup = 0;
     std::uint32_t m_uiOption = 0;
     plUiId m_Id = 0;
+    bool m_bDisabled = false;
   };
 
   enum ItemFlags : std::uint8_t

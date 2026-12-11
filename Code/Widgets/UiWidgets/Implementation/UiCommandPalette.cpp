@@ -126,7 +126,7 @@ std::uint32_t plUiCommandPalette::Draw(plUiContext& ref_ui, plUiId id, plUiComma
     .Owner(queryId)
     .RowCount(static_cast<std::int32_t>(matches.size()), -1);
 
-  const float fTop = ref_ui.BeginScrollArea(plUiContext::MakeSubId(id, "##list"), list, matches.size() * kRowHeight, ref_state.m_fScroll, false);
+  const float fTop = ref_ui.BeginScrollArea(plUiContext::MakeSubId(id, "##list"), list, matches.size() * kRowHeight, ref_state.m_fScroll, {.m_bFrame = false}).y;
   const plUiRect view = ref_ui.GetScrollViewRect();
 
   // Hovering selects a row only when the mouse moves, so a resting mouse does not undo keyboard moves.

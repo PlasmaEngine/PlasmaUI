@@ -144,7 +144,7 @@ std::uint32_t plUiToastStack::Draw(plUiContext& ref_ui, const plUiRect& area)
     }
 
     ref_ui.SetNextAccessName("Close");
-    if (ref_ui.IconButton(ref_ui.GetId("##close"), plUiRect(card.Right() - 30.0f, card.y + kToastPaddingY - 4.0f, 22.0f, 22.0f), plUiIcons::kClose))
+    if (ref_ui.IconButton(ref_ui.GetId("##close"), plUiRect(card.Right() - 30.0f, card.y + kToastPaddingY - 4.0f, 22.0f, 22.0f), {.m_szIconPath = plUiIcons::kClose}))
       uiDismiss = toast.m_uiId;
     ref_ui.EndAccessGroup();
     ref_ui.PopId();

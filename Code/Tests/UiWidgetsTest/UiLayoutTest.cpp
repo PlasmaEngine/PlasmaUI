@@ -13,17 +13,26 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, SplitterDragClampsToMins)
   plUiWidgetsTestHarness h;
   float fSplit = 200.0f;
   plUiRect a, b;
-  auto frame = [&](plUiContext& ui) { ui.Splitter(ui.GetId("Split"), plUiRect(0, 0, 400, 200), true, fSplit, 50.0f, 80.0f, a, b, 120.0f); };
+  bool bChanged = false;
+  auto frame = [&](plUiContext& ui) {
+    const plUiSplitterResult r =
+      ui.Splitter(ui.GetId("Split"), plUiRect(0, 0, 400, 200), fSplit, {.m_bVertical = true, .m_fMinA = 50.0f, .m_fMinB = 80.0f, .m_fDefaultSplit = 120.0f});
+    a = r.m_A;
+    b = r.m_B;
+    bChanged = r.m_bChanged;
+  };
 
   // The 6 px handle sits at x 200..206.
   h.MoveMouse(plUiVec2(203, 100));
   h.Frame(frame);
   PLUI_TEST_BOOL(h.Ui().GetRequestedCursor() == plUiCursor::ResizeEW);
+  PLUI_TEST_BOOL(!bChanged);
   h.Press();
   h.Frame(frame);
   h.MoveMouse(plUiVec2(10, 100));
   h.Frame(frame);
   PLUI_TEST_FLOAT(fSplit, 50.0f, 0.001f);
+  PLUI_TEST_BOOL(bChanged);
   h.MoveMouse(plUiVec2(395, 100));
   h.Frame(frame);
   PLUI_TEST_FLOAT(fSplit, 400.0f - 6.0f - 80.0f, 0.001f);
@@ -83,7 +92,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ScrollArea2DDragToPan)
   plUiVec2 vScroll(100, 100);
   bool bCardClicked = false;
   auto frame = [&](plUiContext& ui) {
-    const plUiVec2 vOrigin = ui.BeginScrollArea2D(ui.GetId("Board"), plUiRect(0, 0, 200, 100), plUiVec2(600, 400), vScroll, false, true);
+    const plUiVec2 vOrigin = ui.BeginScrollArea2D(ui.GetId("Board"), plUiRect(0, 0, 200, 100), plUiVec2(600, 400), vScroll, {.m_bFrame = false, .m_bDragToPan = true});
     // A card at content (120, 120): it takes left presses, so those do not pan.
     if (ui.ButtonBehavior(ui.GetId("Card"), plUiRect(vOrigin.x + 120, vOrigin.y + 120, 40, 20)))
       bCardClicked = true;
@@ -225,7 +234,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ScrollThumbDragTrackAndWheel)
   plUiWidgetsTestHarness h;
   plUiVec2 vScroll(0, 0);
   auto frame = [&](plUiContext& ui) {
-    ui.BeginScrollArea2D(ui.GetId("Scroll"), plUiRect(0, 0, 200, 100), plUiVec2(190, 1000), vScroll, false);
+    ui.BeginScrollArea2D(ui.GetId("Scroll"), plUiRect(0, 0, 200, 100), plUiVec2(190, 1000), vScroll, {.m_bFrame = false});
     ui.EndScrollArea2D();
   };
 
@@ -439,7 +448,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ScrollAreaWithoutFrameAndTextMeasure)
     ui.EndScrollArea();
   });
   h.Frame([&](plUiContext& ui) {
-    fPlainTop = ui.BeginScrollArea(ui.GetId("plain"), plUiRect(10, 20, 200, 100), 50.0f, fScrollY, false);
+    fPlainTop = ui.BeginScrollArea(ui.GetId("plain"), plUiRect(10, 20, 200, 100), 50.0f, fScrollY, {.m_bFrame = false}).y;
     ui.EndScrollArea();
   });
   PLUI_TEST_BOOL(fFramedTop > 20.0f);
@@ -451,7 +460,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ScrollAreaWithoutFrameAndTextMeasure)
   for (int i = 0; i < 2; ++i)
   {
     h.Frame([&](plUiContext& ui) {
-      fPlainTop = ui.BeginScrollArea(ui.GetId("plain"), plUiRect(10, 20, 200, 100), 300.0f, fScrollY, false);
+      fPlainTop = ui.BeginScrollArea(ui.GetId("plain"), plUiRect(10, 20, 200, 100), 300.0f, fScrollY, {.m_bFrame = false}).y;
       ui.EndScrollArea();
     });
     h.Input.m_vWheel = plUiVec2(0, -30);

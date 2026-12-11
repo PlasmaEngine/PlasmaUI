@@ -19,7 +19,7 @@ namespace
       ui.BeginMenuBar(plUiRect(0, 0, 800, 28));
       if (ui.BeginMenu("File"))
       {
-        if (ui.MenuItem("New", "Ctrl+N"))
+        if (ui.MenuItem("New", {.m_sShortcut = "Ctrl+N"}))
           m_sChosen = "New";
         if (ui.MenuItem("Open"))
           m_sChosen = "Open";
@@ -159,7 +159,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ContextMenuOpensOnRightRelease)
     {
       if (ui.MenuItem("Copy"))
         sChosen = "Copy";
-      if (ui.MenuItem("Paste", "", false))
+      if (ui.MenuItem("Paste", {.m_bEnabled = false}))
         sChosen = "Paste";
       ui.EndContextMenu();
     }

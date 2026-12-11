@@ -81,7 +81,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessActionsControls)
   {
     if (c.Button(c.GetId("build"), plUiRect(10, 10, 100, 30), "Build"))
       ++uiBuilds;
-    if (c.Button(c.GetId("deploy"), plUiRect(120, 10, 100, 30), "Deploy", false, nullptr, true))
+    if (c.Button(c.GetId("deploy"), plUiRect(120, 10, 100, 30), "Deploy", {.m_bDisabled = true}))
       ++uiDeploys;
     c.Checkbox(10, 50, "Verbose", bVerbose);
     c.Toggle(10, 80, "Wrap", bWrap);
