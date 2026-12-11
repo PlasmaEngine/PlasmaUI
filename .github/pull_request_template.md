@@ -12,8 +12,7 @@
 
 ## API and changelog
 
-- [ ] No public header changes in a way that breaks existing code
-- [ ] Or: the migration note is on the changelog page (website pull request: )
+- [ ] No public header changes in a way that breaks existing code unless you recieve prior approval
 
 ## Checklist
 
