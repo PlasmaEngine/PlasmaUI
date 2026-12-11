@@ -133,7 +133,7 @@ The CPU time is the whole of `plUiApp::RenderFrame()`: input, widgets, layout, t
 ./Tools/package.ps1
 ```
 
-This builds and writes two zips to `Output/`, named after the version in `Code/Core/UiCore/UiCoreVersion.h`: `PlasmaUI-<version>-Windows-x64-SDK.zip` (headers, import libraries, DLLs, PDBs, the showcase, `LICENSE` and the third-party notices, with a README on the compiler definitions to use) and `PlasmaUI-<version>-Showcase-Web.zip` (the browser showcase, ready to serve). Bump the version there and give it a section on the [changelog page](https://plasmagui.com/docs-changelog.html) before packaging a release.
+This builds the Release configuration and writes three packages to `Output/`, named after the version in `Code/Core/UiCore/UiCoreVersion.h`: `PlasmaUI-<version>-Windows-x64-SDK.zip` (headers, import libraries, DLLs, PDBs, the showcase, `LICENSE` and the third-party notices, with a README on the compiler definitions to use), `PlasmaUI-<version>-Linux-x64-SDK.tar.gz` (the same for Linux, with shared libraries, built by `Tools/package.sh` inside WSL2; `-SkipLinux` leaves it out) and `PlasmaUI-<version>-Showcase-Web.zip` (the browser showcase, ready to serve). On Linux, `./Tools/package.sh` writes the Linux SDK on its own. Bump the version there and give it a section on the [changelog page](https://plasmagui.com/docs-changelog.html) before packaging a release.
 
 ## Building on Linux
 

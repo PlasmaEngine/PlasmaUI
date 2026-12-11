@@ -1,0 +1,2 @@
+# Shell scripts run in WSL from a Windows checkout too, so they keep LF line endings there.
+*.sh text eol=lf
