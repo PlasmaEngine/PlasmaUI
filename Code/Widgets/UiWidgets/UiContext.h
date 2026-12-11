@@ -64,7 +64,7 @@ struct PLUI_WIDGETS_API plUiShortcut
 };
 
 /// \brief A command the app exposes through menus, toolbar buttons and shortcuts.
-struct plUiAction
+struct PLUI_WIDGETS_API plUiAction
 {
   plUiString m_sName;  ///< unique key in its registry
   plUiString m_sLabel; ///< menu text
