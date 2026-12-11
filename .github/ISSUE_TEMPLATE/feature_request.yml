@@ -1,0 +1,28 @@
+name: Feature request
+description: A widget, option or platform Plasma UI doesn't have yet.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you're trying to do
+      description: The app or tool you're building and where Plasma UI gets in the way. The problem matters more than the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you'd like
+      description: How you'd want to call it. A sketch of the code is the clearest way to show an API.
+      render: cpp
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do today
+      description: Workarounds you use now, or how other UI libraries handle it.
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contributing
+      options:
+        - label: I'd like to write this myself, once we agree on the API.

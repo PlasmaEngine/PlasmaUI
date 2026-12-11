@@ -1,0 +1,53 @@
+name: Bug report
+description: Something in Plasma UI doesn't work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. For a security problem, don't use this form: follow SECURITY.md instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce it
+      description: The smallest program that shows it, or steps in the showcase (page, keys, clicks). A `UiShowcase --snapshot` image helps for drawing bugs.
+      render: cpp
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: A release (such as 0.5.0) or a commit on main.
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      multiple: true
+      options:
+        - Windows (Direct3D 12)
+        - Linux (Vulkan)
+        - Browser (WebGPU)
+        - My own backend or window host
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS version, GPU and driver, browser, compiler, and the DPI scale if it matters.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and output
+      description: Assert messages, log output or a crash call stack.
+      render: text

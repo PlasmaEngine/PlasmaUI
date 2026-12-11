@@ -83,7 +83,7 @@ The [documentation](https://plasmagui.com/docs.html) covers each module in depth
 Requires [PlasmaBuild](https://plasmabuild.com/) on `PATH` and Windows 10/11 SDK with MSVC (C++20). For Linux, see [Building on Linux](#building-on-linux).
 
 ```powershell
-# This is a list of build otions for diffrent aspects of the engine. Building UIShowcase will auto build dependencies.
+# Build options for each part of Plasma UI. Building UiShowcase builds its dependencies too.
 
 # Build essential core + reference backends
 plasmabuild build UiCore
@@ -107,7 +107,7 @@ plasmabuild build UiBackendTest
 .\Binaries\Windows_Development\UiBackendTest.exe -noGui -noSave -run -close
 ```
 
-There is no hosted CI. Build every target and run these suites locally before opening a pull request.
+There is no hosted CI. Run `./Tools/verify.ps1` (or `./Tools/verify.sh` on Linux) before opening a pull request: it builds every target and runs every suite. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest.
 
 `UiBackendTest` runs the DX12 conformance cases twice: on the first hardware adapter, and on WARP, the software rasteriser that machines without a GPU fall back to. `PLUI_DX12_ADAPTER=warp` makes any Plasma UI app skip the hardware adapters the same way, for example to reproduce what a user in a virtual machine sees.
 
@@ -211,6 +211,10 @@ The showcase source keeps the app's plumbing apart from the UI it shows off:
 | `Content/` | What the pages display: sample data, the model behind the Data page, SVG paths and procedural textures |
 
 To see how a widget is used, open its page in `Views/`; to see how an app hosts Plasma UI, read `App/`.
+
+## Contributing
+
+Bug reports, fixes and widget ideas are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setting up, verifying a change, commit messages and API migration notes; report security problems as [SECURITY.md](SECURITY.md) describes. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
