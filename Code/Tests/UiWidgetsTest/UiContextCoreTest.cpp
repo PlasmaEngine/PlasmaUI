@@ -58,3 +58,62 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, IdsFocusAndClickOnRelease)
   h.Frame(stops);
   PLUI_TEST_BOOL(h.Ui().HasFocus(h.Ui().GetId("One")));
 }
+
+PLUI_CREATE_SIMPLE_TEST(UiWidgets, CustomDragAndFocusQueries)
+{
+  plUiWidgetsTestHarness h;
+  constexpr plUiId kKnob = 0x4B4E4F42u;
+  const plUiRect knobRect(10, 10, 40, 40);
+  bool bButtonClicked = false;
+
+  // A custom widget that drags while its button is held, beside a button that must not react meanwhile.
+  bool bStarted = false;
+  auto frame = [&](plUiContext& ui) {
+    if (ui.IsHot(knobRect))
+      bStarted |= ui.BeginDrag(kKnob);
+    if (ui.Button(plUiRect(100, 10, 80, 30), "Other"))
+      bButtonClicked = true;
+  };
+
+  // No press, no drag.
+  h.MoveMouse(plUiVec2(20, 20));
+  h.Frame(frame);
+  PLUI_TEST_BOOL(!bStarted && !h.Ui().IsDragging(kKnob));
+
+  h.Press();
+  h.Frame(frame);
+  PLUI_TEST_BOOL(bStarted && h.Ui().IsDragging(kKnob) && h.Ui().GetActiveId() == kKnob);
+
+  // Dragged over the button and released there: the button ignores it, and the drag ends with the release.
+  h.MoveMouse(plUiVec2(120, 20));
+  h.Frame(frame);
+  PLUI_TEST_BOOL(h.Ui().IsDragging(kKnob));
+  h.Release();
+  h.Frame(frame);
+  h.Frame(frame);
+  PLUI_TEST_BOOL(!bButtonClicked);
+  PLUI_TEST_BOOL(!h.Ui().IsDragging(kKnob));
+
+  // EndDrag() ends it before the release; another id cannot end it.
+  bStarted = false;
+  h.MoveMouse(plUiVec2(20, 20));
+  h.Press();
+  h.Frame(frame);
+  PLUI_TEST_BOOL(bStarted);
+  h.Ui().EndDrag(kKnob + 1);
+  PLUI_TEST_BOOL(h.Ui().IsDragging(kKnob));
+  h.Ui().EndDrag(kKnob);
+  PLUI_TEST_BOOL(!h.Ui().IsDragging(kKnob));
+  h.Release();
+  h.Frame(frame);
+
+  // Focus queries.
+  PLUI_TEST_BOOL(!h.Ui().HasAnyFocus());
+  h.Ui().SetFocus(kKnob);
+  PLUI_TEST_BOOL(h.Ui().HasAnyFocus() && h.Ui().GetFocusId() == kKnob);
+  PLUI_SUPPRESS_DEPRECATED_BEGIN
+  PLUI_TEST_BOOL(h.Ui().HasFocusedInput() && h.Ui().GetFocusedInputId() == kKnob);
+  h.Ui().ClearFocusedInput();
+  PLUI_SUPPRESS_DEPRECATED_END
+  PLUI_TEST_BOOL(!h.Ui().HasAnyFocus());
+}

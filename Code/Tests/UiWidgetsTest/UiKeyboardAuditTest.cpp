@@ -183,7 +183,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, KeyboardTabsTreeAndSplitter)
   bool bExpanded = false;
   float fSplit = 100.0f;
   auto frame = [&](plUiContext& ui) {
-    ui.TabBar(ui.GetId("Tabs"), plUiRect(10, 10, 500, 30), tabs, uiTab, uiClosed);
+    ui.TabBar(ui.GetId("Tabs"), plUiRect(10, 10, 500, 30), tabs, uiTab, &uiClosed);
     ui.TreeNode(ui.GetId("Node"), plUiRect(10, 50, 200, 24), 0, "Node", false, &bExpanded);
     plUiRect a, b;
     ui.Splitter(ui.GetId("Split"), plUiRect(10, 100, 400, 200), false, fSplit, 50.0f, 50.0f, a, b);

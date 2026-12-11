@@ -195,7 +195,7 @@ std::uint32_t plUiCommandPalette::Draw(plUiContext& ref_ui, plUiId id, plUiComma
     ref_ui.Label(plUiFontSlot::Body, nothing, "Nothing matches.", 13.0f, theme.m_TextDim);
     ref_ui.Access(plUiContext::MakeSubId(id, "##nothing"), plUiAccessRole::Status, nothing).Name("Nothing matches.").Live(plUiAccessLive::Polite);
   }
-  ref_ui.EndScrollArea(list, matches.size() * kRowHeight, ref_state.m_fScroll);
+  ref_ui.EndScrollArea();
   ref_ui.EndAccessGroup();
 
   ref_ui.EndModal();
@@ -230,5 +230,5 @@ bool plUiCommandPalette::Draw(plUiContext& ref_ui, plUiId id, plUiCommandPalette
   }
 
   const std::uint32_t uiChosen = Draw(ref_ui, id, ref_state, commands, sPlaceholder);
-  return uiChosen != plUiInvalidIndex && plUiActionRegistry::Trigger(ref_actions.GetAction(uiChosen));
+  return uiChosen != plUiInvalidIndex && ref_actions.GetAction(uiChosen).Trigger();
 }

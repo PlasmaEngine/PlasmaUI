@@ -42,13 +42,12 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessContainersSnapshot)
     tabs[1].m_sBadge = "3";
     tabs[2].m_sLabel = "Notes";
     tabs[2].m_bClosable = true;
-    std::uint32_t uiClosed = 0;
-    c.TabBar(c.GetId("tabs"), plUiRect(0, 0, 700, 32), tabs, uiTab, uiClosed);
+    c.TabBar(c.GetId("tabs"), plUiRect(0, 0, 700, 32), tabs, uiTab);
 
     const float y = c.BeginScrollArea(c.GetId("scroll"), plUiRect(0, 40, 300, 200), 400.0f, fScroll);
     c.TreeNode(c.GetId("root"), plUiRect(0, y, 280, 24), 0, "Root", false, &bExpanded);
     c.TreeNode(c.GetId("child"), plUiRect(0, y + 24, 280, 24), 1, "Child", true);
-    c.EndScrollArea(plUiRect(0, 40, 300, 200), 400.0f, fScroll);
+    c.EndScrollArea();
 
     plUiRect a, b;
     c.Splitter(c.GetId("split"), plUiRect(0, 250, 400, 100), true, fSplit, 50.0f, 50.0f, a, b);

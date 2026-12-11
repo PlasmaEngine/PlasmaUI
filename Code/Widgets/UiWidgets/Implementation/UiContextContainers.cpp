@@ -277,6 +277,11 @@ float plUiContext::BeginScrollArea(plUiId id, const plUiRect& rect, float fConte
   return BeginScrollFrame(id, rect, plUiVec2(0.0f, fContentHeight), nullptr, &ref_fScrollY, bFrame, vOrigin);
 }
 
+void plUiContext::EndScrollArea()
+{
+  EndScrollFrame();
+}
+
 void plUiContext::EndScrollArea(const plUiRect& rect, float fContentHeight, float fScrollY)
 {
   PLUI_IGNORE_UNUSED(rect);
@@ -672,8 +677,10 @@ bool plUiContext::Splitter(plUiId id, const plUiRect& rect, bool bVertical, floa
 
 // --- Tab bar ---
 
-bool plUiContext::TabBar(plUiId id, const plUiRect& rect, plUiSpan<const plUiTabItem> items, std::uint32_t& ref_uiSelected, std::uint32_t& out_uiClosedIndex)
+bool plUiContext::TabBar(plUiId id, const plUiRect& rect, plUiSpan<const plUiTabItem> items, std::uint32_t& ref_uiSelected, std::uint32_t* out_pClosedIndex)
 {
+  std::uint32_t uiClosedDummy = plUiInvalidIndex;
+  std::uint32_t& out_uiClosedIndex = out_pClosedIndex != nullptr ? *out_pClosedIndex : uiClosedDummy;
   out_uiClosedIndex = plUiInvalidIndex;
   const std::uint32_t uiCount = items.size();
   const std::uint32_t uiBefore = ref_uiSelected;
@@ -840,7 +847,7 @@ bool plUiContext::TabBar(plUiId id, const plUiRect& rect, plUiSpan<const plUiTab
 
 // --- Status bar ---
 
-std::int32_t plUiContext::StatusBar(const plUiRect& rect, plUiSpan<const plUiStatusSegment> segments)
+std::uint32_t plUiContext::StatusBar(const plUiRect& rect, plUiSpan<const plUiStatusSegment> segments)
 {
   m_pBuilder->AddRect(rect, m_Theme.m_Surface);
   HLine(rect.x, rect.y, rect.width, m_Theme.m_Line);
@@ -848,7 +855,7 @@ std::int32_t plUiContext::StatusBar(const plUiRect& rect, plUiSpan<const plUiSta
   const float fSize = m_Theme.m_fFontSize - 1.0f;
   float fLeft = rect.x + 4.0f;
   float fRight = rect.x + rect.width - 4.0f;
-  std::int32_t iClicked = -1;
+  std::uint32_t uiClicked = plUiInvalidIndex;
 
   const bool bBarPushed = PushAccessParent(Access(GetId("##StatusBar"), plUiAccessRole::StatusBar, rect));
   PushId("##StatusBar");
@@ -881,7 +888,7 @@ std::int32_t plUiContext::StatusBar(const plUiRect& rect, plUiSpan<const plUiSta
     if (seg.m_bClickable)
     {
       if (ButtonBehavior(segId, r, &bHot))
-        iClicked = static_cast<std::int32_t>(i);
+        uiClicked = i;
       if (bHot)
         m_pBuilder->AddRect(r, m_Theme.m_Raised);
     }
@@ -901,5 +908,5 @@ std::int32_t plUiContext::StatusBar(const plUiRect& rect, plUiSpan<const plUiSta
   PopId();
   PopAccessParent(bBarPushed);
 
-  return iClicked;
+  return uiClicked;
 }

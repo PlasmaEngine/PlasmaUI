@@ -749,7 +749,7 @@ void WindowsView::DrawSampleToolbar(const plUiRect& bar)
       m_sWinScratchTooltip.append(" (").append(m_sWinScratchShortcut).append(")");
 
     if (m_Ui.IconButton(m_Ui.GetId(tool.m_szAction), plUiRect(x, bar.y + 4.0f, 28.0f, 28.0f), tool.m_szIcon, m_sWinScratchTooltip, false, !action.m_bEnabled))
-      plUiActionRegistry::Trigger(action);
+      action.Trigger();
     x += 30.0f;
   }
 
@@ -833,7 +833,7 @@ void WindowsView::DrawNoteList(const plUiRect& pane)
     m_Ui.Label(plUiFontSlot::Body, plUiRect(fTextX, row.y + 21.0f, fTextW, 16.0f), m_sWinScratchFitted, 11.5f, T.m_TextFaint);
   }
   m_Ui.PopId();
-  m_Ui.EndScrollArea(list, fContent, m_fWinListScroll);
+  m_Ui.EndScrollArea();
 
   // The rows' context menu.
   const plUiId contextId = m_Ui.GetId("WinNoteContext");
@@ -889,7 +889,7 @@ void WindowsView::DrawNoteTabs(const plUiRect& bar)
   }
 
   std::uint32_t uiClosed = plUiInvalidIndex;
-  if (m_Ui.TabBar(m_Ui.GetId("WinTabs"), bar, items, uiSelected, uiClosed))
+  if (m_Ui.TabBar(m_Ui.GetId("WinTabs"), bar, items, uiSelected, &uiClosed))
     OpenNote(notes[uiSelected]);
   if (uiClosed != plUiInvalidIndex)
     CloseNote(notes[uiClosed]);
@@ -983,8 +983,7 @@ void WindowsView::DrawCardDetails(const plUiRect& pane)
   const ShowcaseSampleData::Note& note = kNotes[m_uiWinOpenNote];
 
   static const plUiTabItem kTabs[] = {{"Card"}, {"Note"}};
-  std::uint32_t uiClosed = plUiInvalidIndex;
-  m_Ui.TabBar(m_Ui.GetId("WinDetailsTabs"), plUiRect(pane.x, pane.y, pane.width, kWinDetailsTabHeight), std::span(kTabs), m_uiWinDetailsTab, uiClosed);
+  m_Ui.TabBar(m_Ui.GetId("WinDetailsTabs"), plUiRect(pane.x, pane.y, pane.width, kWinDetailsTabHeight), std::span(kTabs), m_uiWinDetailsTab);
 
   const plUiRect body(pane.x + 16.0f, pane.y + kWinDetailsTabHeight + 12.0f, plUiMath::Max(0.0f, pane.width - 32.0f), plUiMath::Max(0.0f, pane.height - kWinDetailsTabHeight - 12.0f));
   b.PushClip(plUiRect(pane.x, pane.y + kWinDetailsTabHeight, pane.width, plUiMath::Max(0.0f, pane.height - kWinDetailsTabHeight)));
@@ -1046,10 +1045,10 @@ void WindowsView::DrawSampleStatusBar(const plUiRect& bar)
   m_Ui.ElideText(plUiFontSlot::Body, m_sLastResult.empty() ? plUiStringView("Ready") : plUiStringView(m_sLastResult), fSize, plUiMath::Max(0.0f, bar.width - fRightW - 28.0f), m_sWinScratchFitted);
   segments[0].m_sText = m_sWinScratchFitted;
 
-  const std::int32_t iClicked = m_Ui.StatusBar(bar, std::span(segments));
-  if (iClicked == 1)
+  const std::uint32_t uiClicked = m_Ui.StatusBar(bar, std::span(segments));
+  if (uiClicked == 1)
     OpenNote(kWinInboxNote);
-  else if (iClicked == 3)
+  else if (uiClicked == 3)
     m_WinActions.Trigger("view.fit");
 }
 

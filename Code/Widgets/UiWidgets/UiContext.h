@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include <deque>
 #include <UiBase/UiTypes.h>
 #include <UiBase/UiSmallArray.h>
 #include <UiBase/UiString.h>
@@ -73,9 +72,13 @@ struct plUiAction
   bool m_bCheckable = false; ///< triggering flips m_bChecked
   bool m_bChecked = false;
   plUiFunction<void()> m_Callback;
+
+  /// Runs the action if it is enabled, flipping m_bChecked first when it is checkable. Returns whether it ran.
+  bool Trigger();
 };
 
-/// \brief App-owned list of actions. Actions keep their address for the registry's lifetime.
+/// \brief App-owned list of actions. Adding actions keeps the address of every action already added; Remove() is the
+/// only call that moves them.
 class PLUI_WIDGETS_API plUiActionRegistry
 {
 public:
@@ -88,19 +91,27 @@ public:
   /// The enabled action whose shortcut e presses, or nullptr.
   plUiAction* FindByShortcut(const plUiKeyEvent& e);
 
-  /// Runs the action if it is enabled, flipping m_bChecked first when it is checkable. Returns whether it ran.
-  static bool Trigger(plUiAction& ref_action);
+  /// Triggers the action named sName (see plUiAction::Trigger()). Returns whether it ran.
   bool Trigger(plUiStringView sName);
 
+  /// Removes the action named sName. Returns whether there was one. Pointers and references to the other actions may
+  /// no longer be valid afterwards.
+  bool Remove(plUiStringView sName);
+
+  std::uint32_t GetCount() const { return static_cast<std::uint32_t>(m_Actions.size()); }
+  plUiAction& GetAction(std::uint32_t uiIndex) { return m_Actions[uiIndex]; }
+  const plUiAction& GetAction(std::uint32_t uiIndex) const { return m_Actions[uiIndex]; }
+
+  PLUI_DEPRECATED("Use plUiAction::Trigger().")
+  static bool Trigger(plUiAction& ref_action) { return ref_action.Trigger(); }
+
   /// Runs the action of every shortcut pressed this frame. While a text field has the focus only shortcuts that
-  /// WorksWhileTyping() run, so typing never fires plain-key shortcuts. Returns the number of actions run.
+  /// WorksWhileTyping() run.
+  PLUI_DEPRECATED("Use plUiContext::ProcessShortcuts(), which also keeps shortcuts quiet while a modal is open.")
   std::uint32_t ProcessShortcuts(const plUiInputState& input, bool bTextFieldFocused = false);
 
-  std::uint32_t GetCount() const { return m_Actions.size(); }
-  plUiAction& GetAction(std::uint32_t uiIndex) { return m_Actions[uiIndex]; }
-
 private:
-  std::deque<plUiAction> m_Actions;
+  plUiDeque<plUiAction> m_Actions;
 };
 
 /// \brief The look of a push button: raised with an outline, filled with the accent, filled with the error colour, or
@@ -215,8 +226,7 @@ struct plUiStatusSegment
   float m_fMinWidth = 0.0f;
 };
 
-/// \brief Where an anchored popup goes relative to its anchor rect. It flips to the other side when there is no room.
-/// Where a canvas looks and how close, kept by the caller between frames. Canvas units are the units nodes are placed
+/// \brief Where a canvas looks and how close, kept by the caller between frames. Canvas units are the units nodes are placed
 /// in; at zoom 1 one canvas unit is one logical pixel.
 struct plUiCanvasState
 {
@@ -250,6 +260,7 @@ struct plUiCanvas
   float Scale(float fCanvas) const { return fCanvas * m_fZoom; }
 };
 
+/// \brief Where an anchored popup goes relative to its anchor rect. It flips to the other side when there is no room.
 enum class plUiPopupPlacement : std::uint8_t
 {
   Below, ///< under the anchor, or above it
@@ -272,6 +283,7 @@ public:
   plUiContext();
   ~plUiContext();
 
+  /// Uses pFont for slot. The context keeps the pointer: the font must outlive the context, or be replaced first.
   void SetFont(plUiFontSlot slot, const plUiFontData* pFont, plUiTextureId uiTextureId);
 
   /// Begins a UI frame bound to ref_builder, theme, and input. The viewport (the area popups stay inside) is the one
@@ -284,6 +296,7 @@ public:
   /// Moves the popup sections above the main pass, draws the tooltip and updates end-of-frame active state.
   void EndFrame();
 
+  /// The builder of the frame in progress. Only valid between BeginFrame() and EndFrame().
   plUiDrawBuilder& GetBuilder() { return *m_pBuilder; }
   const plUiTheme& GetTheme() const { return m_Theme; }
   const plUiInputState& GetInput() const { return m_Input; }
@@ -295,7 +308,8 @@ public:
   const plUiRect& GetViewport() const { return m_Viewport; }
 
   // --- Host services ---
-  /// The host's clipboard and redraw services. Without one, a default that does nothing is used.
+  /// The host's clipboard and redraw services. Without one, a default that does nothing is used. The context keeps the
+  /// pointer: the services must outlive the context, or be replaced first.
   void SetPlatformServices(plUiPlatformServices* pServices) { m_pServices = pServices; }
   plUiPlatformServices& GetPlatformServices() { return m_pServices != nullptr ? *m_pServices : m_DefaultServices; }
 
@@ -322,7 +336,21 @@ public:
   /// An ID derived from parent and sPart, independent of the ID stack. Never 0.
   static plUiId MakeSubId(plUiId parent, plUiStringView sPart);
 
+  /// The widget the mouse is pressing or dragging, or 0.
   plUiId GetActiveId() const { return m_uiActiveId; }
+
+  /// For custom widgets: starts a drag on id when button was pressed this frame, so no other widget reacts to the mouse
+  /// until the button is released. Returns false when another widget holds the mouse already. The drag ends by itself
+  /// once every button is up; EndDrag() ends it sooner.
+  bool BeginDrag(plUiId id, plUiMouseButton button = plUiMouseButton::Left);
+
+  /// Ends id's drag. Does nothing when id is not dragging.
+  void EndDrag(plUiId id);
+
+  /// Whether id holds the mouse (from BeginDrag() or a pressed button).
+  bool IsDragging(plUiId id) const { return id != 0 && m_uiActiveId == id; }
+
+  PLUI_DEPRECATED("Use BeginDrag() and EndDrag(); SetActiveId() becomes private.")
   void SetActiveId(plUiId uiId) { m_uiActiveId = uiId; }
 
   // --- Keyboard focus ---
@@ -335,9 +363,12 @@ public:
   /// only between the stops registered inside it (and popups above it).
   bool FocusTabStop(plUiId id);
 
-  plUiId GetFocusedInputId() const { return m_uiFocusedInputId; }
-  void ClearFocusedInput() { m_uiFocusedInputId = 0; }
-  bool HasFocusedInput() const { return m_uiFocusedInputId != 0; }
+  /// Whether any widget has the keyboard focus.
+  bool HasAnyFocus() const { return m_uiFocusedInputId != 0; }
+
+  PLUI_DEPRECATED("Use GetFocusId().") plUiId GetFocusedInputId() const { return GetFocusId(); }
+  PLUI_DEPRECATED("Use ClearFocus().") void ClearFocusedInput() { ClearFocus(); }
+  PLUI_DEPRECATED("Use HasAnyFocus().") bool HasFocusedInput() const { return HasAnyFocus(); }
 
   /// Whether focus rings are shown: after keyboard navigation, until the next mouse press.
   bool IsFocusVisible() const { return m_bFocusVisible; }
@@ -393,8 +424,13 @@ public:
   /// sText cut at the end with "..." so it fits fWidth; unchanged when it fits already.
   void ElideText(plUiFontSlot slot, plUiStringView sText, float fSize, float fWidth, plUiString& out_sText) const;
   float MeasureMaxTextWidth(plUiFontSlot slot, plUiSpan<const plUiStringView> texts, float fSize) const;
+  /// A one-pixel line w wide whose left end is at (x, y).
   void HLine(float x, float y, float w, const plUiColor8& color);
+
+  /// A one-pixel line h tall whose top end is at (x, y).
   void VLine(float x, float y, float h, const plUiColor8& color);
+
+  /// A section title w wide with its top-left at (x, y), and a rule under it.
   void SectionHeader(float x, float y, float w, plUiStringView sTitle);
 
   /// A hairline across the middle of rect: horizontal, or vertical when bVertical is set.
@@ -413,7 +449,8 @@ public:
   /// A button in one of the three looks. pIconColor overrides the icon colour while the button is enabled.
   bool Button(plUiId id, const plUiRect& rect, plUiStringView sLabel, plUiButtonStyle style, const char* szIconPath = nullptr, bool bDisabled = false,
     const plUiColor8* pIconColor = nullptr);
-  bool Slider(std::uint32_t uiId, const plUiRect& rect, plUiStringView sLabel, float& ref_fValue, float fMin, float fMax, const char* szUnit = "");
+  /// A slider for ref_fValue in [fMin, fMax]; id 0 derives the id from sLabel. sUnit follows the value in its read-out, such as "px" or "%".
+  bool Slider(plUiId id, const plUiRect& rect, plUiStringView sLabel, float& ref_fValue, float fMin, float fMax, plUiStringView sUnit = {});
   bool Toggle(float x, float y, plUiStringView sLabel, bool& ref_bValue);
   bool Toggle(plUiId id, float x, float y, plUiStringView sLabel, bool& ref_bValue);
   bool Segmented(const plUiRect& rect, plUiSpan<const char* const> labels, std::uint32_t& ref_uiIndex);
@@ -425,8 +462,8 @@ public:
   bool Radio(float x, float y, plUiStringView sLabel, std::uint32_t uiOption, std::uint32_t& ref_uiSelected);
   bool Radio(plUiId id, float x, float y, plUiStringView sLabel, std::uint32_t uiOption, std::uint32_t& ref_uiSelected);
   bool TextInput(std::uint32_t uiInputId, const plUiRect& rect, plUiString& ref_sText, plUiStringView sPlaceholder, bool bSearch = false, std::uint32_t uiMaxLength = 48);
-  bool NumericStepper(const plUiRect& rect, std::int32_t& ref_iValue, std::int32_t iMin, std::int32_t iMax, std::int32_t iStep, const char* szUnit = nullptr);
-  bool NumericStepper(plUiId id, const plUiRect& rect, std::int32_t& ref_iValue, std::int32_t iMin, std::int32_t iMax, std::int32_t iStep, const char* szUnit = nullptr);
+  bool NumericStepper(const plUiRect& rect, std::int32_t& ref_iValue, std::int32_t iMin, std::int32_t iMax, std::int32_t iStep, plUiStringView sUnit = {});
+  bool NumericStepper(plUiId id, const plUiRect& rect, std::int32_t& ref_iValue, std::int32_t iMin, std::int32_t iMax, std::int32_t iStep, plUiStringView sUnit = {});
 
   /// Draws the trigger and, while open, its list on the popup layer. ref_bOpen mirrors whether the list is open; setting
   /// it opens the list. Returns whether the list is open.
@@ -548,6 +585,9 @@ public:
 
   /// BeginScrollArea() with an explicit id instead of one derived from the address of ref_fScrollY.
   float BeginScrollArea(plUiId id, const plUiRect& rect, float fContentHeight, float& ref_fScrollY, bool bFrame = true);
+  void EndScrollArea();
+
+  PLUI_DEPRECATED("Use EndScrollArea(); it ignored these parameters.")
   void EndScrollArea(const plUiRect& rect, float fContentHeight, float fScrollY);
 
   /// Begins a region scrolling in both directions. Scrollbars appear for the directions vContentSize overflows; the
@@ -594,7 +634,11 @@ public:
 
   /// Tree row. Click or Enter/Space selects (returns true) and flips *pExpanded; Right expands and Left collapses.
   bool TreeNode(plUiId id, const plUiRect& rect, std::uint32_t uiDepth, plUiStringView sLabel, bool bSelected, bool* pExpanded = nullptr);
+  /// A pill with sLabel whose left edge is at x and top at y. Returns its width, so badges can be laid out in a row.
   float Badge(float x, float y, plUiStringView sLabel, const plUiColor8& accentColor);
+
+  /// A box with a title and body text. With bDismissible it has a close button; returns true on the frame it was
+  /// dismissed (the caller stops drawing it).
   bool Callout(const plUiRect& rect, plUiStringView sTitle, plUiStringView sBody, bool bDismissible = true);
   bool Callout(plUiId id, const plUiRect& rect, plUiStringView sTitle, plUiStringView sBody, bool bDismissible = true);
 
@@ -608,13 +652,19 @@ public:
 
   /// A row of tabs. Tabs that do not fit scroll with arrow buttons and the wheel. A click selects; when focused, Left
   /// and Right move the selection and Home and End jump to the ends. The close button, a middle click or Delete on the
-  /// selected tab sets out_uiClosedIndex for a closable tab (otherwise plUiInvalidIndex). Returns whether the selection
-  /// changed.
-  bool TabBar(plUiId id, const plUiRect& rect, plUiSpan<const plUiTabItem> items, std::uint32_t& ref_uiSelected, std::uint32_t& out_uiClosedIndex);
+  /// selected tab sets *out_pClosedIndex for a closable tab (otherwise plUiInvalidIndex). Returns whether the selection
+  /// changed. Without closable tabs, leave out_pClosedIndex out.
+  bool TabBar(plUiId id, const plUiRect& rect, plUiSpan<const plUiTabItem> items, std::uint32_t& ref_uiSelected, std::uint32_t* out_pClosedIndex = nullptr);
+
+  PLUI_DEPRECATED("Pass a pointer, or nothing when no tab is closable.")
+  bool TabBar(plUiId id, const plUiRect& rect, plUiSpan<const plUiTabItem> items, std::uint32_t& ref_uiSelected, std::uint32_t& out_uiClosedIndex)
+  {
+    return TabBar(id, rect, items, ref_uiSelected, &out_uiClosedIndex);
+  }
 
   /// A status bar: left segments flow from the left edge, right-aligned ones from the right edge. Returns the index of
-  /// the clickable segment clicked this frame, or -1.
-  std::int32_t StatusBar(const plUiRect& rect, plUiSpan<const plUiStatusSegment> segments);
+  /// the clickable segment clicked this frame, or plUiInvalidIndex.
+  std::uint32_t StatusBar(const plUiRect& rect, plUiSpan<const plUiStatusSegment> segments);
 
   // --- Side sheets ---
   /// Begins side sheet id: a panel fWidth wide along the right edge of the viewport over a dimmed backdrop, with sTitle

@@ -412,6 +412,25 @@ bool plUiContext::IsMouseInHitClip() const
   return m_HitClipStack.empty() || Hit(m_HitClipStack.back(), m_Input.m_vMousePos);
 }
 
+bool plUiContext::BeginDrag(plUiId id, plUiMouseButton button)
+{
+  if (id == 0 || !m_Input.WasButtonPressed(button))
+    return false;
+  if (m_uiActiveId != 0 && m_uiActiveId != id)
+    return false;
+
+  m_uiActiveId = id;
+  m_uiActivePressButton = static_cast<plUiId>(button);
+  m_uiActivatedThisFrame = id;
+  return true;
+}
+
+void plUiContext::EndDrag(plUiId id)
+{
+  if (id != 0 && m_uiActiveId == id)
+    m_uiActiveId = 0;
+}
+
 bool plUiContext::ButtonBehavior(plUiId id, const plUiRect& rect, bool* out_pHovered, bool* out_pHeld, plUiMouseButton button)
 {
   const bool bOver = Hit(rect, m_Input.m_vMousePos) && IsMouseInHitClip();

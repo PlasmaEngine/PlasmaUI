@@ -146,11 +146,11 @@ void ControlsView::DrawTouchStickSection(plUiLayout::VStack& ref_column)
 
   if (m_Showcase.m_Input.WasButtonPressed(plUiMouseButton::Left) && m_Ui.IsHot(pad))
   {
-    m_Ui.SetActiveId(WidgetTouchStick);
+    m_Ui.BeginDrag(WidgetTouchStick);
     m_vStickCenter = plUiTouchMath::ComputeStickCenter(pad, m_Showcase.m_Input.m_vMousePos, true, kRadius);
   }
 
-  const bool bHeld = m_Ui.GetActiveId() == WidgetTouchStick && m_Showcase.m_Input.IsButtonDown(plUiMouseButton::Left);
+  const bool bHeld = m_Ui.IsDragging(WidgetTouchStick) && m_Showcase.m_Input.IsButtonDown(plUiMouseButton::Left);
   const plUiVec2 vCenter = bHeld ? m_vStickCenter : plUiTouchMath::ComputeStickCenter(pad, plUiVec2::MakeZero(), false, kRadius);
   const plUiVec2 vOffset = bHeld ? m_Showcase.m_Input.m_vMousePos - vCenter : plUiVec2::MakeZero();
   const plUiVec2 vKnob = vCenter + plUiTouchMath::ClampToRadius(vOffset, kRadius);
@@ -279,7 +279,7 @@ void ControlsView::DrawListSection(plUiLayout::VStack& ref_column)
   if (filtered.empty())
     m_Ui.Label(plUiFontSlot::Body, listBox, "No matching items", 12.5f, T.m_TextFaint, plUiTextHAlign::Center);
 
-  m_Ui.EndScrollArea(listBox, fContentH, m_fListScroll);
+  m_Ui.EndScrollArea();
 }
 
 void ControlsView::DrawTreeSection(plUiLayout::VStack& ref_column)

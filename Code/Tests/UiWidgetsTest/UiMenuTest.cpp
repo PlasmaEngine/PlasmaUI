@@ -273,3 +273,56 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ModifiersAndInputHelpers)
   PLUI_TEST_BOOL(input.WasShortcutPressed(plUiKey::S, true, true));
   PLUI_SUPPRESS_DEPRECATED_END
 }
+
+PLUI_CREATE_SIMPLE_TEST(UiWidgets, ActionTriggerAndRemove)
+{
+  plUiActionRegistry actions;
+  std::int32_t iRuns = 0;
+  plUiAction& toggle = actions.Add("view.toggle", "Toggle", plUiShortcut(plUiKey::T), [&]() { ++iRuns; });
+  toggle.m_bCheckable = true;
+  actions.Add("file.save", "Save", plUiShortcut(plUiKey::S), [&]() { iRuns += 10; });
+  actions.Add("file.close", "Close");
+
+  PLUI_TEST_BOOL(toggle.Trigger());
+  PLUI_TEST_BOOL(toggle.m_bChecked);
+  PLUI_TEST_INT(iRuns, 1);
+  toggle.m_bEnabled = false;
+  PLUI_TEST_BOOL(!toggle.Trigger());
+  PLUI_TEST_INT(iRuns, 1);
+
+  // Read-only access by index.
+  const plUiActionRegistry& constActions = actions;
+  PLUI_TEST_INT(constActions.GetCount(), 3);
+  PLUI_TEST_STRING(constActions.GetAction(1).m_sName, "file.save");
+
+  // Remove takes the action out; the others stay and keep their order.
+  PLUI_TEST_BOOL(actions.Remove("file.save"));
+  PLUI_TEST_BOOL(!actions.Remove("file.save"));
+  PLUI_TEST_INT(actions.GetCount(), 2);
+  PLUI_TEST_BOOL(actions.Find("file.save") == nullptr);
+  PLUI_TEST_STRING(actions.GetAction(1).m_sName, "file.close");
+  PLUI_TEST_BOOL(!actions.Trigger("file.save"));
+
+  // The deprecated static still works for one release.
+  PLUI_SUPPRESS_DEPRECATED_BEGIN
+  actions.Find("view.toggle")->m_bEnabled = true;
+  PLUI_TEST_BOOL(plUiActionRegistry::Trigger(*actions.Find("view.toggle")));
+  PLUI_SUPPRESS_DEPRECATED_END
+  PLUI_TEST_INT(iRuns, 2);
+}
+
+PLUI_CREATE_SIMPLE_TEST(UiWidgets, TabBarWithoutCloseAndStatusBarNone)
+{
+  plUiWidgetsTestHarness h;
+  static const plUiTabItem tabs[] = {{"One"}, {"Two"}};
+  std::uint32_t uiTab = 0;
+  std::uint32_t uiStatus = 0;
+  plUiStatusSegment segments[1];
+  segments[0].m_sText = "Ready";
+  h.Frame([&](plUiContext& ui) {
+    ui.TabBar(ui.GetId("Tabs"), plUiRect(0, 0, 400, 30), tabs, uiTab);
+    uiStatus = ui.StatusBar(plUiRect(0, 570, 800, 30), segments);
+  });
+  PLUI_TEST_INT(uiTab, 0);
+  PLUI_TEST_INT(uiStatus, plUiInvalidIndex);
+}

@@ -61,7 +61,7 @@ public:
   float m_fSpacing = 8.0f;  ///< between toasts
 
 private:
-  std::deque<plUiToast> m_Toasts;
+  plUiDeque<plUiToast> m_Toasts;
   std::uint32_t m_uiNextId = 1;
   float m_fLastTime = -1.0f;
 };

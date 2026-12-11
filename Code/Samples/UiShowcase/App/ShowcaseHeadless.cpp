@@ -45,7 +45,7 @@ plUiBench::ScenarioResult ShowcaseApp::BenchScenario(std::uint32_t uiTab, plUiBe
   const float fH = m_Size.height / m_fOffscreenDpiScale;
   const plUiRect view(0.0f, ShowcaseLayout::kTopBarHeight, fW, fH - ShowcaseLayout::kTopBarHeight - ShowcaseLayout::kBottomBarHeight);
 
-  ScenarioResult result = MeasureScenario(m_App, scenario, view, options, m_SnapshotInput, [this]() { RenderOffscreenFrame(kBenchFrameSeconds); }, [this]() { return m_Ui.HasFocusedInput(); });
+  ScenarioResult result = MeasureScenario(m_App, scenario, view, options, m_SnapshotInput, [this]() { RenderOffscreenFrame(kBenchFrameSeconds); }, [this]() { return m_Ui.HasAnyFocus(); });
   result.m_sPage = ShowcaseAssets::kTabNames[uiTab];
   result.m_Size = m_Size;
   result.m_fDpiScale = m_fOffscreenDpiScale;
@@ -62,7 +62,7 @@ plUiBench::ScenarioResult ShowcaseApp::BenchScenario(std::uint32_t uiTab, plUiBe
     RenderOffscreenFrame(kBenchFrameSeconds);
   }
   m_SnapshotInput = plUiInputState();
-  m_Ui.ClearFocusedInput();
+  m_Ui.ClearFocus();
   m_bLight = bLight;
   m_Accent = accent;
   m_bMotion = bMotion;
