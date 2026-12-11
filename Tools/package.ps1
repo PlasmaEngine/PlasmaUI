@@ -3,7 +3,7 @@
 
 <#
 .SYNOPSIS
-  Packages a Plasma UI release: a Windows x64 SDK zip and a zip of the WebAssembly showcase.
+  Packages a Plasma UI release: a Windows x64 SDK zip, a Linux x64 SDK archive and a zip of the WebAssembly showcase.
 
 .DESCRIPTION
   The version comes from Code/Core/UiCore/UiCoreVersion.h. The script builds what it packages (skip with -NoBuild) and
@@ -15,6 +15,9 @@
       bin/       DLLs and PDBs, FreeType, and UiShowcase.exe as a demo
       LICENSE, THIRD_PARTY_NOTICES.md, README.md (how to compile and link against the SDK, and where the changelog is)
 
+    PlasmaUI-<version>-Linux-x64-SDK.tar.gz
+      The same for Linux, built by Tools/package.sh inside WSL2 (skip with -SkipLinux).
+
     PlasmaUI-<version>-Showcase-Web.zip
       UiShowcase.html, .js, .wasm and .data, LICENSE and THIRD_PARTY_NOTICES.md. Serve the folder over HTTP and open
       UiShowcase.html in a browser with WebGPU.
@@ -23,7 +26,7 @@
   Path to plasmabuild.exe. By default PLASMA_BUILD_DIR, then PATH.
 
 .PARAMETER Configuration
-  Build configuration to package, Development by default.
+  Build configuration to package, Release by default.
 
 .PARAMETER NoBuild
   Package what is already in Binaries/ without building.
@@ -31,14 +34,19 @@
 .PARAMETER SkipWeb
   Don't build or package the WebAssembly showcase.
 
+.PARAMETER SkipLinux
+  Don't build or package the Linux SDK. Without -SkipLinux the script needs WSL2 with the Linux PlasmaBuild and the
+  packages from "Building on Linux" in the README.
+
 .PARAMETER Wrapper
   A script that runs the build for you, called as: <Wrapper> -Exe <plasmabuild> build <target> [options].
 #>
 param(
     [string]$PlasmaBuild,
-    [string]$Configuration = 'Development',
+    [string]$Configuration = 'Release',
     [switch]$NoBuild,
     [switch]$SkipWeb,
+    [switch]$SkipLinux,
     [string]$Wrapper
 )
 
@@ -99,7 +107,7 @@ function New-Zip([string]$folder, [string]$zip) {
 }
 
 $targets = @(Get-WorkspaceTargets)
-$windowsLibraries = @($targets | Where-Object { -not $_.IsTest -and $_.Name -ne 'UiShowcase' -and $_.Platforms -contains 'Windows' })
+$windowsLibraries = @($targets | Where-Object { -not $_.IsTest -and -not $_.IsExecutable -and $_.Platforms -contains 'Windows' })
 
 if (-not $NoBuild) {
     # The SDK ships DLLs, so the libraries are built shared (they are static by default).
@@ -191,4 +199,15 @@ version is at https://plasmagui.com/docs-changelog.html.
 }
 finally {
     Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
+}
+
+# Linux x64 SDK, built and packaged by Tools/package.sh inside WSL2.
+if (-not $SkipLinux) {
+    $wsl = Get-Command wsl.exe -ErrorAction SilentlyContinue
+    if (-not $wsl) { throw 'WSL2 is needed to package the Linux SDK. Install it, or pass -SkipLinux.' }
+    $linuxArgs = @('--configuration', $Configuration)
+    if ($NoBuild) { $linuxArgs += '--no-build' }
+    Write-Host "Packaging the Linux SDK in WSL ($Configuration)..."
+    & $wsl.Source --cd $RepoRoot --exec bash -lc 'exec bash Tools/package.sh "$@"' package.sh @linuxArgs
+    if ($LASTEXITCODE -ne 0) { throw "Packaging the Linux SDK failed (exit $LASTEXITCODE)." }
 }

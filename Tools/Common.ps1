@@ -58,6 +58,6 @@ function Get-WorkspaceTargets {
         }
         $outputName = $name
         if ($body -and $body -match 'OutputName\s*=\s*"([^"]+)"') { $outputName = $Matches[1] }
-        [pscustomobject]@{ Name = $name; OutputName = $outputName; Platforms = $platforms; IsTest = $name -like '*Test' }
+        [pscustomobject]@{ Name = $name; OutputName = $outputName; Platforms = $platforms; IsTest = $name -like '*Test'; IsExecutable = [bool]($body -and $body -match 'TargetType\.Executable') }
     }
 }
