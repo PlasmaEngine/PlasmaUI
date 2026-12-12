@@ -262,15 +262,6 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ScrollThumbDragTrackAndWheel)
   h.Frame(frame);
   PLUI_TEST_FLOAT(vScroll.y, 690.0f, 0.01f);
 
-  // The old signature still works.
-  float fScrollY = 0.0f;
-  h.Input.m_vWheel = plUiVec2(0, -120);
-  h.Frame([&](plUiContext& ui) {
-    ui.BeginScrollArea(plUiRect(0, 0, 200, 100), 400.0f, fScrollY);
-    ui.EndScrollArea();
-  });
-  PLUI_TEST_FLOAT(fScrollY, 120.0f, 0.01f);
-
   float fView = 0.0f;
   plUiContext::ScrollToMakeVisible(fView, 100.0f, 250.0f, 20.0f);
   PLUI_TEST_FLOAT(fView, 170.0f, 0.001f);
@@ -281,10 +272,14 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ScrollThumbDragTrackAndWheel)
 PLUI_CREATE_SIMPLE_TEST(UiWidgets, DropdownKeyboardSelect)
 {
   plUiWidgetsTestHarness h;
-  const char* const items[] = {"Apple", "Banana", "Cherry", "Date"};
+  const plUiStringView items[] = {"Apple", "Banana", "Cherry", "Date"};
   std::uint32_t uiSelected = 0;
   bool bOpen = false;
-  auto frame = [&](plUiContext& ui) { ui.Dropdown(plUiRect(10, 10, 200, 32), std::span(items), uiSelected, bOpen); };
+  auto frame = [&](plUiContext& ui) {
+    const plUiId id = ui.GetId("fruit");
+    ui.Dropdown(id, plUiRect(10, 10, 200, 32), items, uiSelected);
+    bOpen = ui.IsPopupOpen(plUiContext::MakeSubId(id, "##list"));
+  };
 
   h.Frame(frame);
   h.Key(plUiKey::Tab);
@@ -341,15 +336,15 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ControlsKeyboard)
   std::uint32_t uiRadio = 0;
   std::uint32_t uiSeg = 0;
   int iClicks = 0;
-  const char* const segs[] = {"One", "Two", "Three"};
+  const plUiStringView segs[] = {"One", "Two", "Three"};
   auto frame = [&](plUiContext& ui) {
-    if (ui.Button(plUiRect(10, 10, 100, 30), "Go"))
+    if (ui.Button(ui.GetId("Go"), plUiRect(10, 10, 100, 30), "Go"))
       ++iClicks;
-    ui.Checkbox(10, 50, "Check", bChecked);
-    ui.Radio(10, 80, "A", 0, uiRadio);
-    ui.Radio(10, 100, "B", 1, uiRadio);
-    ui.Radio(10, 120, "C", 2, uiRadio);
-    ui.Segmented(plUiRect(10, 150, 300, 30), std::span(segs), uiSeg);
+    ui.Checkbox(ui.GetId("Check"), plUiRect(10, 50, 0, 20), "Check", bChecked);
+    ui.Radio(ui.GetId("A"), plUiRect(10, 80, 0, 20), "A", 0, uiRadio);
+    ui.Radio(ui.GetId("B"), plUiRect(10, 100, 0, 20), "B", 1, uiRadio);
+    ui.Radio(ui.GetId("C"), plUiRect(10, 120, 0, 20), "C", 2, uiRadio);
+    ui.Segmented(ui.GetId("segs"), plUiRect(10, 150, 300, 30), segs, uiSeg);
   };
 
   h.Frame(frame);
@@ -448,7 +443,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ScrollAreaWithoutFrameAndTextMeasure)
   float fFramedTop = 0.0f;
   float fPlainTop = 0.0f;
   h.Frame([&](plUiContext& ui) {
-    fFramedTop = ui.BeginScrollArea(plUiRect(10, 20, 200, 100), 50.0f, fScrollY);
+    fFramedTop = ui.BeginScrollArea(ui.GetId("framed"), plUiRect(10, 20, 200, 100), 50.0f, fScrollY).y;
     ui.EndScrollArea();
   });
   h.Frame([&](plUiContext& ui) {

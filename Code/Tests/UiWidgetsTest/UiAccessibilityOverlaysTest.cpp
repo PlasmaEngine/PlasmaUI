@@ -173,7 +173,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessDialogsSnapshot)
     c.ShowMessageBox(box);
     if (c.BeginSideSheet(c.GetId("sheet"), "Settings", 320.0f, &bSheet))
     {
-      c.Checkbox(c.GetPopupContentRect().x, c.GetPopupContentRect().y, "Autosave", bSheet);
+      c.Checkbox(c.GetId("Autosave"), plUiRect(c.GetPopupContentRect().x, c.GetPopupContentRect().y, 0, 20), "Autosave", bSheet);
       c.EndSideSheet();
     }
   };

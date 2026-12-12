@@ -3,6 +3,7 @@
 
 #include <UiWidgetsTest/UiWidgetsTestPCH.h>
 
+#include <UiWidgets/UiTextEdit.h>
 #include <UiWidgetsTest/UiWidgetsTestHarness.h>
 
 // Menu bar, menus, submenus, context menus, actions and shortcuts.
@@ -201,10 +202,10 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ShortcutsAndActions)
   toggle.m_bCheckable = true;
 
   plUiWidgetsTestHarness h;
-  plUiString sField;
+  plUiTextEditState field;
   auto frame = [&](plUiContext& ui) {
     ui.ProcessShortcuts(actions);
-    ui.TextInput(77, plUiRect(10, 100, 200, 30), sField, "Name");
+    plUiTextEdit::Draw(ui, 77, plUiRect(10, 100, 200, 30), field, {.m_sPlaceholder = "Name"});
   };
 
   h.Key(plUiKey::B, true);

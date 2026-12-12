@@ -509,15 +509,3 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, TextEditImeComposition)
   PLUI_TEST_BOOL(!f.Focused());
   PLUI_TEST_BOOL(!f.h.Ui().GetTextInputRequest().m_bActive);
 }
-
-PLUI_CREATE_SIMPLE_TEST(UiWidgets, TextInputKeepsImeOff)
-{
-  plUiWidgetsTestHarness h;
-  plUiString sText;
-  auto frame = [&](plUiContext& ui)
-  { ui.TextInput(5, plUiRect(10, 10, 200, 30), sText, "Name"); };
-
-  h.Click(plUiVec2(20, 25), frame);
-  PLUI_TEST_BOOL(h.Ui().GetTextInputRequest().m_bActive);
-  PLUI_TEST_BOOL(!h.Ui().GetTextInputRequest().m_bAllowIme);
-}

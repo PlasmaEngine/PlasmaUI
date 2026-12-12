@@ -266,11 +266,6 @@ void plUiContext::EndScrollFrame()
   }
 }
 
-float plUiContext::BeginScrollArea(const plUiRect& rect, float fContentHeight, float& ref_fScrollY, bool bFrame)
-{
-  return BeginScrollArea(GetId(reinterpret_cast<std::uint64_t>(&ref_fScrollY)), rect, fContentHeight, ref_fScrollY, {.m_bFrame = bFrame}).y;
-}
-
 float plUiContext::BeginScrollArea(plUiId id, const plUiRect& rect, float fContentHeight, float& ref_fScrollY, bool bFrame)
 {
   return BeginScrollArea(id, rect, fContentHeight, ref_fScrollY, {.m_bFrame = bFrame}).y;
@@ -500,11 +495,6 @@ plUiRect plUiContext::GetScrollViewRect() const
 
 // --- Rows and feedback ---
 
-bool plUiContext::TreeNode(const plUiRect& rect, std::uint32_t uiDepth, plUiStringView sLabel, bool bSelected, bool* pExpanded)
-{
-  return TreeNode(GetId(sLabel), rect, uiDepth, sLabel, bSelected, pExpanded);
-}
-
 bool plUiContext::TreeNode(plUiId id, const plUiRect& rect, std::uint32_t uiDepth, plUiStringView sLabel, bool bSelected, bool* pExpanded)
 {
   const float fIndent = static_cast<float>(uiDepth) * kTreeIndentPerLevel;
@@ -567,11 +557,6 @@ float plUiContext::Badge(float x, float y, plUiStringView sLabel, const plUiColo
   m_pBuilder->AddRectOutline(r, plUiTheme::Fade(accentColor, 0.55f), 1.0f, plUiTheme::Slant(6.0f));
   Label(plUiFontSlot::SemiBold, r, sLabel, 11.5f, m_Theme.m_bLight ? plUiTheme::Mix(accentColor, m_Theme.m_Text, 0.35f) : accentColor, plUiTextHAlign::Center);
   return fW;
-}
-
-bool plUiContext::Callout(const plUiRect& rect, plUiStringView sTitle, plUiStringView sBody, bool bDismissible)
-{
-  return Callout(GetId(sTitle), rect, sTitle, sBody, bDismissible);
 }
 
 bool plUiContext::Callout(plUiId id, const plUiRect& rect, plUiStringView sTitle, plUiStringView sBody, bool bDismissible)

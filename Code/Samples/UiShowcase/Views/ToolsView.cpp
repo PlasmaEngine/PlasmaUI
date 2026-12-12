@@ -15,11 +15,11 @@ namespace
   constexpr float kColumnGap = 40.0f;
   constexpr float kSectionGap = 26.0f;
 
-  const char* const kToolsTargets[] = {"App", "Core", "Render", "Tools"};
-  const char* const kToolsPlatforms[] = {"Windows", "Linux", "Web"};
-  const char* const kToolsArchs[] = {"x64", "Arm64"};
-  const char* const kToolsConfigs[] = {"Debug", "Development", "Shipping"};
-  const char* const kToolsModuleTypes[] = {"Runtime", "Editor", "Test"};
+  constexpr plUiStringView kToolsTargets[] = {"App", "Core", "Render", "Tools"};
+  constexpr plUiStringView kToolsPlatforms[] = {"Windows", "Linux", "Web"};
+  constexpr plUiStringView kToolsArchs[] = {"x64", "Arm64"};
+  constexpr plUiStringView kToolsConfigs[] = {"Debug", "Development", "Shipping"};
+  constexpr plUiStringView kToolsModuleTypes[] = {"Runtime", "Editor", "Test"};
 
   const plUiCommand kToolsCommands[] = {
     {"Build", "Build", "F7", plUiIcons::kBuild},
@@ -72,7 +72,7 @@ void ToolsView::Draw(const plUiRect& area)
       m_Ui.Label(plUiFontSlot::Body, plUiRect(x, y, 60.0f, fRowH), sWord, 14.0f, T.m_TextDim);
       x += m_Ui.MeasureTextWidth(plUiFontSlot::Body, sWord, 14.0f) + 8.0f;
     };
-    auto token = [&](const char* szId, plUiSpan<const char* const> items, std::uint32_t& ref_uiSelected) {
+    auto token = [&](const char* szId, plUiSpan<const plUiStringView> items, std::uint32_t& ref_uiSelected) {
       const float fW = m_Ui.MeasureTokenButton(items[ref_uiSelected]);
       if (m_Ui.TokenDropdown(m_Ui.GetId(szId), plUiRect(x, y, fW, fRowH), items, ref_uiSelected))
         m_ToolsToasts.Show(plUiString8::Concat("Selected ", items[ref_uiSelected]), plUiToastKind::Info, 3.0f);

@@ -227,6 +227,47 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, MessageBoxAndInputDialog)
   PLUI_TEST_BOOL(!dialog.m_bOpen);
 }
 
+PLUI_CREATE_SIMPLE_TEST(UiWidgets, InputDialogCountsCodePoints)
+{
+  plUiWidgetsTestHarness h;
+  plUiInputDialog dialog;
+  dialog.m_uiMaxLength = 4;
+  plUiMessageBoxResult result = plUiMessageBoxResult::None;
+  auto frame = [&](plUiContext& ui) {
+    const plUiMessageBoxResult r = ui.ShowInputDialog(dialog);
+    if (r != plUiMessageBoxResult::None)
+      result = r;
+  };
+
+  // The initial text is cut to m_uiMaxLength code points, not bytes: "\xC3\xA9t\xC3\xA9s" is four code points in six bytes.
+  dialog.Open("Rename", "Name", "\xC3\xA9t\xC3\xA9s!");
+  h.Frame(frame);
+  PLUI_TEST_STRING(dialog.m_sText, "\xC3\xA9t\xC3\xA9s");
+
+  // Typing counts code points too: after Backspace there is room for one more, of any length in bytes.
+  h.Key(plUiKey::Backspace);
+  h.Frame(frame);
+  h.Type("\xE2\x82\xAC\xE2\x82\xAC");
+  h.Frame(frame);
+  PLUI_TEST_STRING(dialog.m_sText, "\xC3\xA9t\xC3\xA9\xE2\x82\xAC");
+
+  // The text field is a plUiTextEdit, so it has undo.
+  h.Key(plUiKey::Z, true);
+  h.Frame(frame);
+  PLUI_TEST_STRING(dialog.m_sText, "\xC3\xA9t\xC3\xA9");
+
+  // Reopening starts again from the app's text.
+  h.Key(plUiKey::Escape);
+  h.Frame(frame);
+  PLUI_TEST_BOOL(result == plUiMessageBoxResult::Cancel);
+  dialog.Open("Rename", "Name", "ab");
+  h.Frame(frame);
+  PLUI_TEST_STRING(dialog.m_sText, "ab");
+  h.Type("cdef");
+  h.Frame(frame);
+  PLUI_TEST_STRING(dialog.m_sText, "abcd");
+}
+
 PLUI_CREATE_SIMPLE_TEST(UiWidgets, TooltipAppearsAfterDelay)
 {
   plUiWidgetsTestHarness h;

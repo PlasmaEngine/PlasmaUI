@@ -105,10 +105,6 @@ struct ShowcaseApp
   plUiInputState m_SnapshotInput;
   float m_fOffscreenDpiScale = 1.0f; ///< the DPI scale headless frames render at (--dpi with --bench)
 
-  /// Whether a text field held the focus at the end of the last frame. The context drops the focus on Escape before
-  /// the frame is built, so this tells whether Escape was meant for the field.
-  bool m_bInputFocusedLastFrame = false;
-
   /// Animation step of the headless modes. Negative uses the app's frame time.
   float m_fFixedDeltaSeconds = -1.0f;
 

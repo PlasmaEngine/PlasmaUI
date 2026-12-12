@@ -386,10 +386,10 @@ bool plUiContext::TokenButton(plUiId id, const plUiRect& rect, plUiStringView sV
   return bClicked && !bDisabled;
 }
 
-bool plUiContext::TokenDropdown(plUiId id, const plUiRect& rect, plUiSpan<const char* const> items, std::uint32_t& ref_uiSelected, bool bDisabled)
+bool plUiContext::TokenDropdown(plUiId id, const plUiRect& rect, plUiSpan<const plUiStringView> items, std::uint32_t& ref_uiSelected, bool bDisabled)
 {
   const plUiId menuId = MakeSubId(id, "##menu");
-  const plUiStringView sValue = ref_uiSelected < items.size() ? plUiStringView(items[ref_uiSelected]) : plUiStringView("-");
+  const plUiStringView sValue = ref_uiSelected < items.size() ? items[ref_uiSelected] : plUiStringView("-");
   if (TokenButton(id, rect, sValue, bDisabled || items.empty()))
     OpenPopup(menuId);
 

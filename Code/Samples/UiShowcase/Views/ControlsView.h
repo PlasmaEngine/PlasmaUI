@@ -4,6 +4,7 @@
 #pragma once
 
 #include <UiWidgets/UiLayout.h>
+#include <UiWidgets/UiTextEdit.h>
 #include <UiShowcase/Views/ShowcaseView.h>
 
 /// Controls: every plUiContext widget, laid out in three columns with plUiLayout stacks.
@@ -13,6 +14,8 @@ class ControlsView : public ShowcaseView
 public:
   using ShowcaseView::ShowcaseView;
 
+  /// Fills the text fields with their sample text.
+  void Initialize();
   void Draw(const plUiRect& area);
 
   // Page state
@@ -24,11 +27,11 @@ public:
   bool m_bToggleSrgb = true;
   bool m_bToggleReduced = false;
   std::uint32_t m_uiQualitySeg = 2;
-  plUiString m_sNameInput{"Plasma Studio"};
-  plUiString m_sSearchInput;
+  plUiTextEditState m_NameInput;
+  plUiTextEditState m_SearchInput;
+  plUiSpinBoxState m_SpinRefresh;
   std::int32_t m_iSpinValue = 120;
   std::uint32_t m_uiComboIndex = 1;
-  bool m_bComboOpen = false;
   float m_fOpacity = 76.0f;
   std::uint32_t m_uiSelectedListRow = 1;
   float m_fListScroll = 0.0f;
@@ -38,7 +41,7 @@ public:
   bool m_bShowCallout = true;
   std::uint32_t m_uiBadgeDetails = 0;                          ///< the badge whose popover is open
   plUiRect m_BadgeAnchor = plUiRect(0, 0, 0, 0);    ///< where that badge is
-  plUiString m_sFormTitle{"Plasma UI"};
+  plUiTextEditState m_FormTitle;
   std::uint32_t m_uiFormScale = 1;
   plUiVec2 m_vStickCenter = plUiVec2::MakeZero();             ///< where the touch stick's base centred when pressed
   plUiVec2 m_vStickValue = plUiVec2::MakeZero();
@@ -51,7 +54,7 @@ private:
   void DrawSwitchSection(plUiLayout::VStack& ref_column);
   void DrawTouchStickSection(plUiLayout::VStack& ref_column);
   void DrawTextInputSection(plUiLayout::VStack& ref_column);
-  void DrawStepperSection(plUiLayout::VStack& ref_column);
+  void DrawSpinBoxSection(plUiLayout::VStack& ref_column);
   void DrawDropdownSection(plUiLayout::VStack& ref_column);
   void DrawProgressSection(plUiLayout::VStack& ref_column);
   void DrawFormSection(plUiLayout::VStack& ref_column);
