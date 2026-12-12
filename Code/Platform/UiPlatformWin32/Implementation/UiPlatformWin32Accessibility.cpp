@@ -26,7 +26,7 @@ namespace
 struct plUiPlatformWin32Accessibility::State
 {
   std::atomic<std::int32_t> m_iRefs = 1;
-  std::recursive_mutex m_Mutex; ///< guards everything below; taken before the tree's mutex
+  plUiMutex m_Mutex; ///< guards everything below; taken before the tree's mutex
   HWND m_hWnd = nullptr;
   plUiAccessTree* m_pTree = nullptr;
   plUiFunction<void()> m_OnWake;
@@ -903,7 +903,7 @@ namespace
       if (m_pState->m_pTree == nullptr)
         return UIA_E_ELEMENTNOTAVAILABLE;
 
-      PLUI_LOCK(m_pState->m_pTree->GetMutex());
+      const auto treeLock = m_pState->m_pTree->Lock();
       const plUiAccessFrame& frame = m_pState->m_pTree->GetPublished();
       const plUiAccessNode* pNode = frame.Find(m_Id);
       if (pNode == nullptr)
@@ -1673,7 +1673,7 @@ void plUiPlatformWin32Accessibility::RaiseEvents()
     if (m_pState->m_pTree == nullptr)
       return;
 
-    PLUI_LOCK(m_pState->m_pTree->GetMutex());
+    const auto treeLock = m_pState->m_pTree->Lock();
     const plUiAccessFrame& frame = m_pState->m_pTree->GetPublished();
     if (frame.GetSerial() == m_uiRaisedSerial)
       return;

@@ -57,7 +57,7 @@ namespace plUiIcons
     "L 60 68 L 92 41 Z";
 } // namespace plUiIcons
 
-/// \brief The built-in accent colours plUiTheme::Resolve takes, from warm to cool.
+/// \brief The built-in accent colours plUiTheme::Make takes, from warm to cool.
 enum class plUiAccent : std::uint8_t
 {
   Plasma, ///< Plasma UI's own magenta, the default
@@ -101,7 +101,7 @@ struct plUiSystemColors
 };
 
 /// \brief The system's display settings for people who need more contrast or less motion. The platform shells read
-/// them (plUiPlatformShell::GetDisplaySettings()) and plUiTheme::ResolveForSystem() turns them into a theme.
+/// them (plUiPlatformShell::GetDisplaySettings()) and plUiTheme::MakeForSystem() turns them into a theme.
 struct plUiDisplaySettings
 {
   bool m_bHighContrast = false;    ///< Windows high contrast, or the browser's forced colours or "more contrast"
@@ -111,20 +111,23 @@ struct plUiDisplaySettings
 };
 
 /// \brief Colour palette and shape motif for Plasma UI widgets.
+///
+/// A default-constructed theme is the dark theme with the Plasma accent, the same as Make(false). Make(),
+/// MakeHighContrast() and MakeForSystem() build the others.
 struct PLUI_WIDGETS_API plUiTheme
 {
-  plUiColor8 m_Field;      ///< window background
-  plUiColor8 m_Surface;    ///< bars, wells, plots
-  plUiColor8 m_Raised;     ///< controls and floating panels
-  plUiColor8 m_Line;       ///< hairlines
-  plUiColor8 m_LineStrong; ///< control outlines
-  plUiColor8 m_Text;
-  plUiColor8 m_TextDim;
-  plUiColor8 m_TextFaint;
-  plUiColor8 m_Accent;     ///< accent fills
-  plUiColor8 m_AccentInk;  ///< accent readable as text and thin lines on m_Field
-  plUiColor8 m_OnAccent;   ///< text on an accent fill
-  plUiColor8 m_Shadow;
+  plUiColor8 m_Field = plUiColor8(17, 17, 18, 255);      ///< window background
+  plUiColor8 m_Surface = plUiColor8(24, 24, 26, 255);    ///< bars, wells, plots
+  plUiColor8 m_Raised = plUiColor8(34, 34, 37, 255);     ///< controls and floating panels
+  plUiColor8 m_Line = plUiColor8(40, 40, 44, 255);       ///< hairlines
+  plUiColor8 m_LineStrong = plUiColor8(68, 68, 74, 255); ///< control outlines
+  plUiColor8 m_Text = plUiColor8(243, 243, 245, 255);
+  plUiColor8 m_TextDim = plUiColor8(166, 166, 173, 255);
+  plUiColor8 m_TextFaint = plUiColor8(108, 108, 116, 255);
+  plUiColor8 m_Accent = plUiColor8(242, 56, 160, 255);    ///< accent fills
+  plUiColor8 m_AccentInk = plUiColor8(242, 56, 160, 255); ///< accent readable as text and thin lines on m_Field
+  plUiColor8 m_OnAccent = plUiColor8(17, 17, 18, 255);    ///< text on an accent fill
+  plUiColor8 m_Shadow = plUiColor8(0, 0, 0, 150);
   plUiColor8 m_FocusRing = plUiColor8(242, 56, 160, 255); ///< keyboard focus outline
   plUiColor8 m_Backdrop = plUiColor8(0, 0, 0, 140);       ///< dims the window behind a modal dialog
   plUiColor8 m_Success = plUiColor8(76, 175, 122, 255);   ///< done and connected dots
@@ -138,7 +141,7 @@ struct PLUI_WIDGETS_API plUiTheme
   plUiColor8 m_AnsiCyan = plUiColor8(98, 184, 180, 255);  ///< ANSI cyan in logs
   plUiColor8 m_AnsiBlue = plUiColor8(122, 167, 217, 255); ///< ANSI blue in logs
   bool m_bLight = false;
-  bool m_bHighContrast = false;  ///< from ResolveHighContrast(): flat colours, strong outlines, wide focus rings
+  bool m_bHighContrast = false;  ///< from MakeHighContrast(): flat colours, strong outlines, wide focus rings
   bool m_bReducedMotion = false; ///< widgets jump instead of animating, and carets stop blinking
 
   // Metrics in logical units.
@@ -204,7 +207,8 @@ struct PLUI_WIDGETS_API plUiTheme
     return false;
   }
 
-  static plUiTheme Resolve(bool bLight, plUiAccent accentChoice = plUiAccent::Plasma)
+  /// The light or dark theme with an accent preset.
+  static plUiTheme Make(bool bLight, plUiAccent accentChoice = plUiAccent::Plasma)
   {
     const plUiAccentPreset& accent = GetAccentPreset(accentChoice);
     const bool bPlain = accentChoice == plUiAccent::Plain;
@@ -271,7 +275,7 @@ struct PLUI_WIDGETS_API plUiTheme
 
   /// The high contrast theme from the system's colours: flat backgrounds, text and outlines in one colour, the
   /// selection and focus in the highlight colour, and wider focus rings.
-  static plUiTheme ResolveHighContrast(const plUiSystemColors& c)
+  static plUiTheme MakeHighContrast(const plUiSystemColors& c)
   {
     plUiTheme t;
     const float fLuma = 0.299f * c.m_Window.r + 0.587f * c.m_Window.g + 0.114f * c.m_Window.b;
@@ -311,7 +315,7 @@ struct PLUI_WIDGETS_API plUiTheme
   }
 
   /// The built-in high contrast theme: white on black, or black on white.
-  static plUiTheme ResolveHighContrast(bool bLight)
+  static plUiTheme MakeHighContrast(bool bLight)
   {
     plUiSystemColors c;
     if (bLight)
@@ -325,18 +329,18 @@ struct PLUI_WIDGETS_API plUiTheme
       c.m_ButtonFace = plUiColor8(255, 255, 255, 255);
       c.m_ButtonText = plUiColor8(0, 0, 0, 255);
     }
-    return ResolveHighContrast(c);
+    return MakeHighContrast(c);
   }
 
   /// The theme an app that follows the system uses: high contrast when the system asks for it (in the system's own
-  /// colours when it has them), otherwise Resolve(bLight, accent); with reduced motion when the system asks for it.
-  static plUiTheme ResolveForSystem(bool bLight, plUiAccent accent, const plUiDisplaySettings& settings)
+  /// colours when it has them), otherwise Make(bLight, accent); with reduced motion when the system asks for it.
+  static plUiTheme MakeForSystem(bool bLight, plUiAccent accent, const plUiDisplaySettings& settings)
   {
     plUiTheme t;
     if (settings.m_bHighContrast)
-      t = settings.m_bHasSystemColors ? ResolveHighContrast(settings.m_Colors) : ResolveHighContrast(bLight);
+      t = settings.m_bHasSystemColors ? MakeHighContrast(settings.m_Colors) : MakeHighContrast(bLight);
     else
-      t = Resolve(bLight, accent);
+      t = Make(bLight, accent);
     t.m_bReducedMotion = settings.m_bReducedMotion;
     return t;
   }

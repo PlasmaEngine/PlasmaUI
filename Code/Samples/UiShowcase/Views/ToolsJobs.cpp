@@ -55,25 +55,25 @@ ToolsView::ToolsView(ShowcaseApp& ref_showcase)
 void ToolsView::StartServices()
 {
 #if PLUI_SUPPORTS_PROCESSES
-  m_ToolsProcess.m_OnLine = [this](plUiStringView sLine, bool bStdErr)
+  m_ToolsProcess.SetLineCallback([this](plUiStringView sLine, bool bStdErr)
   {
     if (bStdErr)
       m_ToolsOutput.AddLine(plUiString8::Concat("\x1b[33m", sLine, "\x1b[0m"));
     else
       m_ToolsOutput.AddLine(sLine);
-  };
-  m_ToolsProcess.m_OnFinished = [this](std::int32_t iExitCode, bool bCancelled) { FinishToolsJob(iExitCode, bCancelled); };
+  });
+  m_ToolsProcess.SetFinishedCallback([this](std::int32_t iExitCode, bool bCancelled) { FinishToolsJob(iExitCode, bCancelled); });
 #endif
 
 #if PLUI_SUPPORTS_DIRECTORY_WATCHER
-  m_AppFolderWatcher.m_OnChanges = [this](plUiSpan<const plUiDirectoryChange> changes)
+  m_AppFolderWatcher.SetChangesCallback([this](plUiSpan<const plUiDirectoryChange> changes)
   {
     PLUI_IGNORE_UNUSED(changes);
     if (m_AppFolderScan.joinable())
       m_bAppFolderRescan = true;
     else
       StartAppFolderScan();
-  };
+  });
   const plUiDirectoryWatch::Flags watch = plUiDirectoryWatch::All;
   if (m_AppFolderWatcher.Start(plUiFile::GetApplicationDirectory(), watch).Failed())
     plUiLog::Warning("UiShowcase: Could not watch the app folder.");
@@ -84,8 +84,8 @@ void ToolsView::StartServices()
 void ToolsView::StopServices()
 {
 #if PLUI_SUPPORTS_PROCESSES
-  m_ToolsProcess.m_OnLine = {};
-  m_ToolsProcess.m_OnFinished = {};
+  m_ToolsProcess.SetLineCallback({});
+  m_ToolsProcess.SetFinishedCallback({});
   m_ToolsProcess.Cancel();
 #endif
 #if PLUI_SUPPORTS_DIRECTORY_WATCHER
@@ -145,7 +145,7 @@ void ToolsView::CancelToolsJob()
     return;
 
 #if PLUI_SUPPORTS_PROCESSES
-  // The process tree ends, and m_OnFinished follows with bCancelled set.
+  // The process tree ends, and the finished callback follows with bCancelled set.
   m_ToolsProcess.Cancel();
 #else
   FinishToolsJob(-1, true);

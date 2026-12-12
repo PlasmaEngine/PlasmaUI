@@ -3,7 +3,7 @@
 
 #include <UiAppTest/UiAppTestPCH.h>
 
-#include <UiApp/UiFrameScheduler.h>
+#include <UiApp/Implementation/UiFrameScheduler.h>
 
 namespace
 {

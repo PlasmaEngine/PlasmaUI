@@ -210,7 +210,7 @@ void ShowcaseApp::ApplyTheme()
 
 plUiTheme ShowcaseApp::GetCurrentTheme() const
 {
-  return plUiTheme::ResolveForSystem(m_bLight, m_Accent, m_DisplaySettings);
+  return plUiTheme::MakeForSystem(m_bLight, m_Accent, m_DisplaySettings);
 }
 
 void ShowcaseApp::ReplayDrawList(const plUiDrawListWriter& drawList, const plUiRect& rect)

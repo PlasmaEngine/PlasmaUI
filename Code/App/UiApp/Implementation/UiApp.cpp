@@ -4,6 +4,7 @@
 #include <UiBase/UiLog.h>
 #include <UiBase/UiBaseDLL.h>
 #include <UiBase/UiProfile.h>
+#include <UiApp/Implementation/UiFrameScheduler.h>
 #include <UiApp/UiApp.h>
 #include <UiCore/Drawing/UiDrawBuilder.h>
 
@@ -69,7 +70,10 @@ namespace
   constexpr float kMaxDisplayBakeScale = 2.0f;
 } // namespace
 
-plUiApp::plUiApp() = default;
+plUiApp::plUiApp()
+  : m_pScheduler(std::make_unique<plUiFrameScheduler>())
+{
+}
 
 plUiApp::~plUiApp()
 {
@@ -85,7 +89,7 @@ plUiResult plUiApp::Startup(const plUiAppDesc& desc)
   m_bRestorePlacement = desc.m_bRestoreWindowPlacement && !desc.m_sAppName.empty();
   m_StartTime = plUiTime::Now();
   m_LastFrameTime = m_StartTime;
-  m_Theme = plUiTheme::Resolve(false);
+  m_Theme = plUiTheme::Make(false);
   m_bQuitRequested.store(false);
 
   m_Codepoints.clear();
@@ -195,7 +199,7 @@ int plUiApp::Run(FrameCallback onFrame)
     return 1;
 
   m_OnFrame = onFrame;
-  m_Scheduler.NotifyChange();
+  m_pScheduler->NotifyChange();
 
 #if PLUI_PLATFORM_WEB
   // A page cannot block in a loop. The browser calls RunBrowserFrame() on its animation frames from now on, so the
@@ -323,7 +327,7 @@ void plUiApp::RemoveTimer(std::uint32_t uiTimerId)
 void plUiApp::SetTheme(const plUiTheme& theme)
 {
   m_Theme = theme;
-  m_Scheduler.NotifyChange();
+  m_pScheduler->NotifyChange();
 }
 
 float plUiApp::GetDpiScale() const
@@ -348,7 +352,7 @@ bool plUiApp::SetClipboardText(plUiStringView sText)
 
 void plUiApp::RequestRedraw(float fDelaySeconds)
 {
-  m_Scheduler.RequestRedraw(plUiTime::Now(), fDelaySeconds);
+  m_pScheduler->RequestRedraw(plUiTime::Now(), fDelaySeconds);
 }
 
 plUiResult plUiApp::RenderFrame(plUiSwapChainId uiSwapChain, plUiSizeU32 targetSize, float fDpiScale, const plUiInputState& input, FrameCallback onFrame)
@@ -435,10 +439,10 @@ void plUiApp::Tick()
   const plUiTimePoint now = plUiTime::Now();
 
   if (m_Tasks.RunPending() > 0)
-    m_Scheduler.NotifyChange();
+    m_pScheduler->NotifyChange();
 
   if (RunDueTimers(now))
-    m_Scheduler.NotifyChange();
+    m_pScheduler->NotifyChange();
 
   plUiWindowEvents events;
   m_Window.CollectEvents(events);
@@ -446,31 +450,31 @@ void plUiApp::Tick()
   if (events.m_bDpiChanged)
   {
     BakeFonts(events.m_Input.m_fDpiScale).IgnoreResult();
-    m_Scheduler.NotifyChange();
+    m_pScheduler->NotifyChange();
   }
 
   if (events.m_bSystemThemeChanged)
   {
     if (m_OnSystemTheme != nullptr)
       m_OnSystemTheme(plUiPlatformShell::IsSystemLightTheme());
-    m_Scheduler.NotifyChange();
+    m_pScheduler->NotifyChange();
   }
 
   const plUiSizeU32 clientSize = m_Window.GetClientSize();
   if (!(m_Backend.GetSwapChainSize(m_SwapChain) == clientSize))
   {
     m_Backend.ResizeSwapChain(m_SwapChain, clientSize).IgnoreResult();
-    m_Scheduler.NotifyChange();
+    m_pScheduler->NotifyChange();
   }
 
   if (events.HasEvents())
-    m_Scheduler.NotifyInput();
+    m_pScheduler->NotifyInput();
 
   // A minimised window draws nothing; restoring it sends a size change and a paint request.
-  if (m_Window.IsMinimized() || !m_Scheduler.ShouldDraw(now))
+  if (m_Window.IsMinimized() || !m_pScheduler->ShouldDraw(now))
     return;
 
-  m_Scheduler.BeginFrame(now);
+  m_pScheduler->BeginFrame(now);
   m_fDeltaSeconds = plUiMath::Min(static_cast<float>(plUiTime::ToSeconds(now - m_LastFrameTime)), kMaxFrameSeconds);
   m_LastFrameTime = now;
 
@@ -518,7 +522,7 @@ plUiDuration plUiApp::GetWaitTimeout(plUiTimePoint now) const
     return plUiDuration::zero();
 
   // While minimised only timers and wakes end the wait; redraw requests wait for the window to come back.
-  plUiDuration timeout = m_Window.IsMinimized() ? plUiTime::Seconds(-1.0) : m_Scheduler.GetWaitTimeout(now);
+  plUiDuration timeout = m_Window.IsMinimized() ? plUiTime::Seconds(-1.0) : m_pScheduler->GetWaitTimeout(now);
   if (timeout == plUiDuration::zero())
     return timeout;
 

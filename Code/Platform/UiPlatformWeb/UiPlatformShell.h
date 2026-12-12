@@ -34,7 +34,7 @@ public:
   static bool IsSystemLightTheme();
 
   /// High contrast (forced-colors or prefers-contrast: more), the forced colours themselves and prefers-reduced-motion.
-  /// Pass the result to plUiTheme::ResolveForSystem(). The canvas reports a change as m_bSystemThemeChanged.
+  /// Pass the result to plUiTheme::MakeForSystem(). The canvas reports a change as m_bSystemThemeChanged.
   static plUiDisplaySettings GetDisplaySettings();
 
   /// Opens the URL in a new tab. Fails when the browser blocks the pop-up.

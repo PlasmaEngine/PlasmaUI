@@ -134,7 +134,8 @@ struct PLUI_CORE_API plUiAnimationMode
 };
 
 
-struct PLUI_CORE_API plUiAnimEasing
+/// \brief The curve of the segment that starts at a plUiAnimationKey.
+struct PLUI_CORE_API plUiAnimationEasing
 {
   using StorageType = std::uint8_t;
 
@@ -189,6 +190,9 @@ struct PLUI_CORE_API plUiStateVisibility
 
 /// \brief An action executed by a parent document when an event is raised inside one of
 /// its sub-document placements.
+///
+/// \experimental Authored-document data only: nothing in Plasma UI reads it yet, and its shape
+/// (including plUiEventAction::m_Value) may change before 1.0.
 struct PLUI_CORE_API plUiEventActionType
 {
   using StorageType = std::uint8_t;
@@ -207,6 +211,8 @@ struct PLUI_CORE_API plUiEventActionType
 
 
 /// \brief One action in a plUiEventReaction.
+///
+/// \experimental See plUiEventActionType.
 struct plUiEventAction
 {
   plUiEventActionType::Enum m_Type = plUiEventActionType::Default;
@@ -217,6 +223,8 @@ struct plUiEventAction
 };
 
 /// \brief A child event and the parent-scoped actions it invokes.
+///
+/// \experimental See plUiEventActionType.
 struct plUiEventReaction
 {
   plUiString m_sEvent;

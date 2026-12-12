@@ -40,7 +40,7 @@ public:
   static bool IsSystemLightTheme();
 
   /// High contrast (with its system colours) and "Animation effects" from Settings, Accessibility. Pass the result to
-  /// plUiTheme::ResolveForSystem(). plUiWindowEvents::m_bSystemThemeChanged reports when either changes.
+  /// plUiTheme::MakeForSystem(). plUiWindowEvents::m_bSystemThemeChanged reports when either changes.
   static plUiDisplaySettings GetDisplaySettings();
 
   /// Shows a native message box and returns the button the user chose.

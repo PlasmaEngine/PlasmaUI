@@ -448,12 +448,25 @@ plUiResult plUiProcess::Start(const plUiProcessOptions& options)
   pShared->m_pOwner = this;
   m_pShared = pShared;
   m_bRunning = true;
+  m_bFinished = false;
   m_bCancelled = false;
-  m_iExitCode = -0xFFFF;
+  m_iExitCode = InvalidExitCode;
 
   plUiProcessShared* pRaw = pShared.get();
   pRaw->m_Worker = std::thread([pRaw]() { pRaw->Run(); });
   return PLUI_SUCCESS;
+}
+
+void plUiProcess::SetLineCallback(LineCallback onLine)
+{
+  PLUI_ASSERT(!m_bRunning || onLine == nullptr, "plUiProcess: set the line callback before Start(); while running it can only be cleared.");
+  m_OnLine = std::move(onLine);
+}
+
+void plUiProcess::SetFinishedCallback(FinishedCallback onFinished)
+{
+  PLUI_ASSERT(!m_bRunning || onFinished == nullptr, "plUiProcess: set the finished callback before Start(); while running it can only be cleared.");
+  m_OnFinished = std::move(onFinished);
 }
 
 void plUiProcess::Cancel()
@@ -476,6 +489,7 @@ void plUiProcess::OnFinishedDelivered(std::int32_t iExitCode)
   // The worker posted this as its last act, so joining here is short.
   m_iExitCode = iExitCode;
   m_bRunning = false;
+  m_bFinished = true;
   JoinWorker();
 
   if (m_OnFinished != nullptr)

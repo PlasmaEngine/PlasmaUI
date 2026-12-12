@@ -6,6 +6,8 @@
 #include <UiWidgets/UiAccessibility.h>
 #include <UiWidgetsTest/UiWidgetsTestHarness.h>
 
+#include <thread>
+
 // The accessibility tree: building, Dump(), the diff between frames and plUiContext's access calls.
 
 namespace
@@ -311,4 +313,34 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessTreeJson)
     "[5,4294967295,\"Group\",\"Form\",\"\",\"\",0,0,0,0,100,50,0,0,0,-1,-1,-1,-1,-1,-1,-1,0,null,null,null,\"\",\"\",0],"
     "[6,5,\"Slider\",\"Gain \\\"dB\\\"\",\"\",\"1.5\",0,0,0,0,100,20,0,0,0,-1,-1,-1,-1,-1,-1,-1,0,1.5,0,10,\"\",\"\",0],"
     "[7,5,\"TextField\",\"\",\"\",\"\xc3\xa9\xf0\x9f\x98\x80x\\n\",1026,0,0,20,100,20,0,0,0,-1,-1,-1,-1,3,0,3,0,null,null,null,\"\",\"Ctrl+F\",0]]}");
+}
+
+PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessTreeLock)
+{
+  plUiAccessTree tree;
+  auto bOtherThreadCanLock = [&]()
+  {
+    bool bLocked = false;
+    std::thread other([&]()
+      {
+        bLocked = tree.GetMutex().try_lock();
+        if (bLocked)
+          tree.GetMutex().unlock();
+      });
+    other.join();
+    return bLocked;
+  };
+
+  {
+    const auto lock = tree.Lock();
+    PLUI_TEST_BOOL(lock.owns_lock());
+    PLUI_TEST_BOOL(!bOtherThreadCanLock());
+
+    // The mutex is recursive: the thread that holds it can lock it again.
+    const auto inner = tree.Lock();
+    PLUI_TEST_BOOL(inner.owns_lock());
+  }
+
+  // Released at the end of the scope.
+  PLUI_TEST_BOOL(bOtherThreadCanLock());
 }
