@@ -22,7 +22,7 @@ namespace
       return pGlyph->m_fAdvance * fScale;
 
     const float fEm = font.GetBaseSize() * fScale;
-    return IsSpace(uiCodepoint) ? fEm * 0.25f : fEm * plUiTextLayout::MissingGlyphAdvance;
+    return IsSpace(uiCodepoint) ? fEm * 0.25f : fEm * plUiTextLayout::kMissingGlyphAdvance;
   }
 
   /// Moves the word after the last space of a too-long line to a new line (or hard-breaks without a space).
@@ -67,8 +67,8 @@ namespace
 
   plUiVec2 MeasureWithDebugFont(plUiStringView sText, const plUiTextLayoutOptions& options)
   {
-    const float fAdvance = options.m_fFontSize * plUiTextLayout::DebugFontAdvance + options.m_fLetterSpacing;
-    const float fLineHeight = options.m_fFontSize * plUiTextLayout::DebugFontLineHeight * options.m_fLineHeightScale;
+    const float fAdvance = options.m_fFontSize * plUiTextLayout::kDebugFontAdvance + options.m_fLetterSpacing;
+    const float fLineHeight = options.m_fFontSize * plUiTextLayout::kDebugFontLineHeight * options.m_fLineHeightScale;
     const std::uint32_t uiPerLine = options.m_fWrapWidth > 0.0f && fAdvance > 0.0f ? plUiMath::Max(1u, static_cast<std::uint32_t>(options.m_fWrapWidth / fAdvance)) : 0xFFFFFFFFu;
 
     std::uint32_t uiLines = 1;
@@ -216,7 +216,7 @@ namespace
   {
     const bool bDebugFont = pFont == nullptr || pFont->GetBaseSize() <= 0.0f;
     const float fScale = bDebugFont ? 0.0f : options.m_fFontSize / pFont->GetBaseSize();
-    const float fDebugAdvance = options.m_fFontSize * plUiTextLayout::DebugFontAdvance;
+    const float fDebugAdvance = options.m_fFontSize * plUiTextLayout::kDebugFontAdvance;
 
     const char* pStart = sLine.data();
     const char* pEnd = sLine.data() + sLine.size();
@@ -379,7 +379,7 @@ plUiVec2 plUiTextLayout::Measure(const plUiFontData* pFont, plUiStringView sText
 float plUiTextLayout::GetLineHeight(const plUiFontData* pFont, const plUiTextLayoutOptions& options)
 {
   if (pFont == nullptr || pFont->GetBaseSize() <= 0.0f)
-    return options.m_fFontSize * DebugFontLineHeight * options.m_fLineHeightScale;
+    return options.m_fFontSize * kDebugFontLineHeight * options.m_fLineHeightScale;
 
   return pFont->GetLineHeight() * (options.m_fFontSize / pFont->GetBaseSize()) * options.m_fLineHeightScale;
 }
@@ -392,7 +392,7 @@ float plUiTextLayout::GetBaselineOffset(const plUiFontData& font, const plUiText
   return font.GetAscent() * fScale + fLeading * 0.5f;
 }
 
-void plUiTextLayout::CollectMissingGlyphs(const plUiFontData& font, plUiStringView sText, plUiHashSet<std::uint32_t>& inout_missing)
+void plUiTextLayout::CollectMissingGlyphs(const plUiFontData& font, plUiStringView sText, plUiHashSet<std::uint32_t>& ref_missing)
 {
   for (const char32_t cChar : plUiUtf8::Characters(sText))
   {
@@ -402,29 +402,25 @@ void plUiTextLayout::CollectMissingGlyphs(const plUiFontData& font, plUiStringVi
       continue;
 
     if (font.GetGlyph(uiCp) == nullptr)
-      inout_missing.insert(uiCp);
+      ref_missing.insert(uiCp);
   }
 }
 
-float plUiTextLayout::ComputeShrinkSize(const plUiFontData* pFont, plUiStringView sText, plUiTextLayoutOptions options, bool bWrap, const plUiVec2& vAvailable, float fMinSize, bool* out_pFits)
+plUiShrinkResult plUiTextLayout::ComputeShrinkSize(const plUiFontData* pFont, plUiStringView sText, const plUiTextLayoutOptions& options, const plUiVec2& vAvailable, float fMinSize)
 {
   const float fMax = plUiMath::Max(options.m_fFontSize, 1.0f);
   const float fMin = plUiMath::Clamp(fMinSize, 1.0f, fMax);
-  options.m_fWrapWidth = bWrap ? vAvailable.x : 0.0f;
+  plUiTextLayoutOptions sizedOptions = options;
 
   auto fits = [&](float fSize)
   {
-    options.m_fFontSize = fSize;
-    const plUiVec2 vSize = Measure(pFont, sText, options);
+    sizedOptions.m_fFontSize = fSize;
+    const plUiVec2 vSize = Measure(pFont, sText, sizedOptions);
     return vSize.x <= vAvailable.x + 0.5f && vSize.y <= vAvailable.y + 0.5f;
   };
 
   if (fits(fMax))
-  {
-    if (out_pFits != nullptr)
-      *out_pFits = true;
-    return fMax;
-  }
+    return {fMax, true};
 
   // whole px sizes: the largest one that fits
   std::int32_t iLow = static_cast<std::int32_t>(plUiMath::Ceil(fMin));
@@ -445,10 +441,10 @@ float plUiTextLayout::ComputeShrinkSize(const plUiFontData* pFont, plUiStringVie
     }
   }
 
-  if (out_pFits != nullptr)
-    *out_pFits = iBest >= 0;
+  if (iBest < 0)
+    return {fMin, false};
 
-  return iBest >= 0 ? static_cast<float>(iBest) : fMin;
+  return {static_cast<float>(iBest), true};
 }
 
 void plUiPseudoLocalize(plUiStringView sText, float fExpansion, plUiString& out_sResult)

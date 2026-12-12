@@ -440,12 +440,12 @@ bool plUiContext::MenuItemInternal(plUiStringView sLabel, plUiStringView sShortc
 
   // icon or check mark at x 10 of the menu, label at x 30, shortcut ending 12 px from the right edge
   const plUiColor8 ink = bEnabled ? m_Theme.m_Text : m_Theme.m_TextFaint;
-  const char* szIcon = m_szNextMenuIcon;
-  m_szNextMenuIcon = nullptr;
+  const plUiStringView sIcon = m_sNextMenuIcon;
+  m_sNextMenuIcon = {};
   if (bChecked)
     m_pBuilder->AddPath(plUiIcons::kCheck, plUiRect(row.x + 6.0f, row.y + row.height * 0.5f - 6.0f, 12.0f, 12.0f), bEnabled ? m_Theme.m_AccentInk : m_Theme.m_TextFaint);
-  else if (szIcon != nullptr)
-    m_pBuilder->AddPath(szIcon, plUiRect(row.x + 6.0f, row.y + row.height * 0.5f - 6.0f, 12.0f, 12.0f), bEnabled ? m_Theme.m_TextDim : m_Theme.m_TextFaint);
+  else if (!sIcon.empty())
+    m_pBuilder->AddPath(sIcon, plUiRect(row.x + 6.0f, row.y + row.height * 0.5f - 6.0f, 12.0f, 12.0f), bEnabled ? m_Theme.m_TextDim : m_Theme.m_TextFaint);
 
   Label(plUiFontSlot::Body, plUiRect(row.x + 26.0f, row.y, row.width - 34.0f, row.height), sLabel, fSize, ink);
 
@@ -460,13 +460,13 @@ bool plUiContext::MenuItemInternal(plUiStringView sLabel, plUiStringView sShortc
 
 bool plUiContext::MenuItem(plUiStringView sLabel, plUiStringView sShortcut, bool bEnabled, bool bChecked)
 {
-  return MenuItem(sLabel, {.m_sShortcut = sShortcut, .m_bEnabled = bEnabled, .m_bChecked = bChecked, .m_szIconPath = m_szNextMenuIcon});
+  return MenuItem(sLabel, {.m_sShortcut = sShortcut, .m_bEnabled = bEnabled, .m_bChecked = bChecked, .m_sIconPath = m_sNextMenuIcon});
 }
 
 bool plUiContext::MenuItem(plUiStringView sLabel, const plUiMenuItemOptions& options)
 {
-  if (options.m_szIconPath != nullptr)
-    m_szNextMenuIcon = options.m_szIconPath;
+  if (!options.m_sIconPath.empty())
+    m_sNextMenuIcon = options.m_sIconPath;
   if (!MenuItemInternal(sLabel, options.m_sShortcut, options.m_bEnabled, options.m_bChecked, false, 0))
     return false;
 
@@ -474,12 +474,12 @@ bool plUiContext::MenuItem(plUiStringView sLabel, const plUiMenuItemOptions& opt
   return true;
 }
 
-bool plUiContext::MenuItem(plUiAction& ref_action, const char* szIconPath)
+bool plUiContext::MenuItem(plUiAction& ref_action, plUiStringView sIconPath)
 {
   plUiString sShortcut;
   ref_action.m_Shortcut.Format(sShortcut);
   if (!MenuItem(ref_action.m_sLabel,
-        {.m_sShortcut = sShortcut, .m_bEnabled = ref_action.m_bEnabled, .m_bChecked = ref_action.m_bChecked, .m_szIconPath = szIconPath}))
+        {.m_sShortcut = sShortcut, .m_bEnabled = ref_action.m_bEnabled, .m_bChecked = ref_action.m_bChecked, .m_sIconPath = sIconPath}))
     return false;
 
   ref_action.Trigger();

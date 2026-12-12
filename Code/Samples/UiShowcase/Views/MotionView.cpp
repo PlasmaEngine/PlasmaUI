@@ -95,12 +95,12 @@ namespace
     {
       const float fTickX = layout.TimeToX(i * 0.25f);
       const bool bSecond = (i % kTicksPerSecond) == 0;
-      ref_drawList.Line(plUiVec2(fTickX, bSecond ? kRulerH - 12.0f : kRulerH - 6.0f), plUiVec2(fTickX, kRulerH), bSecond ? T.m_TextFaint : T.m_LineStrong, 1.0f);
+      ref_drawList.AddLine(plUiVec2(fTickX, bSecond ? kRulerH - 12.0f : kRulerH - 6.0f), plUiVec2(fTickX, kRulerH), bSecond ? T.m_TextFaint : T.m_LineStrong, 1.0f);
       if (bSecond && i < uiTickCount)
       {
-        ref_drawList.Line(plUiVec2(fTickX, kRulerH), plUiVec2(fTickX, fHeight), T.m_Line, 1.0f);
+        ref_drawList.AddLine(plUiVec2(fTickX, kRulerH), plUiVec2(fTickX, fHeight), T.m_Line, 1.0f);
         char szSec[16];
-        ref_drawList.Text(plUiRect(fTickX + 5.0f, 2.0f, 40.0f, 16.0f), plUiString8::FormatTo(szSec, "{}s", i / kTicksPerSecond), T.m_TextFaint, 11, plUiTextHAlign::Left, plUiTextVAlign::Center, true);
+        ref_drawList.AddText(plUiRect(fTickX + 5.0f, 2.0f, 40.0f, 16.0f), plUiString8::FormatTo(szSec, "{}s", i / kTicksPerSecond), T.m_TextFaint, 11.0f, plUiTextHAlign::Left, plUiTextVAlign::Center, true);
       }
     }
   }
@@ -110,8 +110,8 @@ namespace
     for (std::uint32_t i = 0; i < kTrackCount; ++i)
     {
       const float fTrackY = layout.TrackY(i);
-      ref_drawList.Line(plUiVec2(0.0f, fTrackY), plUiVec2(fWidth, fTrackY), T.m_Line, 1.0f);
-      ref_drawList.Text(plUiRect(16.0f, fTrackY, kTrackHeaderW - 20.0f, layout.m_fTrackH), kTrackNames[i], T.m_TextDim, 13);
+      ref_drawList.AddLine(plUiVec2(0.0f, fTrackY), plUiVec2(fWidth, fTrackY), T.m_Line, 1.0f);
+      ref_drawList.AddText(plUiRect(16.0f, fTrackY, kTrackHeaderW - 20.0f, layout.m_fTrackH), kTrackNames[i], T.m_TextDim, 13.0f, plUiTextHAlign::Left, plUiTextVAlign::Center);
     }
   }
 
@@ -139,12 +139,12 @@ namespace
       const float fTrackY = layout.TrackY(clip.m_uiTrack);
       const plUiRect r(layout.TimeToX(clip.m_fStart), fTrackY + 8.0f, layout.TimeToX(clip.m_fEnd) - layout.TimeToX(clip.m_fStart), layout.m_fTrackH - 16.0f);
       const bool bUnderPlayhead = (uiActiveClipMask & (1u << i)) != 0;
-      ref_drawList.Rect(r, bUnderPlayhead ? plUiTheme::Mix(clipFill, T.m_Accent, 0.16f) : clipFill, 4.0f);
-      ref_drawList.RectOutline(r, clipEdge, 1.0f, 4.0f);
+      ref_drawList.AddRect(r, bUnderPlayhead ? plUiTheme::Mix(clipFill, T.m_Accent, 0.16f) : clipFill, 4.0f);
+      ref_drawList.AddRectOutline(r, clipEdge, 1.0f, 4.0f);
 
       if (clip.m_szLabel != nullptr)
       {
-        ref_drawList.Text(plUiRect(r.x + 14.0f, r.y, r.width - 20.0f, r.height), clip.m_szLabel, T.m_Text, 12);
+        ref_drawList.AddText(plUiRect(r.x + 14.0f, r.y, r.width - 20.0f, r.height), clip.m_szLabel, T.m_Text, 12.0f, plUiTextHAlign::Left, plUiTextVAlign::Center);
         continue;
       }
 
@@ -156,7 +156,7 @@ namespace
         const float a = ShowcaseAssets::WaveAmplitude(p * uiWaveColumns / plUiMath::Max(uiPoints, 1u), uiWaveColumns) * (r.height * 0.5f - 4.0f);
         mini.push_back(plUiVec2(r.x + 4.0f + p * 4.0f, r.y + r.height * 0.5f + ((p & 1) ? a : -a)));
       }
-      ref_drawList.Polyline(mini, T.m_AccentInk, 1.25f);
+      ref_drawList.AddPolyline(mini, T.m_AccentInk, 1.25f);
     }
   }
 
@@ -208,7 +208,7 @@ void MotionView::DrawTransport(float fX, float fRight, float fTop, float fEased)
   plUiDrawBuilder& b = m_Ui.GetBuilder();
 
   if (m_Ui.Button(m_Ui.GetId("motion.play"), plUiRect(fX, fTop, 104.0f, kTransportHeight), m_bPlaying ? "Pause" : "Play",
-        {.m_Style = plUiButtonStyle::Primary, .m_szIconPath = m_bPlaying ? nullptr : plUiIcons::kPlay}))
+        {.m_Style = plUiButtonStyle::Primary, .m_sIconPath = m_bPlaying ? plUiStringView() : plUiIcons::kPlay}))
     m_bPlaying = !m_bPlaying;
   m_Ui.Toggle(m_Ui.GetId("motion.loop"), plUiRect(fX + 124.0f, fTop + 8.0f, 80.0f, 20.0f), "Loop", m_bLoop);
 
@@ -259,16 +259,16 @@ void MotionView::DrawEasingCurve(const plUiRect& curve, float fPhase, float fEas
   {
     // Background, quarter grid, the linear diagonal and the two control-point arms.
     m_MotionCurveList.Clear();
-    m_MotionCurveList.Rect(plUiRect(0, 0, curve.width, curve.height), T.m_Surface, 0.0f);
+    m_MotionCurveList.AddRect(plUiRect(0, 0, curve.width, curve.height), T.m_Surface, 0.0f);
     for (std::uint32_t i = 0; i <= 4; ++i)
     {
       const float t = i / 4.0f;
-      m_MotionCurveList.Line(plUiVec2(p.x + t * p.width, p.y), plUiVec2(p.x + t * p.width, p.y + p.height), T.m_Line, 1.0f);
-      m_MotionCurveList.Line(plUiVec2(p.x, p.y + t * p.height), plUiVec2(p.x + p.width, p.y + t * p.height), T.m_Line, 1.0f);
+      m_MotionCurveList.AddLine(plUiVec2(p.x + t * p.width, p.y), plUiVec2(p.x + t * p.width, p.y + p.height), T.m_Line, 1.0f);
+      m_MotionCurveList.AddLine(plUiVec2(p.x, p.y + t * p.height), plUiVec2(p.x + p.width, p.y + t * p.height), T.m_Line, 1.0f);
     }
-    m_MotionCurveList.Line(plot.ToLocal(plUiVec2(0, 0)), plot.ToLocal(plUiVec2(1, 1)), T.m_LineStrong, 1.0f);
-    m_MotionCurveList.Line(plot.ToLocal(plUiVec2(0, 0)), plot.ToLocal(m_vEaseP1), T.m_TextFaint, 1.25f);
-    m_MotionCurveList.Line(plot.ToLocal(plUiVec2(1, 1)), plot.ToLocal(m_vEaseP2), T.m_TextFaint, 1.25f);
+    m_MotionCurveList.AddLine(plot.ToLocal(plUiVec2(0, 0)), plot.ToLocal(plUiVec2(1, 1)), T.m_LineStrong, 1.0f);
+    m_MotionCurveList.AddLine(plot.ToLocal(plUiVec2(0, 0)), plot.ToLocal(m_vEaseP1), T.m_TextFaint, 1.25f);
+    m_MotionCurveList.AddLine(plot.ToLocal(plUiVec2(1, 1)), plot.ToLocal(m_vEaseP2), T.m_TextFaint, 1.25f);
 
     // The curve itself: the cubic bezier from (0,0) to (1,1) through P1 and P2.
     plUiSmallArray<plUiVec2, 64> curvePoints;
@@ -279,11 +279,11 @@ void MotionView::DrawEasingCurve(const plUiRect& curve, float fPhase, float fEas
       const plUiVec2 vPoint = m_vEaseP1 * (3.0f * u * u * t) + m_vEaseP2 * (3.0f * u * t * t) + plUiVec2(1.0f, 1.0f) * (t * t * t);
       curvePoints.push_back(plot.ToLocal(vPoint));
     }
-    m_MotionCurveList.Polyline(curvePoints, T.m_AccentInk, 2.5f);
+    m_MotionCurveList.AddPolyline(curvePoints, T.m_AccentInk, 2.5f);
 
     plUiString sBezier;
     sBezier = plUiString8::Format("cubic-bezier({:.2f}, {:.2f}, {:.2f}, {:.2f})", m_vEaseP1.x, m_vEaseP1.y, m_vEaseP2.x, m_vEaseP2.y);
-    m_MotionCurveList.Text(plUiRect(0, curve.height - 40.0f, curve.width, 26.0f), sBezier, T.m_TextDim, 12, plUiTextHAlign::Center, plUiTextVAlign::Center, true);
+    m_MotionCurveList.AddText(plUiRect(0, curve.height - 40.0f, curve.width, 26.0f), sBezier, T.m_TextDim, 12.0f, plUiTextHAlign::Center, plUiTextVAlign::Center, true);
 
     m_uiMotionCurveTheme = m_Showcase.m_uiThemeRevision;
     m_vMotionCurveSize = vSize;
@@ -316,12 +316,12 @@ void MotionView::DrawWaveform(const plUiRect& wave, std::uint32_t uiColumns)
   if (m_uiMotionWaveTheme != m_Showcase.m_uiThemeRevision || m_vMotionWaveSize != vSize)
   {
     m_MotionWaveBgList.Clear();
-    m_MotionWaveBgList.Rect(plUiRect(0, 0, wave.width, wave.height), T.m_Surface, 0.0f);
-    m_MotionWaveBgList.Line(plUiVec2(kWaveInset, fCenterY), plUiVec2(wave.width - kWaveInset, fCenterY), T.m_Line, 1.0f);
+    m_MotionWaveBgList.AddRect(plUiRect(0, 0, wave.width, wave.height), T.m_Surface, 0.0f);
+    m_MotionWaveBgList.AddLine(plUiVec2(kWaveInset, fCenterY), plUiVec2(wave.width - kWaveInset, fCenterY), T.m_Line, 1.0f);
 
     m_MotionWaveLabelsList.Clear();
-    m_MotionWaveLabelsList.Text(plUiRect(18.0f, 10.0f, 300.0f, 20.0f), "Audio bed", T.m_TextDim, 13);
-    m_MotionWaveLabelsList.Text(plUiRect(wave.width - 318.0f, 10.0f, 300.0f, 20.0f), "48 kHz stereo", T.m_TextFaint, 12, plUiTextHAlign::Right, plUiTextVAlign::Center, true);
+    m_MotionWaveLabelsList.AddText(plUiRect(18.0f, 10.0f, 300.0f, 20.0f), "Audio bed", T.m_TextDim, 13.0f, plUiTextHAlign::Left, plUiTextVAlign::Center);
+    m_MotionWaveLabelsList.AddText(plUiRect(wave.width - 318.0f, 10.0f, 300.0f, 20.0f), "48 kHz stereo", T.m_TextFaint, 12.0f, plUiTextHAlign::Right, plUiTextVAlign::Center, true);
 
     m_uiMotionWaveTheme = m_Showcase.m_uiThemeRevision;
     m_vMotionWaveSize = vSize;
@@ -392,8 +392,8 @@ void MotionView::DrawTimeline(const plUiRect& timeline, std::uint32_t uiWaveColu
       m_uiMotionTimelineWaveCols != uiWaveColumns || m_uiMotionTimelineClipMask != uiActiveClipMask)
   {
     m_MotionTimelineList.Clear();
-    m_MotionTimelineList.Rect(plUiRect(0, 0, timeline.width, timeline.height), T.m_Surface, 0.0f);
-    m_MotionTimelineList.Rect(plUiRect(0, 0, timeline.width, kRulerH), T.m_Raised, 0.0f);
+    m_MotionTimelineList.AddRect(plUiRect(0, 0, timeline.width, timeline.height), T.m_Surface, 0.0f);
+    m_MotionTimelineList.AddRect(plUiRect(0, 0, timeline.width, kRulerH), T.m_Raised, 0.0f);
     AddTimelineRuler(m_MotionTimelineList, T, layout, timeline.height);
     AddTimelineTracks(m_MotionTimelineList, T, layout, timeline.width);
     AddTimelineClips(m_MotionTimelineList, T, layout, uiActiveClipMask, uiWaveColumns);

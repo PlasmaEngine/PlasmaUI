@@ -146,7 +146,7 @@ int ShowcaseApp::RunSnapshot(const char* szSnapshotPath)
   RenderOffscreenFrame(0.0f);
 
   plUiReadbackImage img;
-  const bool bOk = m_Backend.ReadbackSwapChain(m_SwapChain, img) && ShowcaseAssets::WriteBmpFile(szSnapshotPath, img);
+  const bool bOk = m_Backend.ReadbackSwapChain(m_SwapChain, img).Succeeded() && ShowcaseAssets::WriteBmpFile(szSnapshotPath, img);
   if (!bOk)
   {
     plUiLog::Error("UiShowcase: Failed to write snapshot '{}'.", szSnapshotPath);

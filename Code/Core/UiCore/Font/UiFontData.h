@@ -11,7 +11,6 @@
 /// \brief One baked SDF glyph. All pixel values are at the font's base size.
 struct plUiFontGlyph
 {
-
   std::uint32_t m_uiCodepoint = 0;
   plUiVec2U32 m_vAtlasPos = plUiVec2U32::MakeZero();  ///< top-left in the atlas, in pixels
   plUiVec2U32 m_vAtlasSize = plUiVec2U32::MakeZero(); ///< bitmap size in pixels
@@ -19,34 +18,34 @@ struct plUiFontGlyph
   float m_fAdvance = 0.0f;
 };
 
-inline plUiByteWriter& operator<<(plUiByteWriter& inout_stream, const plUiFontGlyph& glyph)
+inline plUiByteWriter& operator<<(plUiByteWriter& ref_stream, const plUiFontGlyph& glyph)
 {
-  inout_stream << glyph.m_uiCodepoint;
-  inout_stream << glyph.m_vAtlasPos.x << glyph.m_vAtlasPos.y;
-  inout_stream << glyph.m_vAtlasSize.x << glyph.m_vAtlasSize.y;
-  inout_stream << glyph.m_vBearing.x << glyph.m_vBearing.y;
-  inout_stream << glyph.m_fAdvance;
-  return inout_stream;
+  ref_stream << glyph.m_uiCodepoint;
+  ref_stream << glyph.m_vAtlasPos.x << glyph.m_vAtlasPos.y;
+  ref_stream << glyph.m_vAtlasSize.x << glyph.m_vAtlasSize.y;
+  ref_stream << glyph.m_vBearing.x << glyph.m_vBearing.y;
+  ref_stream << glyph.m_fAdvance;
+  return ref_stream;
 }
 
-inline plUiByteReader& operator>>(plUiByteReader& inout_stream, plUiFontGlyph& ref_glyph)
+inline plUiByteReader& operator>>(plUiByteReader& ref_stream, plUiFontGlyph& ref_glyph)
 {
-  inout_stream >> ref_glyph.m_uiCodepoint;
-  inout_stream >> ref_glyph.m_vAtlasPos.x >> ref_glyph.m_vAtlasPos.y;
-  inout_stream >> ref_glyph.m_vAtlasSize.x >> ref_glyph.m_vAtlasSize.y;
-  inout_stream >> ref_glyph.m_vBearing.x >> ref_glyph.m_vBearing.y;
-  inout_stream >> ref_glyph.m_fAdvance;
-  return inout_stream;
+  ref_stream >> ref_glyph.m_uiCodepoint;
+  ref_stream >> ref_glyph.m_vAtlasPos.x >> ref_glyph.m_vAtlasPos.y;
+  ref_stream >> ref_glyph.m_vAtlasSize.x >> ref_glyph.m_vAtlasSize.y;
+  ref_stream >> ref_glyph.m_vBearing.x >> ref_glyph.m_vBearing.y;
+  ref_stream >> ref_glyph.m_fAdvance;
+  return ref_stream;
 }
 
 /// \brief Compiled data of a UI Font asset: SDF glyph atlas + metrics.
 struct PLUI_CORE_API plUiFontResourceDescriptor
 {
-  /// Appends the descriptor to inout_stream. The layout is the one Foundation's streams wrote, so older saves still load.
-  void Save(plUiByteWriter& inout_stream) const;
+  /// Appends the descriptor to ref_stream, in the stored font format that Load() reads.
+  void Save(plUiByteWriter& ref_stream) const;
 
   /// Fails when the data is cut short, has a newer version or holds an impossible count.
-  plUiResult Load(plUiByteReader& inout_stream);
+  plUiResult Load(plUiByteReader& ref_stream);
 
   float m_fBaseSize = 48.0f;  ///< pixel size the glyphs were baked at
   float m_fAscent = 0.0f;     ///< baseline to top of line, at base size (positive)
@@ -76,12 +75,12 @@ struct plUiFontGlyphBitmap
 class PLUI_CORE_API plUiFontAtlasPacker
 {
 public:
-  /// Adds newGlyphs to inout_descriptor's atlas. Code points the font already has are skipped. All glyphs, old and new,
+  /// Adds newGlyphs to ref_descriptor's atlas. Code points the font already has are skipped. All glyphs, old and new,
   /// are re-packed by height; when they do not fit, the atlas doubles in both directions up to uiMaxAtlasSize. Glyphs
   /// that do not fit even then are left out. An empty atlas starts at 256 px.
   ///
   /// Returns the number of glyphs left out.
-  static std::uint32_t AddGlyphs(plUiFontResourceDescriptor& inout_descriptor, plUiSpan<const plUiFontGlyphBitmap> newGlyphs, std::uint32_t uiPadding, std::uint32_t uiMaxAtlasSize = 4096);
+  static std::uint32_t AddGlyphs(plUiFontResourceDescriptor& ref_descriptor, plUiSpan<const plUiFontGlyphBitmap> newGlyphs, std::uint32_t uiPadding, std::uint32_t uiMaxAtlasSize = 4096);
 };
 
 /// \brief Engine-agnostic SDF font metrics and glyph lookup table (no GPU or resource-manager dependency).

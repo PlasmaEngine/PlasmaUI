@@ -14,13 +14,9 @@ namespace
   {
     std::uint64_t m_uiHash = 0;
     std::uint64_t m_uiLastUse = 0;
-    plUiPathFillRule::Enum m_FillRule = plUiPathFillRule::EvenOdd;
+    plUiPathFillRule m_FillRule = plUiPathFillRule::EvenOdd;
     plUiString m_sPathData;
-    plUiArray<plUiVec2> m_Tris;
-    plUiArray<plUiVec2> m_ContourPoints;
-    plUiArray<plUiPathContour> m_Contours;
-    plUiVec2 m_vMin = plUiVec2::MakeZero();
-    plUiVec2 m_vMax = plUiVec2::MakeZero();
+    plUiPathMesh m_Mesh; ///< what parsed of a path with bad data still draws
   };
 
   constexpr std::uint32_t kPathCacheSets = 64;
@@ -96,14 +92,14 @@ void plUiDrawBuilder::Begin(plUiDrawOutput& ref_output, const plUiRectU32& baseC
   m_vScissorOrigin = vScissorOrigin;
 }
 
-plUiRectU32 plUiDrawBuilder::GetCurrentClip() const
+plUiRectU32 plUiDrawBuilder::GetCurrentClipPixels() const
 {
   return m_ClipStack.empty() ? plUiRectU32(0, 0, 0, 0) : m_ClipStack.back();
 }
 
-plUiRect plUiDrawBuilder::GetCurrentClipLogical() const
+plUiRect plUiDrawBuilder::GetCurrentClip() const
 {
-  const plUiRectU32 clip = GetCurrentClip();
+  const plUiRectU32 clip = GetCurrentClipPixels();
   const float fInvScale = 1.0f / m_fScale;
   return plUiRect(
     (static_cast<float>(clip.x) - m_vOrigin.x - m_vScissorOrigin.x) * fInvScale,
@@ -154,12 +150,12 @@ plUiVec4 plUiDrawBuilder::ClampRadii(const plUiVec4& vRadii, const plUiRect& rec
     plUiMath::Clamp(vRadii.w, 0.0f, fMax));
 }
 
-bool plUiDrawBuilder::BeginBatch(std::uint64_t uiTextureId, bool bSdfText)
+bool plUiDrawBuilder::BeginBatch(plUiTextureId uiTextureId, bool bSdfText)
 {
   if (m_pOutput == nullptr)
     return false;
 
-  const plUiRectU32 clip = GetCurrentClip();
+  const plUiRectU32 clip = GetCurrentClipPixels();
   if (clip.width == 0 || clip.height == 0)
     return false;
 
@@ -179,7 +175,7 @@ bool plUiDrawBuilder::BeginBatch(std::uint64_t uiTextureId, bool bSdfText)
   return true;
 }
 
-void plUiDrawBuilder::EmitQuad(const plUiRect& rect, const plUiVec2& vUvMin, const plUiVec2& vUvMax, const plUiColor8 cornerColors[4], std::uint64_t uiTextureId, bool bSdfText, plUiVertex proto)
+void plUiDrawBuilder::EmitQuad(const plUiRect& rect, const plUiVec2& vUvMin, const plUiVec2& vUvMax, const plUiColor8 cornerColors[4], plUiTextureId uiTextureId, bool bSdfText, plUiVertex proto)
 {
   if (rect.width <= 0.0f || rect.height <= 0.0f)
     return;
@@ -205,10 +201,10 @@ void plUiDrawBuilder::EmitQuad(const plUiRect& rect, const plUiVec2& vUvMin, con
 
   for (std::uint32_t i = 0; i < 4; ++i)
   {
-    proto.m_Position = plUiVec3(corners[i].x * m_fScale + m_vOrigin.x, corners[i].y * m_fScale + m_vOrigin.y, 0.0f);
-    proto.m_TexCoord = uvs[i];
-    proto.m_SdfCoord.x = localUvs[i].x;
-    proto.m_SdfCoord.y = localUvs[i].y;
+    proto.m_vPosition = plUiVec3(corners[i].x * m_fScale + m_vOrigin.x, corners[i].y * m_fScale + m_vOrigin.y, 0.0f);
+    proto.m_vTexCoord = uvs[i];
+    proto.m_vSdfCoord.x = localUvs[i].x;
+    proto.m_vSdfCoord.y = localUvs[i].y;
     proto.m_Color = cornerColors[i];
     m_pOutput->m_Vertices.push_back(proto);
   }
@@ -232,10 +228,10 @@ void plUiDrawBuilder::AddRect(const plUiRect& rect, const plUiColor8& color, con
   const bool bRounded = radii.x > 0.0f || radii.y > 0.0f || radii.z > 0.0f || radii.w > 0.0f;
 
   plUiVertex v;
-  v.m_SdfCoord = plUiVec4(0.0f, 0.0f, bRounded ? 1.0f : 0.0f, 0.0f);
-  v.m_SdfParams = plUiVec4(rect.width * 0.5f * m_fScale, rect.height * 0.5f * m_fScale, 0.0f, 0.0f);
-  v.m_SdfRadii = radii * m_fScale;
-  v.m_ColorB = plUiColor8(255, 255, 255, 255);
+  v.m_vSdfCoord = plUiVec4(0.0f, 0.0f, bRounded ? 1.0f : 0.0f, 0.0f);
+  v.m_vSdfParams = plUiVec4(rect.width * 0.5f * m_fScale, rect.height * 0.5f * m_fScale, 0.0f, 0.0f);
+  v.m_vSdfRadii = radii * m_fScale;
+  v.m_OutlineColor = plUiColor8(255, 255, 255, 255);
 
   const plUiColor8 colors[4] = {color, color, color, color};
   EmitQuad(rect, plUiVec2::MakeZero(), plUiVec2(1.0f, 1.0f), colors, 0, false, v);
@@ -254,10 +250,10 @@ void plUiDrawBuilder::AddRectOutline(const plUiRect& rect, const plUiColor8& bor
   const plUiVec4 radii = ClampRadii(vCornerRadii, rect);
 
   plUiVertex v;
-  v.m_SdfCoord = plUiVec4(0.0f, 0.0f, 2.0f, 0.0f);
-  v.m_SdfParams = plUiVec4(rect.width * 0.5f * m_fScale, rect.height * 0.5f * m_fScale, fBorderWidth * m_fScale, 0.0f);
-  v.m_SdfRadii = radii * m_fScale;
-  v.m_ColorB = borderColor;
+  v.m_vSdfCoord = plUiVec4(0.0f, 0.0f, 2.0f, 0.0f);
+  v.m_vSdfParams = plUiVec4(rect.width * 0.5f * m_fScale, rect.height * 0.5f * m_fScale, fBorderWidth * m_fScale, 0.0f);
+  v.m_vSdfRadii = radii * m_fScale;
+  v.m_OutlineColor = borderColor;
 
   const plUiColor8 white(255, 255, 255, 255);
   const plUiColor8 colors[4] = {white, white, white, white};
@@ -283,10 +279,10 @@ void plUiDrawBuilder::AddShadow(const plUiRect& rect, const plUiColor8& shadowCo
   const plUiVec4 radii = ClampRadii(vCornerRadii, rect) + plUiVec4(fSoftness);
 
   plUiVertex v;
-  v.m_SdfCoord = plUiVec4(0.0f, 0.0f, 3.0f, fSoftness * m_fScale);
-  v.m_SdfParams = plUiVec4(expanded.width * 0.5f * m_fScale, expanded.height * 0.5f * m_fScale, 0.0f, 0.0f);
-  v.m_SdfRadii = radii * m_fScale;
-  v.m_ColorB = shadowColor;
+  v.m_vSdfCoord = plUiVec4(0.0f, 0.0f, 3.0f, fSoftness * m_fScale);
+  v.m_vSdfParams = plUiVec4(expanded.width * 0.5f * m_fScale, expanded.height * 0.5f * m_fScale, 0.0f, 0.0f);
+  v.m_vSdfRadii = radii * m_fScale;
+  v.m_OutlineColor = shadowColor;
 
   const plUiColor8 colors[4] = {shadowColor, shadowColor, shadowColor, shadowColor};
   EmitQuad(expanded, plUiVec2::MakeZero(), plUiVec2(1.0f, 1.0f), colors, 0, false, v);
@@ -303,10 +299,10 @@ void plUiDrawBuilder::AddDotGrid(const plUiRect& rect, const plUiVec2& vOrigin, 
   const float fOriginY = vOrigin.y + plUiMath::Floor((rect.y - vOrigin.y) / fPitch) * fPitch;
 
   plUiVertex v;
-  v.m_SdfCoord = plUiVec4(0.0f, 0.0f, 4.0f, 0.0f);
-  v.m_SdfParams = plUiVec4(fOriginX * m_fScale + m_vOrigin.x, fOriginY * m_fScale + m_vOrigin.y, fPitch * m_fScale, fDotRadius * m_fScale);
-  v.m_SdfRadii = plUiVec4::MakeZero();
-  v.m_ColorB = plUiColor8(255, 255, 255, 255);
+  v.m_vSdfCoord = plUiVec4(0.0f, 0.0f, 4.0f, 0.0f);
+  v.m_vSdfParams = plUiVec4(fOriginX * m_fScale + m_vOrigin.x, fOriginY * m_fScale + m_vOrigin.y, fPitch * m_fScale, fDotRadius * m_fScale);
+  v.m_vSdfRadii = plUiVec4::MakeZero();
+  v.m_OutlineColor = plUiColor8(255, 255, 255, 255);
 
   const plUiColor8 colors[4] = {color, color, color, color};
   EmitQuad(rect, plUiVec2::MakeZero(), plUiVec2(1.0f, 1.0f), colors, 0, false, v);
@@ -321,10 +317,10 @@ void plUiDrawBuilder::AddHorizontalGradient(const plUiRect& rect, const plUiColo
   const bool bRounded = radii.x > 0.0f || radii.y > 0.0f || radii.z > 0.0f || radii.w > 0.0f;
 
   plUiVertex v;
-  v.m_SdfCoord = plUiVec4(0.0f, 0.0f, bRounded ? 1.0f : 0.0f, 0.0f);
-  v.m_SdfParams = plUiVec4(rect.width * 0.5f * m_fScale, rect.height * 0.5f * m_fScale, 0.0f, 0.0f);
-  v.m_SdfRadii = radii * m_fScale;
-  v.m_ColorB = plUiColor8(255, 255, 255, 255);
+  v.m_vSdfCoord = plUiVec4(0.0f, 0.0f, bRounded ? 1.0f : 0.0f, 0.0f);
+  v.m_vSdfParams = plUiVec4(rect.width * 0.5f * m_fScale, rect.height * 0.5f * m_fScale, 0.0f, 0.0f);
+  v.m_vSdfRadii = radii * m_fScale;
+  v.m_OutlineColor = plUiColor8(255, 255, 255, 255);
 
   const plUiColor8 colors[4] = {left, right, right, left};
   EmitQuad(rect, plUiVec2::MakeZero(), plUiVec2(1.0f, 1.0f), colors, 0, false, v);
@@ -339,16 +335,16 @@ void plUiDrawBuilder::AddVerticalGradient(const plUiRect& rect, const plUiColor8
   const bool bRounded = radii.x > 0.0f || radii.y > 0.0f || radii.z > 0.0f || radii.w > 0.0f;
 
   plUiVertex v;
-  v.m_SdfCoord = plUiVec4(0.0f, 0.0f, bRounded ? 1.0f : 0.0f, 0.0f);
-  v.m_SdfParams = plUiVec4(rect.width * 0.5f * m_fScale, rect.height * 0.5f * m_fScale, 0.0f, 0.0f);
-  v.m_SdfRadii = radii * m_fScale;
-  v.m_ColorB = plUiColor8(255, 255, 255, 255);
+  v.m_vSdfCoord = plUiVec4(0.0f, 0.0f, bRounded ? 1.0f : 0.0f, 0.0f);
+  v.m_vSdfParams = plUiVec4(rect.width * 0.5f * m_fScale, rect.height * 0.5f * m_fScale, 0.0f, 0.0f);
+  v.m_vSdfRadii = radii * m_fScale;
+  v.m_OutlineColor = plUiColor8(255, 255, 255, 255);
 
   const plUiColor8 colors[4] = {top, top, bottom, bottom};
   EmitQuad(rect, plUiVec2::MakeZero(), plUiVec2(1.0f, 1.0f), colors, 0, false, v);
 }
 
-void plUiDrawBuilder::AddTexturedRect(const plUiRect& rect, std::uint64_t uiTextureId, const plUiColor8& tint, const plUiVec2& vUvMin, const plUiVec2& vUvMax, const plUiVec4& vCornerRadii)
+void plUiDrawBuilder::AddTexturedRect(const plUiRect& rect, plUiTextureId uiTextureId, const plUiColor8& tint, const plUiVec2& vUvMin, const plUiVec2& vUvMax, const plUiVec4& vCornerRadii)
 {
   if (tint.a == 0 || rect.width <= 0.0f || rect.height <= 0.0f)
     return;
@@ -357,10 +353,10 @@ void plUiDrawBuilder::AddTexturedRect(const plUiRect& rect, std::uint64_t uiText
   const bool bRounded = radii.x > 0.0f || radii.y > 0.0f || radii.z > 0.0f || radii.w > 0.0f;
 
   plUiVertex v;
-  v.m_SdfCoord = plUiVec4(0.0f, 0.0f, bRounded ? 1.0f : 0.0f, 0.0f);
-  v.m_SdfParams = plUiVec4(rect.width * 0.5f * m_fScale, rect.height * 0.5f * m_fScale, 0.0f, 0.0f);
-  v.m_SdfRadii = radii * m_fScale;
-  v.m_ColorB = plUiColor8(255, 255, 255, 255);
+  v.m_vSdfCoord = plUiVec4(0.0f, 0.0f, bRounded ? 1.0f : 0.0f, 0.0f);
+  v.m_vSdfParams = plUiVec4(rect.width * 0.5f * m_fScale, rect.height * 0.5f * m_fScale, 0.0f, 0.0f);
+  v.m_vSdfRadii = radii * m_fScale;
+  v.m_OutlineColor = plUiColor8(255, 255, 255, 255);
 
   const plUiColor8 colors[4] = {tint, tint, tint, tint};
   EmitQuad(rect, vUvMin, vUvMax, colors, uiTextureId, false, v);
@@ -378,16 +374,16 @@ void plUiDrawBuilder::AddTriangles(plUiSpan<const plUiVec2> points, const plUiCo
   const std::uint32_t uiPointCount = points.size() - (points.size() % 3);
 
   plUiVertex v;
-  v.m_TexCoord = plUiVec2::MakeZero();
-  v.m_SdfCoord = plUiVec4::MakeZero();
-  v.m_SdfParams = plUiVec4::MakeZero();
-  v.m_SdfRadii = plUiVec4::MakeZero();
+  v.m_vTexCoord = plUiVec2::MakeZero();
+  v.m_vSdfCoord = plUiVec4::MakeZero();
+  v.m_vSdfParams = plUiVec4::MakeZero();
+  v.m_vSdfRadii = plUiVec4::MakeZero();
   v.m_Color = color;
-  v.m_ColorB = color;
+  v.m_OutlineColor = color;
 
   for (std::uint32_t i = 0; i < uiPointCount; ++i)
   {
-    v.m_Position = plUiVec3(points[i].x * m_fScale + m_vOrigin.x, points[i].y * m_fScale + m_vOrigin.y, 0.0f);
+    v.m_vPosition = plUiVec3(points[i].x * m_fScale + m_vOrigin.x, points[i].y * m_fScale + m_vOrigin.y, 0.0f);
     m_pOutput->m_Vertices.push_back(v);
     m_pOutput->m_Indices.push_back(uiFirstVertex + i);
   }
@@ -424,11 +420,11 @@ void plUiDrawBuilder::EmitFeatheredStrip(plUiSpan<const plUiVec2> points, bool b
   clear.a = 0;
 
   plUiVertex v;
-  v.m_TexCoord = plUiVec2::MakeZero();
-  v.m_SdfCoord = plUiVec4::MakeZero();
-  v.m_SdfParams = plUiVec4::MakeZero();
-  v.m_SdfRadii = plUiVec4::MakeZero();
-  v.m_ColorB = color;
+  v.m_vTexCoord = plUiVec2::MakeZero();
+  v.m_vSdfCoord = plUiVec4::MakeZero();
+  v.m_vSdfParams = plUiVec4::MakeZero();
+  v.m_vSdfRadii = plUiVec4::MakeZero();
+  v.m_OutlineColor = color;
 
   for (std::uint32_t i = 0; i < uiCount; ++i)
   {
@@ -443,7 +439,7 @@ void plUiDrawBuilder::EmitFeatheredStrip(plUiSpan<const plUiVec2> points, bool b
         continue;
 
       const plUiVec2 p = pts[i] + miter * offsets[r];
-      v.m_Position = plUiVec3(p.x * m_fScale + m_vOrigin.x, p.y * m_fScale + m_vOrigin.y, 0.0f);
+      v.m_vPosition = plUiVec3(p.x * m_fScale + m_vOrigin.x, p.y * m_fScale + m_vOrigin.y, 0.0f);
       v.m_Color = colors[r];
       m_pOutput->m_Vertices.push_back(v);
     }
@@ -632,11 +628,11 @@ void plUiDrawBuilder::EmitFeatheredFill(plUiSpan<const plUiVec2> triangles, plUi
   clear.a = 0;
 
   plUiVertex v;
-  v.m_TexCoord = plUiVec2::MakeZero();
-  v.m_SdfCoord = plUiVec4::MakeZero();
-  v.m_SdfParams = plUiVec4::MakeZero();
-  v.m_SdfRadii = plUiVec4::MakeZero();
-  v.m_ColorB = color;
+  v.m_vTexCoord = plUiVec2::MakeZero();
+  v.m_vSdfCoord = plUiVec4::MakeZero();
+  v.m_vSdfParams = plUiVec4::MakeZero();
+  v.m_vSdfRadii = plUiVec4::MakeZero();
+  v.m_OutlineColor = color;
 
   const std::uint32_t uiFirstVertex = m_pOutput->m_Vertices.size();
   std::uint32_t uiIndexCount = 0;
@@ -651,11 +647,11 @@ void plUiDrawBuilder::EmitFeatheredFill(plUiSpan<const plUiVec2> triangles, plUi
       const plUiVec2 vInner = rimPoints[uiStart + i] + rimInsets[uiStart + i];
       const plUiVec2 vOuter = rimPoints[uiStart + i] - rimInsets[uiStart + i];
 
-      v.m_Position = plUiVec3(vInner.x * m_fScale + m_vOrigin.x, vInner.y * m_fScale + m_vOrigin.y, 0.0f);
+      v.m_vPosition = plUiVec3(vInner.x * m_fScale + m_vOrigin.x, vInner.y * m_fScale + m_vOrigin.y, 0.0f);
       v.m_Color = color;
       m_pOutput->m_Vertices.push_back(v);
 
-      v.m_Position = plUiVec3(vOuter.x * m_fScale + m_vOrigin.x, vOuter.y * m_fScale + m_vOrigin.y, 0.0f);
+      v.m_vPosition = plUiVec3(vOuter.x * m_fScale + m_vOrigin.x, vOuter.y * m_fScale + m_vOrigin.y, 0.0f);
       v.m_Color = clear;
       m_pOutput->m_Vertices.push_back(v);
     }
@@ -845,7 +841,7 @@ void plUiDrawBuilder::AddArrowhead(const plUiVec2& vTip, const plUiVec2& vDirect
   EmitFeatheredFill(std::span(points), std::span(points), plUiSpan<const plUiPathContour>(&contour, 1), color);
 }
 
-void plUiDrawBuilder::AddPath(plUiStringView sPathData, const plUiRect& rect, const plUiColor8& fillColor, plUiPathFillRule::Enum fillRule, plUiPathStretch::Enum stretch)
+void plUiDrawBuilder::AddPath(plUiStringView sPathData, const plUiRect& rect, const plUiColor8& fillColor, plUiPathFillRule fillRule, plUiPathStretch stretch)
 {
   if (fillColor.a == 0 || rect.width <= 0.0f || rect.height <= 0.0f || sPathData.empty())
     return;
@@ -888,23 +884,20 @@ void plUiDrawBuilder::AddPath(plUiStringView sPathData, const plUiRect& rect, co
       pEntry->m_uiLastUse = uiUse;
       pEntry->m_FillRule = fillRule;
       pEntry->m_sPathData.assign(sPathData.data(), sPathData.size());
-      pEntry->m_Tris.clear();
-      pEntry->m_ContourPoints.clear();
-      pEntry->m_Contours.clear();
-      plUiPathGeometry::Tessellate(sPathData, fillRule, pEntry->m_Tris, pEntry->m_ContourPoints, pEntry->m_Contours, pEntry->m_vMin, pEntry->m_vMax);
+      plUiPathGeometry::Tessellate(sPathData, fillRule, pEntry->m_Mesh).IgnoreResult();
     }
 
-    if (pEntry->m_Tris.empty())
+    if (pEntry->m_Mesh.m_Triangles.empty())
       return;
 
-    tris.assign(pEntry->m_Tris.begin(), pEntry->m_Tris.end());
+    tris.assign(pEntry->m_Mesh.m_Triangles.begin(), pEntry->m_Mesh.m_Triangles.end());
     if (m_fGeometryFeather > 0.0f)
     {
-      contourPoints.assign(pEntry->m_ContourPoints.begin(), pEntry->m_ContourPoints.end());
-      contours.assign(pEntry->m_Contours.begin(), pEntry->m_Contours.end());
+      contourPoints.assign(pEntry->m_Mesh.m_ContourPoints.begin(), pEntry->m_Mesh.m_ContourPoints.end());
+      contours.assign(pEntry->m_Mesh.m_Contours.begin(), pEntry->m_Mesh.m_Contours.end());
     }
-    vMin = pEntry->m_vMin;
-    vMax = pEntry->m_vMax;
+    vMin = pEntry->m_Mesh.m_vMin;
+    vMax = pEntry->m_Mesh.m_vMax;
   }
 
   const plUiVec2 vSize = vMax - vMin;
@@ -952,15 +945,23 @@ void plUiDrawBuilder::AddPath(plUiStringView sPathData, const plUiRect& rect, co
   EmitFeatheredFill(tris, contourPoints, contours, fillColor);
 }
 
-void plUiDrawBuilder::AddText(const plUiFontData& font, std::uint64_t uiAtlasTextureId, const plUiRect& rect, plUiStringView sText, float fFontSize, const plUiColor8& color,
-  plUiTextHAlign::Enum hAlign, plUiTextVAlign::Enum vAlign, bool bWrap,
-  float fOutlineWidthPx, const plUiColor8& outlineColor,
-  const plUiVec2& vShadowOffset, float fShadowSoftnessPx, const plUiColor8& shadowColor)
+void plUiDrawBuilder::AddText(const plUiFontData& font, plUiTextureId uiAtlasTextureId, const plUiRect& rect, plUiStringView sText, const plUiTextStyle& style)
 {
+  const float fFontSize = style.m_fFontSize;
+  const plUiColor8& color = style.m_Color;
+  const plUiTextHAlign hAlign = style.m_HAlign;
+  const plUiTextVAlign vAlign = style.m_VAlign;
+  const bool bWrap = style.m_bWrap;
+  const float fOutlineWidthPx = style.m_fOutlineWidthPx;
+  const plUiColor8& outlineColor = style.m_OutlineColor;
+  const plUiVec2& vShadowOffset = style.m_vShadowOffset;
+  const float fShadowSoftnessPx = style.m_fShadowSoftnessPx;
+  const plUiColor8& shadowColor = style.m_ShadowColor;
+
   if (color.a == 0 || sText.empty() || !font.HasGlyphs() || font.GetBaseSize() <= 0.0f || font.GetAtlasWidth() == 0 || font.GetAtlasHeight() == 0)
     return;
 
-  const plUiRect clip = GetCurrentClipLogical();
+  const plUiRect clip = GetCurrentClip();
   if (clip.width <= 0.0f || clip.height <= 0.0f)
     return;
 
@@ -1063,10 +1064,10 @@ void plUiDrawBuilder::AddText(const plUiFontData& font, std::uint64_t uiAtlasTex
   auto emitPass = [&](const plUiVec2& vPassOffset, const plUiColor8& passColor, float fMode, float fOutline, float fSoftness, const plUiColor8& passColorB)
   {
     plUiVertex proto;
-    proto.m_SdfCoord = plUiVec4(0.0f, 0.0f, fMode, fSoftness);
-    proto.m_SdfParams = plUiVec4(fOutline, 0.0f, 0.0f, 0.0f);
-    proto.m_SdfRadii = plUiVec4::MakeZero();
-    proto.m_ColorB = passColorB;
+    proto.m_vSdfCoord = plUiVec4(0.0f, 0.0f, fMode, fSoftness);
+    proto.m_vSdfParams = plUiVec4(fOutline, 0.0f, 0.0f, 0.0f);
+    proto.m_vSdfRadii = plUiVec4::MakeZero();
+    proto.m_OutlineColor = passColorB;
 
     const plUiColor8 colors[4] = {passColor, passColor, passColor, passColor};
 
@@ -1099,7 +1100,7 @@ void plUiDrawBuilder::AddText(const plUiFontData& font, std::uint64_t uiAtlasTex
   emitPass(plUiVec2::MakeZero(), color, 0.0f, outlineColor.a > 0 ? fOutlineSdf : 0.0f, 0.0f, outlineColor);
 }
 
-void plUiDrawBuilder::EmitGlyph(const plUiFontData& font, std::uint64_t uiAtlasTextureId, const plUiFontGlyph& g, float fPenX, float fBaseline, float fScale,
+void plUiDrawBuilder::EmitGlyph(const plUiFontData& font, plUiTextureId uiAtlasTextureId, const plUiFontGlyph& g, float fPenX, float fBaseline, float fScale,
   const plUiRect& clip, const plUiColor8 colors[4], const plUiVertex& proto)
 {
   if (g.m_vAtlasSize.x == 0 || g.m_vAtlasSize.y == 0)
@@ -1121,8 +1122,8 @@ void plUiDrawBuilder::EmitGlyph(const plUiFontData& font, std::uint64_t uiAtlasT
   EmitQuad(glyphRect, vUvMin, vUvMax, colors, uiAtlasTextureId, true, proto);
 }
 
-float plUiDrawBuilder::AddTextRun(const plUiFontData& font, std::uint64_t uiAtlasTextureId, const plUiVec2& vTopLeft, plUiStringView sText, float fFontSize, const plUiColor8& color,
-  float fLetterSpacing, std::uint32_t* inout_pPrevCodepoint)
+float plUiDrawBuilder::AddTextRun(const plUiFontData& font, plUiTextureId uiAtlasTextureId, const plUiVec2& vTopLeft, plUiStringView sText, float fFontSize, const plUiColor8& color,
+  float fLetterSpacing, std::uint32_t* ref_pPrevCodepoint)
 {
   if (!font.HasGlyphs() || font.GetBaseSize() <= 0.0f || font.GetAtlasWidth() == 0 || font.GetAtlasHeight() == 0)
     return vTopLeft.x;
@@ -1131,24 +1132,24 @@ float plUiDrawBuilder::AddTextRun(const plUiFontData& font, std::uint64_t uiAtla
   options.m_fFontSize = fFontSize;
   options.m_fLetterSpacing = fLetterSpacing;
 
-  const plUiRect clip = GetCurrentClipLogical();
+  const plUiRect clip = GetCurrentClip();
   const float fLineHeight = plUiTextLayout::GetLineHeight(&font, options);
   const bool bVisible = color.a > 0 && clip.width > 0.0f && clip.height > 0.0f && vTopLeft.y + fLineHeight * 2.0f > clip.y && vTopLeft.y - fLineHeight < clip.y + clip.height;
 
-  std::uint32_t uiPrevCp = inout_pPrevCodepoint != nullptr ? *inout_pPrevCodepoint : 0;
+  std::uint32_t uiPrevCp = ref_pPrevCodepoint != nullptr ? *ref_pPrevCodepoint : 0;
 
   // a line outside the clip only advances the pen
   if (!bVisible)
   {
     const float fWidth = plUiTextLayout::MeasureRun(&font, sText, options, uiPrevCp);
-    if (inout_pPrevCodepoint != nullptr)
+    if (ref_pPrevCodepoint != nullptr)
     {
       for (const char32_t cChar : plUiUtf8::Characters(sText))
       {
         if (cChar == '\n')
           break;
         if (cChar >= 32)
-          *inout_pPrevCodepoint = cChar;
+          *ref_pPrevCodepoint = cChar;
       }
     }
     return vTopLeft.x + fWidth;
@@ -1159,10 +1160,10 @@ float plUiDrawBuilder::AddTextRun(const plUiFontData& font, std::uint64_t uiAtla
   const float fEm = font.GetBaseSize() * fScale;
 
   plUiVertex proto;
-  proto.m_SdfCoord = plUiVec4::MakeZero();
-  proto.m_SdfParams = plUiVec4::MakeZero();
-  proto.m_SdfRadii = plUiVec4::MakeZero();
-  proto.m_ColorB = plUiColor8(0, 0, 0, 0);
+  proto.m_vSdfCoord = plUiVec4::MakeZero();
+  proto.m_vSdfParams = plUiVec4::MakeZero();
+  proto.m_vSdfRadii = plUiVec4::MakeZero();
+  proto.m_OutlineColor = plUiColor8(0, 0, 0, 0);
   const plUiColor8 colors[4] = {color, color, color, color};
 
   float fPen = vTopLeft.x;
@@ -1188,25 +1189,25 @@ float plUiDrawBuilder::AddTextRun(const plUiFontData& font, std::uint64_t uiAtla
     else
     {
       const bool bSpace = uiCp == ' ' || uiCp == 0x3000;
-      fPen += bSpace ? fEm * 0.25f : fEm * plUiTextLayout::MissingGlyphAdvance;
+      fPen += bSpace ? fEm * 0.25f : fEm * plUiTextLayout::kMissingGlyphAdvance;
     }
 
     fPen += fLetterSpacing;
     uiPrevCp = uiCp;
   }
 
-  if (inout_pPrevCodepoint != nullptr)
-    *inout_pPrevCodepoint = uiPrevCp;
+  if (ref_pPrevCodepoint != nullptr)
+    *ref_pPrevCodepoint = uiPrevCp;
 
   return fPen;
 }
 
-void plUiDrawBuilder::AddTextLine(const plUiFontData& font, std::uint64_t uiAtlasTextureId, const plUiVec2& vTopLeft, const plUiTextLine& line, float fFontSize, const plUiColor8& color)
+void plUiDrawBuilder::AddTextLine(const plUiFontData& font, plUiTextureId uiAtlasTextureId, const plUiVec2& vTopLeft, const plUiTextLine& line, float fFontSize, const plUiColor8& color)
 {
   if (color.a == 0 || font.GetBaseSize() <= 0.0f || font.GetAtlasWidth() == 0 || font.GetAtlasHeight() == 0)
     return;
 
-  const plUiRect clip = GetCurrentClipLogical();
+  const plUiRect clip = GetCurrentClip();
   if (clip.width <= 0.0f || clip.height <= 0.0f)
     return;
 
@@ -1217,10 +1218,10 @@ void plUiDrawBuilder::AddTextLine(const plUiFontData& font, std::uint64_t uiAtla
   const float fBaseline = vTopLeft.y + plUiTextLayout::GetBaselineOffset(font, options);
 
   plUiVertex proto;
-  proto.m_SdfCoord = plUiVec4::MakeZero();
-  proto.m_SdfParams = plUiVec4::MakeZero();
-  proto.m_SdfRadii = plUiVec4::MakeZero();
-  proto.m_ColorB = plUiColor8(0, 0, 0, 0);
+  proto.m_vSdfCoord = plUiVec4::MakeZero();
+  proto.m_vSdfParams = plUiVec4::MakeZero();
+  proto.m_vSdfRadii = plUiVec4::MakeZero();
+  proto.m_OutlineColor = plUiColor8(0, 0, 0, 0);
   const plUiColor8 colors[4] = {color, color, color, color};
 
   for (const plUiTextGlyph& placed : line.m_Glyphs)
@@ -1230,9 +1231,9 @@ void plUiDrawBuilder::AddTextLine(const plUiFontData& font, std::uint64_t uiAtla
   }
 }
 
-void plUiDrawBuilder::ReplayDrawList(const plUiArray<std::uint8_t>& data, const plUiRect& originRect,
-  const plUiFontData* pFont, std::uint64_t uiFontTextureId,
-  const plUiFontData* pMonoFont, std::uint64_t uiMonoFontTextureId)
+void plUiDrawBuilder::ReplayDrawList(plUiSpan<const std::uint8_t> data, const plUiRect& originRect,
+  const plUiFontData* pFont, plUiTextureId uiAtlasTextureId,
+  const plUiFontData* pMonoFont, plUiTextureId uiMonoAtlasTextureId)
 {
   if (data.empty())
     return;
@@ -1289,10 +1290,13 @@ void plUiDrawBuilder::ReplayDrawList(const plUiArray<std::uint8_t>& data, const 
       {
         const plUiColor8 c = reader.ReadColor();
         const float fWidth = reader.ReadFloat();
-        PLUI_IGNORE_UNUSED(reader.ReadFloat()); // dash
-        PLUI_IGNORE_UNUSED(reader.ReadFloat()); // gap
+        const float fDashLength = reader.ReadFloat();
+        const float fGapLength = reader.ReadFloat();
         readPoints(reader);
-        AddPolyline(points, c, fWidth);
+        if (fDashLength > 0.0f)
+          AddDashedPolyline(points, c, fWidth, fDashLength, fGapLength);
+        else
+          AddPolyline(points, c, fWidth);
         break;
       }
 
@@ -1304,7 +1308,7 @@ void plUiDrawBuilder::ReplayDrawList(const plUiArray<std::uint8_t>& data, const 
         break;
       }
 
-      case plUiDrawCommand::HGradient:
+      case plUiDrawCommand::HorizontalGradient:
       {
         const plUiRect r = offsetRect(reader.ReadRect());
         const plUiColor8 left = reader.ReadColor();
@@ -1316,18 +1320,19 @@ void plUiDrawBuilder::ReplayDrawList(const plUiArray<std::uint8_t>& data, const 
       case plUiDrawCommand::Text:
       {
         const plUiRect r = offsetRect(reader.ReadRect());
-        const plUiColor8 c = reader.ReadColor();
-        const std::uint32_t uiFontSize = reader.ReadU32();
-        const auto hAlign = static_cast<plUiTextHAlign::Enum>(reader.ReadU8());
-        const auto vAlign = static_cast<plUiTextVAlign::Enum>(reader.ReadU8());
+        plUiTextStyle style;
+        style.m_Color = reader.ReadColor();
+        style.m_fFontSize = reader.ReadFloat();
+        style.m_HAlign = static_cast<plUiTextHAlign>(reader.ReadU8());
+        style.m_VAlign = static_cast<plUiTextVAlign>(reader.ReadU8());
         const bool bMono = reader.ReadU8() != 0;
         const plUiStringView sText = reader.ReadString();
 
         const plUiFontData* pChosen = (bMono && pMonoFont != nullptr) ? pMonoFont : pFont;
-        const std::uint64_t uiTex = (bMono && pMonoFont != nullptr) ? uiMonoFontTextureId : uiFontTextureId;
-        if (pChosen != nullptr && uiTex != 0)
+        const plUiTextureId uiTex = (bMono && pMonoFont != nullptr) ? uiMonoAtlasTextureId : uiAtlasTextureId;
+        if (pChosen != nullptr && uiTex != plUiInvalidTextureId && style.m_fFontSize > 0.0f)
         {
-          AddText(*pChosen, uiTex, r, sText, static_cast<float>(uiFontSize), c, hAlign, vAlign, false);
+          AddText(*pChosen, uiTex, r, sText, style);
         }
         break;
       }

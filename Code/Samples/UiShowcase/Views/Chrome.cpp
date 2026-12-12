@@ -213,7 +213,7 @@ void ShowcaseChrome::DrawAccentPicker(float fWidth, float fBarY)
     const plUiRect swatch(x + i * kSwatchPitch, fBarY + 10.0f, kSwatchSize, kSwatchSize);
     const plUiRect hitRect(swatch.x - 5.0f, fBarY, kSwatchPitch, fBarH);
     const plUiId swatchId = m_Ui.GetId(static_cast<std::uint64_t>(i));
-    m_Ui.Access(swatchId, plUiAccessRole::RadioButton, hitRect).Name(plUiTheme::GetAccentPreset(accent).m_szName).Checked(accent == m_Showcase.m_Accent).PosInSet(i + 1, uiCount).Actions(plUiAccessAction::Select);
+    m_Ui.Access(swatchId, plUiAccessRole::RadioButton, hitRect).Name(plUiTheme::GetAccentPreset(accent).m_sName).Checked(accent == m_Showcase.m_Accent).PosInSet(i + 1, uiCount).Actions(plUiAccessAction::Select);
     if (m_Ui.WasClicked(hitRect) || m_Ui.TakeAccessAction(swatchId, plUiAccessAction::Select))
       m_Showcase.m_Accent = accent;
 

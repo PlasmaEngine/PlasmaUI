@@ -38,7 +38,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessControlsSnapshot)
   {
     c.Button(c.GetId("build"), plUiRect(10, 10, 100, 30), "Build");
     c.Button(c.GetId("deploy"), plUiRect(120, 10, 100, 30), "Deploy", {.m_bDisabled = true});
-    c.IconButton(c.GetId("run"), plUiRect(230, 10, 30, 30), {.m_szIconPath = plUiIcons::kPlay, .m_bToggled = true, .m_sTooltip = "Run"});
+    c.IconButton(c.GetId("run"), plUiRect(230, 10, 30, 30), {.m_sIconPath = plUiIcons::kPlay, .m_bToggled = true, .m_sTooltip = "Run"});
     c.Link(c.GetId("Docs"), plUiRect(270, 10, 60, 20), "Docs");
     c.Toggle(c.GetId("Wrap"), plUiRect(10, 50, 0, 20), "Wrap", bWrap);
     c.Checkbox(c.GetId("Verbose"), plUiRect(10, 80, 0, 20), "Verbose", bVerbose);

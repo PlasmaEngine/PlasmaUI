@@ -441,7 +441,7 @@ plUiTreeResult plUiTree::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& re
   }
 
   // Pass 2 & 3: draw cells with deferred text; column-major when the accessibility tree is not being built.
-  ScopedDeferredTextBatch deferredText(b.GetCurrentClip());
+  ScopedDeferredTextBatch deferredText(b.GetCurrentClipPixels());
   plUiString sLabel;
 
   if (ref_ui.GetAccessTree().IsBuilding())
@@ -479,9 +479,9 @@ plUiTreeResult plUiTree::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& re
           {
             if (model.m_GetIcon != nullptr)
             {
-              const char* szIcon = model.m_GetIcon(row.m_uiItem);
-              if (szIcon != nullptr)
-                ctx.Icon(szIcon);
+              const plUiStringView sIcon = model.m_GetIcon(row.m_uiItem);
+              if (!sIcon.empty())
+                ctx.Icon(sIcon);
             }
 
             sLabel.clear();
@@ -507,7 +507,7 @@ plUiTreeResult plUiTree::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& re
       const float w = widths[uiCol];
       if (x + w > body.x && x < body.x + body.width)
       {
-        const plUiTextHAlign::Enum align = columns[uiCol].m_Align;
+        const plUiTextHAlign align = columns[uiCol].m_Align;
         for (std::uint32_t uiRow = uiFirst; uiRow < uiLast; ++uiRow)
         {
           const plUiTreeState::Row& row = s.m_Rows[uiRow];
@@ -528,9 +528,9 @@ plUiTreeResult plUiTree::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& re
           {
             if (model.m_GetIcon != nullptr)
             {
-              const char* szIcon = model.m_GetIcon(row.m_uiItem);
-              if (szIcon != nullptr)
-                ctx.Icon(szIcon);
+              const plUiStringView sIcon = model.m_GetIcon(row.m_uiItem);
+              if (!sIcon.empty())
+                ctx.Icon(sIcon);
             }
 
             sLabel.clear();

@@ -11,9 +11,9 @@ plUiDrawBackend::~plUiDrawBackend() = default;
 plUiSwapChainBackend::plUiSwapChainBackend() = default;
 plUiSwapChainBackend::~plUiSwapChainBackend() = default;
 
-bool plUiSwapChainBackend::ReadbackSwapChain(plUiSwapChainId uiSwapChain, plUiReadbackImage& out_image)
+plUiResult plUiSwapChainBackend::ReadbackSwapChain(plUiSwapChainId uiSwapChain, plUiReadbackImage& out_image)
 {
   PLUI_IGNORE_UNUSED(uiSwapChain);
   PLUI_IGNORE_UNUSED(out_image);
-  return false;
+  return PLUI_FAILURE;
 }

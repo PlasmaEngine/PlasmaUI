@@ -26,10 +26,9 @@ enum class plUiLogColor : std::uint8_t
 /// run starts, or at the line end.
 struct plUiLogRun
 {
-
-  std::uint32_t m_uiStart;
-  plUiLogColor m_Color;
-  bool m_bBold;
+  std::uint32_t m_uiStart = 0;
+  plUiLogColor m_Color = plUiLogColor::Default;
+  bool m_bBold = false;
 };
 
 /// \brief A "file(line)" reference found in a log line, such as `C:\src\a.cpp(12,5): error C2065` or

@@ -88,7 +88,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, CommandPaletteFiltersAndRuns)
     {"Build", "Project", "F7"},
     {"Clean", "Project"},
     {"Open settings", "View", "Ctrl+,"},
-    {"Deploy", "Project", plUiStringView(), nullptr, false},
+    {"Deploy", "Project", plUiStringView(), plUiStringView(), false},
   };
 
   plUiArray<std::uint32_t> matches;
@@ -418,7 +418,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, OptionStructs)
   auto buttons = [&](plUiContext& ui) {
     if (ui.Button(ui.GetId("off"), plUiRect(10, 10, 100, 30), "Off", {.m_Style = plUiButtonStyle::Primary, .m_bDisabled = true}))
       iClicks += 10;
-    if (ui.Button(ui.GetId("on"), plUiRect(120, 10, 100, 30), "On", {.m_szIconPath = plUiIcons::kPlus, .m_sTooltip = "Adds one"}))
+    if (ui.Button(ui.GetId("on"), plUiRect(120, 10, 100, 30), "On", {.m_sIconPath = plUiIcons::kPlus, .m_sTooltip = "Adds one"}))
       ++iClicks;
   };
   h.Click(plUiVec2(50, 25), buttons);
@@ -433,7 +433,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, OptionStructs)
     bOpen = ui.BeginMenu("File");
     if (bOpen)
     {
-      if (ui.MenuItem("Off", {.m_sShortcut = "Ctrl+O", .m_bEnabled = false, .m_szIconPath = plUiIcons::kFolder}))
+      if (ui.MenuItem("Off", {.m_sShortcut = "Ctrl+O", .m_bEnabled = false, .m_sIconPath = plUiIcons::kFolder}))
         bChosen = true;
       ui.EndMenu();
     }

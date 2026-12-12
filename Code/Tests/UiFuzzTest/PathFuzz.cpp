@@ -106,9 +106,10 @@ PLUI_CREATE_SIMPLE_TEST(Fuzz, PathTessellation)
   plUiFuzz fuzz("PathTessellation", 2000);
 
   plUiString sPath;
-  plUiArray<plUiVec2> triangles;
-  plUiArray<plUiVec2> contourPoints;
-  plUiArray<plUiPathContour> contours;
+  plUiPathMesh mesh;
+  const plUiArray<plUiVec2>& triangles = mesh.m_Triangles;
+  const plUiArray<plUiVec2>& contourPoints = mesh.m_ContourPoints;
+  const plUiArray<plUiPathContour>& contours = mesh.m_Contours;
   plUiDrawBuilder builder;
   plUiDrawOutput output;
   double fWorstSeconds = 0.0;
@@ -120,11 +121,11 @@ PLUI_CREATE_SIMPLE_TEST(Fuzz, PathTessellation)
     else
       PolygonPath(fuzz, sPath);
 
-    const plUiPathFillRule::Enum fillRule = fuzz.Chance(50) ? plUiPathFillRule::EvenOdd : plUiPathFillRule::Separate;
+    const plUiPathFillRule fillRule = fuzz.Chance(50) ? plUiPathFillRule::EvenOdd : plUiPathFillRule::Separate;
 
     const plUiTimePoint start = plUiTime::Now();
-    plUiVec2 vMin, vMax;
-    plUiPathGeometry::Tessellate(sPath, fillRule, triangles, contourPoints, contours, vMin, vMax);
+    // random soup may be malformed: only the geometry's soundness is checked, not the result
+    plUiPathGeometry::Tessellate(sPath, fillRule, mesh).IgnoreResult();
     const double fSeconds = plUiTime::ToSeconds(plUiTime::Now() - start);
     fWorstSeconds = plUiMath::Max(fWorstSeconds, fSeconds);
 
@@ -143,7 +144,7 @@ PLUI_CREATE_SIMPLE_TEST(Fuzz, PathTessellation)
     builder.Begin(output, plUiRectU32(0, 0, 512, 512));
     builder.SetGeometryFeather(fuzz.Chance(50) ? 0.0f : fuzz.Float(0.0f, 4.0f));
     const plUiRect rect(fuzz.Float(-100.0f, 500.0f), fuzz.Float(-100.0f, 500.0f), fuzz.Float(-10.0f, 600.0f), fuzz.Float(-10.0f, 600.0f));
-    static const plUiPathStretch::Enum stretches[] = {plUiPathStretch::Uniform, plUiPathStretch::Fill, plUiPathStretch::None};
+    static const plUiPathStretch stretches[] = {plUiPathStretch::Uniform, plUiPathStretch::Fill, plUiPathStretch::None};
     builder.AddPath(sPath, rect, plUiColor8(255, 255, 255, 255), fillRule, fuzz.Pick(stretches));
 
     bool bIndicesInRange = true;

@@ -14,6 +14,21 @@
 #include <UiCore/Text/UiTextLayout.h>
 #include <UiCore/UiCoreDLL.h>
 
+/// \brief How plUiDrawBuilder::AddText() draws its text. Every field has a default, so a caller sets only what it needs.
+struct plUiTextStyle
+{
+  float m_fFontSize = 16.0f; ///< px
+  plUiColor8 m_Color = plUiColor8(255, 255, 255, 255);
+  plUiTextHAlign m_HAlign = plUiTextHAlign::Left;
+  plUiTextVAlign m_VAlign = plUiTextVAlign::Top;
+  bool m_bWrap = false;           ///< break lines at the rect's width
+  float m_fOutlineWidthPx = 0.0f; ///< an outline around every glyph; 0 = none
+  plUiColor8 m_OutlineColor = plUiColor8(0, 0, 0, 0);
+  plUiVec2 m_vShadowOffset = plUiVec2::MakeZero(); ///< a drop shadow behind the text, drawn while m_ShadowColor is not transparent
+  float m_fShadowSoftnessPx = 0.0f;
+  plUiColor8 m_ShadowColor = plUiColor8(0, 0, 0, 0);
+};
+
 /// \brief Engine-agnostic builder that emits plUiVertex / plUiDrawBatch payloads into a plUiDrawOutput.
 ///
 /// The SDF rounded-box, border, shadow, vector-path, SDF-text and draw-list conventions it writes are the ones every
@@ -27,9 +42,16 @@ public:
   /// Resets the output and initializes the base clip rect and scale (logical units -> viewport pixels).
   void Begin(plUiDrawOutput& ref_output, const plUiRectU32& baseClip, float fScale = 1.0f, const plUiVec2& vOrigin = plUiVec2::MakeZero(), const plUiVec2& vScissorOrigin = plUiVec2::MakeZero());
 
+  /// Clips the following draws to logicalRect (logical units, like every draw) within the current clip, until the
+  /// matching PopClip().
   void PushClip(const plUiRect& logicalRect);
   void PopClip();
-  plUiRectU32 GetCurrentClip() const;
+
+  /// The current clip rect in logical units (the inverse of the mapping PushClip applies).
+  plUiRect GetCurrentClip() const;
+
+  /// The current clip rect in viewport pixels, as the draw batches' scissor rects hold it.
+  plUiRectU32 GetCurrentClipPixels() const;
 
   /// Pushes the base clip rect from Begin(), so the following draws ignore every enclosing PushClip() until the
   /// matching PopClip(). Overlays such as popups use it to draw outside the region that requested them.
@@ -40,10 +62,8 @@ public:
   }
 
   /// The output Begin() bound, or nullptr before Begin().
-  plUiDrawOutput* GetOutput() const { return m_pOutput; }
-
-  /// The current clip rect in logical units (the inverse of the mapping PushClip applies).
-  plUiRect GetCurrentClipLogical() const;
+  plUiDrawOutput* GetOutput() { return m_pOutput; }
+  const plUiDrawOutput* GetOutput() const { return m_pOutput; }
 
   /// Width in viewport px of the antialiased edge AddPolyline, AddPath and AddArrowhead draw. 0 (the default) emits hard
   /// edges, except for AddBezier and AddCurve, which antialias over kDefaultCurveFeatherPx then. With a feather, polylines
@@ -73,7 +93,7 @@ public:
   void AddVerticalGradient(const plUiRect& rect, const plUiColor8& top, const plUiColor8& bottom, const plUiVec4& vCornerRadii = plUiVec4::MakeZero());
 
   /// Textured rectangle (optionally rounded via SDF mode 1).
-  void AddTexturedRect(const plUiRect& rect, std::uint64_t uiTextureId, const plUiColor8& tint = plUiColor8(255, 255, 255, 255), const plUiVec2& vUvMin = plUiVec2::MakeZero(), const plUiVec2& vUvMax = plUiVec2(1.0f, 1.0f), const plUiVec4& vCornerRadii = plUiVec4::MakeZero());
+  void AddTexturedRect(const plUiRect& rect, plUiTextureId uiTextureId, const plUiColor8& tint = plUiColor8(255, 255, 255, 255), const plUiVec2& vUvMin = plUiVec2::MakeZero(), const plUiVec2& vUvMax = plUiVec2(1.0f, 1.0f), const plUiVec4& vCornerRadii = plUiVec4::MakeZero());
 
   /// Untextured filled triangles (consecutive triples of logical-space points).
   void AddTriangles(plUiSpan<const plUiVec2> points, const plUiColor8& color);
@@ -108,40 +128,40 @@ public:
   void AddArrowhead(const plUiVec2& vTip, const plUiVec2& vDirection, float fLength, const plUiColor8& color);
 
   /// Tessellates and draws an SVG/XAML path mapped into rect.
-  void AddPath(plUiStringView sPathData, const plUiRect& rect, const plUiColor8& fillColor, plUiPathFillRule::Enum fillRule = plUiPathFillRule::EvenOdd, plUiPathStretch::Enum stretch = plUiPathStretch::Uniform);
+  void AddPath(plUiStringView sPathData, const plUiRect& rect, const plUiColor8& fillColor, plUiPathFillRule fillRule = plUiPathFillRule::EvenOdd, plUiPathStretch stretch = plUiPathStretch::Uniform);
 
-  /// Lays out and emits SDF glyph quads (plus optional outline and drop shadow) using a plUiFontData atlas.
+  /// Lays out sText in rect and emits SDF glyph quads (plus the style's optional outline and drop shadow) using the
+  /// font's atlas, uploaded as uiAtlasTextureId.
   ///
   /// Lines and glyphs entirely outside the current clip rect are skipped. Without wrapping, lines outside the clip are
   /// not even laid out, so drawing a text of 100k lines costs about as much as drawing the lines that are visible.
-  void AddText(const plUiFontData& font, std::uint64_t uiAtlasTextureId, const plUiRect& rect, plUiStringView sText, float fFontSize, const plUiColor8& color,
-    plUiTextHAlign::Enum hAlign = plUiTextHAlign::Left, plUiTextVAlign::Enum vAlign = plUiTextVAlign::Top, bool bWrap = false,
-    float fOutlineWidthPx = 0.0f, const plUiColor8& outlineColor = plUiColor8(0, 0, 0, 0),
-    const plUiVec2& vShadowOffset = plUiVec2::MakeZero(), float fShadowSoftnessPx = 0.0f, const plUiColor8& shadowColor = plUiColor8(0, 0, 0, 0));
+  void AddText(const plUiFontData& font, plUiTextureId uiAtlasTextureId, const plUiRect& rect, plUiStringView sText, const plUiTextStyle& style = {});
 
   /// Draws sText as one line (it ends at the first '\n') without laying it out first: the pen starts at vTopLeft.x and
   /// the line's top is vTopLeft.y. Glyphs outside the current clip rect are skipped. Returns the pen x after the run.
   ///
-  /// Runs of different colours chain: pass the returned x as the next run's start and the same inout_pPrevCodepoint,
+  /// Runs of different colours chain: pass the returned x as the next run's start and the same ref_pPrevCodepoint,
   /// which carries the last code point across runs for kerning. The result matches plUiTextLayout::MeasureRun().
-  float AddTextRun(const plUiFontData& font, std::uint64_t uiAtlasTextureId, const plUiVec2& vTopLeft, plUiStringView sText, float fFontSize, const plUiColor8& color,
-    float fLetterSpacing = 0.0f, std::uint32_t* inout_pPrevCodepoint = nullptr);
+  float AddTextRun(const plUiFontData& font, plUiTextureId uiAtlasTextureId, const plUiVec2& vTopLeft, plUiStringView sText, float fFontSize, const plUiColor8& color,
+    float fLetterSpacing = 0.0f, std::uint32_t* ref_pPrevCodepoint = nullptr);
 
   /// Draws one line produced by plUiTextLayout::Layout() at the same font size, with its top-left at vTopLeft.
-  void AddTextLine(const plUiFontData& font, std::uint64_t uiAtlasTextureId, const plUiVec2& vTopLeft, const plUiTextLine& line, float fFontSize, const plUiColor8& color);
+  void AddTextLine(const plUiFontData& font, plUiTextureId uiAtlasTextureId, const plUiVec2& vTopLeft, const plUiTextLine& line, float fFontSize, const plUiColor8& color);
 
-  /// Replays a plUiDrawListWriter buffer relative to originRect.
-  void ReplayDrawList(const plUiArray<std::uint8_t>& data, const plUiRect& originRect,
-    const plUiFontData* pFont = nullptr, std::uint64_t uiFontTextureId = 0,
-    const plUiFontData* pMonoFont = nullptr, std::uint64_t uiMonoFontTextureId = 0);
+  /// Replays a plUiDrawListWriter drawing (plUiDrawListWriter::GetData()) relative to originRect and clipped to it.
+  /// Text commands draw with pFont, or pMonoFont when they ask for monospace and it is set; without a font they are
+  /// skipped.
+  void ReplayDrawList(plUiSpan<const std::uint8_t> data, const plUiRect& originRect,
+    const plUiFontData* pFont = nullptr, plUiTextureId uiAtlasTextureId = plUiInvalidTextureId,
+    const plUiFontData* pMonoFont = nullptr, plUiTextureId uiMonoAtlasTextureId = plUiInvalidTextureId);
 
 private:
-  bool BeginBatch(std::uint64_t uiTextureId, bool bSdfText);
-  void EmitQuad(const plUiRect& rect, const plUiVec2& vUvMin, const plUiVec2& vUvMax, const plUiColor8 cornerColors[4], std::uint64_t uiTextureId, bool bSdfText, plUiVertex proto);
+  bool BeginBatch(plUiTextureId uiTextureId, bool bSdfText);
+  void EmitQuad(const plUiRect& rect, const plUiVec2& vUvMin, const plUiVec2& vUvMax, const plUiColor8 cornerColors[4], plUiTextureId uiTextureId, bool bSdfText, plUiVertex proto);
   plUiVec4 ClampRadii(const plUiVec4& vRadii, const plUiRect& rect) const;
 
   /// Emits the quad of one glyph with its pen at fPenX on fBaseline, unless it lies entirely outside clip.
-  void EmitGlyph(const plUiFontData& font, std::uint64_t uiAtlasTextureId, const plUiFontGlyph& glyph, float fPenX, float fBaseline, float fScale,
+  void EmitGlyph(const plUiFontData& font, plUiTextureId uiAtlasTextureId, const plUiFontGlyph& glyph, float fPenX, float fBaseline, float fScale,
     const plUiRect& clip, const plUiColor8 colors[4], const plUiVertex& proto);
 
   /// Emits a mitered strip along points: a solid core of fHalfCore on each side of the line and a ramp to transparent

@@ -344,19 +344,19 @@ plUiResult plUiBackendWebGPU::EndSwapChainAndPresent(plUiSwapChainId uiSwapChain
   return PLUI_SUCCESS;
 }
 
-bool plUiBackendWebGPU::ReadbackSwapChain(plUiSwapChainId uiSwapChain, plUiReadbackImage& out_image)
+plUiResult plUiBackendWebGPU::ReadbackSwapChain(plUiSwapChainId uiSwapChain, plUiReadbackImage& out_image)
 {
   Impl& impl = *m_pImpl;
   out_image = plUiReadbackImage();
 
   SwapChainEntry* pEntry = nullptr;
   if (!impl.m_bInitialized || (pEntry = plUiFind(impl.m_SwapChains, uiSwapChain)) == nullptr)
-    return false;
+    return PLUI_FAILURE;
 
   if (!CanWaitForGpu())
   {
     plUiLog::Warning("UiBackendWebGPU: Readback needs a program linked with Asyncify or JSPI.");
-    return false;
+    return PLUI_FAILURE;
   }
 
   // During a frame the draws so far are submitted first, so the copy sees them. A canvas texture only lives while
@@ -373,7 +373,7 @@ bool plUiBackendWebGPU::ReadbackSwapChain(plUiSwapChainId uiSwapChain, plUiReadb
   }
 
   if (source == nullptr)
-    return false;
+    return PLUI_FAILURE;
 
   const std::uint32_t uiWidth = pEntry->m_Size.width;
   const std::uint32_t uiHeight = pEntry->m_Size.height;
@@ -406,7 +406,7 @@ bool plUiBackendWebGPU::ReadbackSwapChain(plUiSwapChainId uiSwapChain, plUiReadb
   wgpuBufferDestroy(buffer);
   wgpuBufferRelease(buffer);
   if (!bRead)
-    return false;
+    return PLUI_FAILURE;
 
   // Canvases may use BGRA; the image is always RGBA, top to bottom.
   const bool bSwapRB = pEntry->m_Format == WGPUTextureFormat_BGRA8Unorm || pEntry->m_Format == WGPUTextureFormat_BGRA8UnormSrgb;
@@ -425,5 +425,5 @@ bool plUiBackendWebGPU::ReadbackSwapChain(plUiSwapChainId uiSwapChain, plUiReadb
     }
   }
 
-  return true;
+  return PLUI_SUCCESS;
 }

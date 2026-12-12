@@ -310,24 +310,24 @@ plUiResult plUiBackendDX12::EndSwapChainAndPresent(plUiSwapChainId uiSwapChain)
   return SUCCEEDED(hrPresent) ? PLUI_SUCCESS : PLUI_FAILURE;
 }
 
-bool plUiBackendDX12::ReadbackSwapChain(plUiSwapChainId uiSwapChain, plUiReadbackImage& out_image)
+plUiResult plUiBackendDX12::ReadbackSwapChain(plUiSwapChainId uiSwapChain, plUiReadbackImage& out_image)
 {
   if (!m_pImpl->m_bInitialized)
-    return false;
+    return PLUI_FAILURE;
 
   SwapChainEntry* pEntry = nullptr;
   if ((pEntry = plUiFind(m_pImpl->m_SwapChains, uiSwapChain)) == nullptr)
-    return false;
+    return PLUI_FAILURE;
 
   // Inside a frame the current buffer is read; outside, the last presented one. Another active swap chain blocks it.
   const bool bInActiveFrame = (m_pImpl->m_uiActiveSwapChain == uiSwapChain);
   if (m_pImpl->m_uiActiveSwapChain != plUiInvalidSwapChainId && !bInActiveFrame)
-    return false;
+    return PLUI_FAILURE;
 
   const std::uint32_t uiBufIdx = bInActiveFrame ? pEntry->m_uiCurrentBufferIndex : pEntry->m_uiLastRenderedBufferIndex;
   ID3D12Resource* pSourceTex = pEntry->m_pBuffers[uiBufIdx];
   if (pSourceTex == nullptr)
-    return false;
+    return PLUI_FAILURE;
 
   const D3D12_RESOURCE_DESC texDesc = pSourceTex->GetDesc();
   D3D12_PLACED_SUBRESOURCE_FOOTPRINT footprint = {};
@@ -341,7 +341,7 @@ bool plUiBackendDX12::ReadbackSwapChain(plUiSwapChainId uiSwapChain, plUiReadbac
 
   ID3D12Resource* pReadback = nullptr;
   if (FAILED(m_pImpl->m_pDevice->CreateCommittedResource(&readbackHeap, D3D12_HEAP_FLAG_NONE, &bufDesc, D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&pReadback))))
-    return false;
+    return PLUI_FAILURE;
 
   const D3D12_TEXTURE_COPY_LOCATION srcLoc = MakeSubresourceLocation(pSourceTex, 0);
   const D3D12_TEXTURE_COPY_LOCATION dstLoc = MakeFootprintLocation(pReadback, footprint);
@@ -393,7 +393,7 @@ bool plUiBackendDX12::ReadbackSwapChain(plUiSwapChainId uiSwapChain, plUiReadbac
   if (FAILED(pReadback->Map(0, &readRange, &pMapped)))
   {
     pReadback->Release();
-    return false;
+    return PLUI_FAILURE;
   }
 
   // The swap chain format is 8-bit RGBA, so each row is width * 4 bytes, padded to the footprint pitch on the GPU.
@@ -415,5 +415,5 @@ bool plUiBackendDX12::ReadbackSwapChain(plUiSwapChainId uiSwapChain, plUiReadbac
   D3D12_RANGE writeRange = {0, 0};
   pReadback->Unmap(0, &writeRange);
   pReadback->Release();
-  return true;
+  return PLUI_SUCCESS;
 }

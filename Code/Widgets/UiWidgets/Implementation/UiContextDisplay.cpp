@@ -26,7 +26,7 @@ namespace
 plUiVec2 plUiContext::MeasureChip(const plUiChip& chip) const
 {
   float fWidth = kChipPadding * 2.0f + MeasureTextWidth(plUiFontSlot::SemiBold, chip.m_sLabel, kChipFontSize);
-  if (chip.m_szIconPath != nullptr)
+  if (!chip.m_sIconPath.empty())
     fWidth += kChipIconSize + m_Theme.m_fSpacingSmall + 2.0f;
   if (!chip.m_sCount.empty())
     fWidth += m_Theme.m_fSpacingSmall + kChipCountPadding * 2.0f + MeasureTextWidth(plUiFontSlot::SemiBold, chip.m_sCount, kChipFontSize - 1.0f);
@@ -64,9 +64,9 @@ bool plUiContext::Chip(plUiId id, const plUiVec2& vPos, const plUiChip& chip, bo
 
   const plUiColor8 ink = chip.m_bSelected ? m_Theme.m_Text : m_Theme.m_TextDim;
   float x = rect.x + kChipPadding;
-  if (chip.m_szIconPath != nullptr)
+  if (!chip.m_sIconPath.empty())
   {
-    m_pBuilder->AddPath(chip.m_szIconPath, plUiRect(x, rect.y + (kChipHeight - kChipIconSize) * 0.5f, kChipIconSize, kChipIconSize),
+    m_pBuilder->AddPath(chip.m_sIconPath, plUiRect(x, rect.y + (kChipHeight - kChipIconSize) * 0.5f, kChipIconSize, kChipIconSize),
       chip.m_bSelected ? m_Theme.m_AccentInk : m_Theme.m_TextDim);
     x += kChipIconSize + m_Theme.m_fSpacingSmall + 2.0f;
   }
@@ -253,12 +253,12 @@ float plUiContext::Fact(const plUiRect& rect, plUiStringView sLabel, plUiStringV
 
 // --- Split and token buttons ---
 
-plUiSplitButtonResult plUiContext::SplitButton(plUiId id, const plUiRect& rect, plUiStringView sLabel, plUiButtonStyle style, const char* szIconPath, bool bDisabled,
+plUiSplitButtonResult plUiContext::SplitButton(plUiId id, const plUiRect& rect, plUiStringView sLabel, plUiButtonStyle style, plUiStringView sIconPath, bool bDisabled,
   plUiStringView sKeyHint)
 {
   plUiButtonOptions options;
   options.m_Style = style;
-  options.m_szIconPath = szIconPath;
+  options.m_sIconPath = sIconPath;
   options.m_bDisabled = bDisabled;
   options.m_sKeyHint = sKeyHint;
   return SplitButton(id, rect, sLabel, options);
@@ -267,7 +267,7 @@ plUiSplitButtonResult plUiContext::SplitButton(plUiId id, const plUiRect& rect, 
 plUiSplitButtonResult plUiContext::SplitButton(plUiId id, const plUiRect& rect, plUiStringView sLabel, const plUiButtonOptions& options)
 {
   const plUiButtonStyle style = options.m_Style;
-  const char* szIconPath = options.m_szIconPath;
+  plUiStringView sIconPath = options.m_sIconPath;
   const bool bDisabled = options.m_bDisabled;
   const plUiStringView sKeyHint = options.m_sKeyHint;
   const plUiRect main(rect.x, rect.y, rect.width - kSplitChevronWidth, rect.height);
@@ -326,9 +326,9 @@ plUiSplitButtonResult plUiContext::SplitButton(plUiId id, const plUiRect& rect, 
   VLine(chevron.x, chevron.y + 1.0f, chevron.height - 2.0f, plUiTheme::Fade(bFilled && !bDisabled ? onFill : m_Theme.m_LineStrong, 0.35f));
 
   float x = main.x + 14.0f;
-  if (szIconPath != nullptr)
+  if (!sIconPath.empty())
   {
-    m_pBuilder->AddPath(szIconPath, plUiRect(x, main.y + main.height * 0.5f - 6.0f, 12.0f, 12.0f), ink);
+    m_pBuilder->AddPath(sIconPath, plUiRect(x, main.y + main.height * 0.5f - 6.0f, 12.0f, 12.0f), ink);
     x += 20.0f;
   }
 

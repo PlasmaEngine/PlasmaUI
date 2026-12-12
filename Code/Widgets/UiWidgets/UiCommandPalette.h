@@ -11,10 +11,10 @@
 struct plUiCommand
 {
   plUiStringView m_sLabel;
-  plUiStringView m_sDetail;             ///< dim text on the right, such as a category; searched as well
-  plUiStringView m_sShortcut;           ///< a key hint such as "Ctrl+B". Empty shows none.
-  const char* m_szIconPath = nullptr; ///< an icon (see plUiIcons) before the label
-  bool m_bEnabled = true;             ///< a disabled command is listed faint and cannot run
+  plUiStringView m_sDetail;        ///< dim text on the right, such as a category; searched as well
+  plUiStringView m_sShortcut;      ///< a key hint such as "Ctrl+B". Empty shows none.
+  plUiStringView m_sIconPath = {}; ///< an icon (see plUiIcons) before the label. Empty shows none.
+  bool m_bEnabled = true;          ///< a disabled command is listed faint and cannot run
 };
 
 /// \brief The app-owned state of a plUiCommandPalette.

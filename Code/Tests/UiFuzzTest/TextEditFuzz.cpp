@@ -38,7 +38,7 @@ namespace
     }
     for (const plUiVertex& v : output.m_Vertices)
     {
-      if (!IsFinite(v.m_Position.GetAsVec2()) || !IsFinite(v.m_TexCoord))
+      if (!IsFinite(v.m_vPosition.GetAsVec2()) || !IsFinite(v.m_vTexCoord))
         return false;
     }
     return true;

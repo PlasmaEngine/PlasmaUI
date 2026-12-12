@@ -18,7 +18,7 @@ struct plUiTableColumn
   plUiStringView m_sLabel;
   float m_fWidth = 120.0f;   ///< initial width; the state keeps the user's width
   float m_fMinWidth = 32.0f;
-  plUiTextHAlign::Enum m_Align = plUiTextHAlign::Left;
+  plUiTextHAlign m_Align = plUiTextHAlign::Left;
   bool m_bSortable = true;
   bool m_bStretch = false;   ///< takes a share of the width left over, until the user resizes it
 };
@@ -137,7 +137,7 @@ public:
   void StatusDot(const plUiColor8& color);
 
   /// An SVG path icon (see plUiIcons) in a square of the font size.
-  void Icon(plUiStringView sPathData, plUiColor8 color = plUiColor8(0, 0, 0, 0));
+  void Icon(plUiStringView sIconPath, plUiColor8 color = plUiColor8(0, 0, 0, 0));
 
   /// A thin progress bar over the remaining room; fFraction is clamped to 0..1, below 0 shows an indeterminate stripe.
   void ProgressBar(float fFraction, plUiColor8 color = plUiColor8(0, 0, 0, 0));
@@ -156,12 +156,12 @@ private:
   friend class plUiTable;
   friend class plUiTree;
 
-  plUiTableCellContext(plUiContext& ref_ui, const plUiTableOptions& options, const plUiRect& cell, plUiTextHAlign::Enum align, bool bSelected, bool bHovered);
+  plUiTableCellContext(plUiContext& ref_ui, const plUiTableOptions& options, const plUiRect& cell, plUiTextHAlign align, bool bSelected, bool bHovered);
 
   plUiContext& m_Ui;
   const plUiTableOptions& m_Options;
   plUiRect m_Cell;
-  plUiTextHAlign::Enum m_Align;
+  plUiTextHAlign m_Align;
   float m_fCursorX;
   bool m_bSelected;
   bool m_bHovered;

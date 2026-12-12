@@ -354,8 +354,8 @@ WGPURenderPipeline plUiBackendWebGPU::Impl::CreatePipeline(WGPUTextureFormat vie
   WGPUVertexAttribute attributes[7] = {};
   const WGPUVertexFormat formats[7] = {WGPUVertexFormat_Float32x3, WGPUVertexFormat_Float32x2, WGPUVertexFormat_Unorm8x4, WGPUVertexFormat_Float32x4,
     WGPUVertexFormat_Float32x4, WGPUVertexFormat_Float32x4, WGPUVertexFormat_Unorm8x4};
-  const std::uint64_t offsets[7] = {offsetof(plUiVertex, m_Position), offsetof(plUiVertex, m_TexCoord), offsetof(plUiVertex, m_Color),
-    offsetof(plUiVertex, m_SdfCoord), offsetof(plUiVertex, m_SdfParams), offsetof(plUiVertex, m_SdfRadii), offsetof(plUiVertex, m_ColorB)};
+  const std::uint64_t offsets[7] = {offsetof(plUiVertex, m_vPosition), offsetof(plUiVertex, m_vTexCoord), offsetof(plUiVertex, m_Color),
+    offsetof(plUiVertex, m_vSdfCoord), offsetof(plUiVertex, m_vSdfParams), offsetof(plUiVertex, m_vSdfRadii), offsetof(plUiVertex, m_OutlineColor)};
   for (std::uint32_t i = 0; i < 7; ++i)
   {
     attributes[i].format = formats[i];

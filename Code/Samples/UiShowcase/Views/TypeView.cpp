@@ -112,16 +112,22 @@ void TypeView::DrawOutlineAndShadow(const plUiRect& well)
   const plUiColor8 shadowColor = T.m_bLight ? plUiColor8(17, 17, 18, 90) : plUiColor8(0, 0, 0, 230);
 
   b.AddRect(well, T.m_Surface, plUiTheme::Slant(14.0f));
-  b.AddText(m_Showcase.m_Display.m_Font, m_Showcase.m_Display.m_uiTextureId, plUiRect(well.x, well.y, 200.0f, well.height), "OUTLINE", 36.0f, T.m_Surface,
-    plUiTextHAlign::Center, plUiTextVAlign::Center, false, 1.6f, T.m_AccentInk);
-  b.AddText(m_Showcase.m_Display.m_Font, m_Showcase.m_Display.m_uiTextureId, plUiRect(well.x + 196.0f, well.y, 200.0f, well.height), "SHADOW", 36.0f, T.m_Text,
-    plUiTextHAlign::Center, plUiTextVAlign::Center, false, 0.0f, plUiColor8(0, 0, 0, 0), plUiVec2(0.0f, 5.0f), 5.0f, shadowColor);
+  b.AddText(m_Showcase.m_Display.m_Font, m_Showcase.m_Display.m_uiTextureId, plUiRect(well.x, well.y, 200.0f, well.height), "OUTLINE",
+    {.m_fFontSize = 36.0f, .m_Color = T.m_Surface, .m_HAlign = plUiTextHAlign::Center, .m_VAlign = plUiTextVAlign::Center, .m_fOutlineWidthPx = 1.6f, .m_OutlineColor = T.m_AccentInk});
+  b.AddText(m_Showcase.m_Display.m_Font, m_Showcase.m_Display.m_uiTextureId, plUiRect(well.x + 196.0f, well.y, 200.0f, well.height), "SHADOW",
+    {.m_fFontSize = 36.0f,
+      .m_Color = T.m_Text,
+      .m_HAlign = plUiTextHAlign::Center,
+      .m_VAlign = plUiTextVAlign::Center,
+      .m_vShadowOffset = plUiVec2(0.0f, 5.0f),
+      .m_fShadowSoftnessPx = 5.0f,
+      .m_ShadowColor = shadowColor});
 }
 
 void TypeView::DrawParagraphAlignment(plUiLayout::VStack& ref_column)
 {
   static constexpr plUiStringView kAlignNames[3] = {"Left", "Centre", "Right"};
-  static const plUiTextHAlign::Enum kAligns[3] = {plUiTextHAlign::Left, plUiTextHAlign::Center, plUiTextHAlign::Right};
+  static const plUiTextHAlign kAligns[3] = {plUiTextHAlign::Left, plUiTextHAlign::Center, plUiTextHAlign::Right};
 
   const plUiTheme& T = m_Ui.GetTheme();
 

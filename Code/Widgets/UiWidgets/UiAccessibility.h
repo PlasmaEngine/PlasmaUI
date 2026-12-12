@@ -94,8 +94,8 @@ struct plUiAccessState
     Count = 19
   };
 
-  /// The name of one state bit, such as "focused". nullptr for anything but a single known bit.
-  PLUI_WIDGETS_API static const char* GetName(std::uint32_t uiBit);
+  /// The name of one state bit, such as "focused". Empty for anything but a single known bit.
+  PLUI_WIDGETS_API static plUiStringView GetName(std::uint32_t uiBit);
 };
 
 /// \brief What a screen reader can ask a node to do (plUiAccessNode::m_uiActions).
@@ -121,8 +121,8 @@ struct plUiAccessAction
     Count = 13
   };
 
-  /// The name of one action bit, such as "press". nullptr for anything but a single known bit.
-  PLUI_WIDGETS_API static const char* GetName(std::uint32_t uiBit);
+  /// The name of one action bit, such as "press". Empty for anything but a single known bit.
+  PLUI_WIDGETS_API static plUiStringView GetName(std::uint32_t uiBit);
 };
 
 /// \brief How a live region's changes are announced.

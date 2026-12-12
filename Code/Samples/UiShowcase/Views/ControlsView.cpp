@@ -88,7 +88,7 @@ void ControlsView::DrawButtonsSection(plUiLayout::VStack& ref_column)
     ++m_uiButtonClicks;
   if (m_Ui.Button(m_Ui.GetId("ctrl.secondary"), buttons.Take(118.0f), "Secondary"))
     ++m_uiButtonClicks;
-  if (m_Ui.Button(m_Ui.GetId("ctrl.action"), buttons.TakeRemaining(), "Action", {.m_szIconPath = ShowcaseAssets::kGlyphPaths[1]}))
+  if (m_Ui.Button(m_Ui.GetId("ctrl.action"), buttons.TakeRemaining(), "Action", {.m_sIconPath = ShowcaseAssets::kGlyphPaths[1]}))
     ++m_uiButtonClicks;
 
   plUiLayout::HStack status(ref_column.Take(32.0f), 12.0f);

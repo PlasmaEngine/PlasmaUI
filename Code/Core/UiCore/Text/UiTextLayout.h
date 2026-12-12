@@ -16,10 +16,11 @@
 /// outlined box, so a missing glyph is visible instead of silently leaving a gap.
 struct plUiTextGlyph
 {
-
-  const plUiFontGlyph* m_pGlyph;
-  std::uint32_t m_uiCodepoint;
-  float m_fPenX; ///< px from the line start
+  /// Points into the font's glyph table: valid until the font's atlas version (plUiFontData::GetAtlasVersion())
+  /// changes, so a layout kept across frames must be redone after glyphs are added.
+  const plUiFontGlyph* m_pGlyph = nullptr;
+  std::uint32_t m_uiCodepoint = 0;
+  float m_fPenX = 0.0f; ///< px from the line start
 };
 
 struct plUiTextLine
@@ -31,17 +32,23 @@ struct plUiTextLine
 /// \brief A caret position on a single line: the byte offset of a character boundary and its x in px from the line start.
 struct plUiTextCaretStop
 {
-
-  std::uint32_t m_uiByteOffset;
-  float m_fX;
+  std::uint32_t m_uiByteOffset = 0;
+  float m_fX = 0.0f;
 };
 
 struct plUiTextLayoutOptions
 {
   float m_fFontSize = 16.0f;       ///< px
-  float m_fWrapWidth = 0.0f;       ///< px; 0 = only '\n' breaks lines
+  float m_fWrapWidth = 0.0f;       ///< px; 0 = only '\n' breaks lines (no wrapping)
   float m_fLetterSpacing = 0.0f;   ///< px after every character
   float m_fLineHeightScale = 1.0f; ///< multiple of the font's line height
+};
+
+/// \brief What plUiTextLayout::ComputeShrinkSize() settles on.
+struct plUiShrinkResult
+{
+  float m_fFontSize = 0.0f; ///< px
+  bool m_bFits = false;     ///< whether the text fits at that size
 };
 
 /// \brief Text layout shared by drawing, measuring (Fit content, Shrink) and the Text fit report, so all of them break
@@ -49,6 +56,9 @@ struct plUiTextLayoutOptions
 ///
 /// Only glyph metrics are used; a font without an atlas (a test font, or one whose texture is not created
 /// yet) lays out the same way.
+///
+/// A function that needs glyphs takes the font by reference. One that takes a pointer works without a font too
+/// (nullptr): it then estimates with the debug font's metrics (kDebugFontAdvance, kDebugFontLineHeight).
 class PLUI_CORE_API plUiTextLayout
 {
 public:
@@ -57,13 +67,13 @@ public:
 
   /// Lays out sText exactly like Layout() and returns the lines.
   ///
-  /// A text of CachedLayoutMinBytes or more is kept in a small per-thread cache keyed by its bytes, the font's
+  /// A text of kCachedLayoutMinBytes or more is kept in a small per-thread cache keyed by its bytes, the font's
   /// GetRevision() and the options, so a long text drawn or measured again unchanged is not laid out again. Shorter
   /// texts are laid out into ref_scratch. The result is valid until the next call on the same thread.
   static const plUiArray<plUiTextLine>& LayoutCached(const plUiFontData& font, plUiStringView sText, const plUiTextLayoutOptions& options, plUiArray<plUiTextLine>& ref_scratch)
   {
     // inline, so the many short labels of a frame pay nothing for the cache
-    if (sText.size() < CachedLayoutMinBytes)
+    if (sText.size() < kCachedLayoutMinBytes)
     {
       Layout(font, sText, options, ref_scratch);
       return ref_scratch;
@@ -72,7 +82,7 @@ public:
   }
 
   /// The text length from which LayoutCached() keeps results, in bytes.
-  static constexpr std::uint32_t CachedLayoutMinBytes = 256;
+  static constexpr std::uint32_t kCachedLayoutMinBytes = 256;
 
   /// The width of the widest line and the height of all lines, in px. Without a font (nullptr) the debug font's
   /// metrics are estimated.
@@ -85,12 +95,12 @@ public:
   static float GetBaselineOffset(const plUiFontData& font, const plUiTextLayoutOptions& options);
 
   /// Adds every character of sText the font has no glyph for. Spaces and control characters never count.
-  static void CollectMissingGlyphs(const plUiFontData& font, plUiStringView sText, plUiHashSet<std::uint32_t>& inout_missing);
+  static void CollectMissingGlyphs(const plUiFontData& font, plUiStringView sText, plUiHashSet<std::uint32_t>& ref_missing);
 
-  /// The font size Shrink settles on: the largest whole px size from fMinSize to options.m_fFontSize at which sText
-  /// fits vAvailable (wrapping at vAvailable.x when bWrap). out_pFits is false when it fits at no size; the text is
-  /// then drawn at fMinSize and truncated.
-  static float ComputeShrinkSize(const plUiFontData* pFont, plUiStringView sText, plUiTextLayoutOptions options, bool bWrap, const plUiVec2& vAvailable, float fMinSize, bool* out_pFits = nullptr);
+  /// The font size Shrink settles on: the largest whole px size from fMinSize to options.m_fFontSize at which sText,
+  /// laid out with the other options (wrapping when options.m_fWrapWidth is not 0), fits vAvailable. When it fits at
+  /// no size, m_bFits is false and the size is fMinSize; the text is then drawn at that size and truncated.
+  static plUiShrinkResult ComputeShrinkSize(const plUiFontData* pFont, plUiStringView sText, const plUiTextLayoutOptions& options, const plUiVec2& vAvailable, float fMinSize);
 
   /// \name Single-line caret mapping
   ///
@@ -122,15 +132,15 @@ public:
   ///@}
 
   /// The advance of a character the font has no glyph for, in em.
-  static constexpr float MissingGlyphAdvance = 0.5f;
+  static constexpr float kMissingGlyphAdvance = 0.5f;
 
 private:
   static const plUiArray<plUiTextLine>& LayoutLongCached(const plUiFontData& font, plUiStringView sText, const plUiTextLayoutOptions& options);
 
 public:
   /// The debug font's character width and line height, in em (used when no SDF font is set).
-  static constexpr float DebugFontAdvance = 0.6f;
-  static constexpr float DebugFontLineHeight = 1.2f;
+  static constexpr float kDebugFontAdvance = 0.6f;
+  static constexpr float kDebugFontLineHeight = 1.2f;
 };
 
 /// \brief Pseudo-localization: accents every letter and pads the text by fExpansion (0.4 = 40% longer), in brackets,

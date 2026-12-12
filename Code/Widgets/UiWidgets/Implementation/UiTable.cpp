@@ -74,7 +74,7 @@ namespace plUiTableShared
       plUiRect m_Rect;
       plUiStringView m_sText;
       plUiColor8 m_Color;
-      plUiTextHAlign::Enum m_Align;
+      plUiTextHAlign m_Align;
     };
     plUiSmallArray<HeaderLabel, 16> headerLabels;
 
@@ -400,7 +400,7 @@ namespace plUiTableShared
     m_sTextBuffer.clear();
   }
 
-  void DeferredTextBatch::Append(const plUiWidgetsShared::TextFont& font, const plUiRect& rect, plUiStringView sText, const plUiColor8& color, plUiTextHAlign::Enum align)
+  void DeferredTextBatch::Append(const plUiWidgetsShared::TextFont& font, const plUiRect& rect, plUiStringView sText, const plUiColor8& color, plUiTextHAlign align)
   {
     if (sText.empty() || rect.width <= 0.0f)
       return;
@@ -525,7 +525,7 @@ void plUiTableState::SetRowCount(std::uint32_t uiRowCount)
 //////////////////////////////////////////////////////////////////////////
 // plUiTableCellContext
 
-plUiTableCellContext::plUiTableCellContext(plUiContext& ref_ui, const plUiTableOptions& options, const plUiRect& cell, plUiTextHAlign::Enum align, bool bSelected, bool bHovered)
+plUiTableCellContext::plUiTableCellContext(plUiContext& ref_ui, const plUiTableOptions& options, const plUiRect& cell, plUiTextHAlign align, bool bSelected, bool bHovered)
   : m_Ui(ref_ui)
   , m_Options(options)
   , m_Cell(cell)
@@ -552,7 +552,7 @@ void plUiTableCellContext::Text(plUiStringView sText, plUiColor8 color)
   const TextFont font = GetTextFont(m_Ui, m_Options.m_Font, m_Options.m_fFontSize);
   const plUiRect content = GetContentRect();
   const plUiColor8 ink = color.a == 0 ? GetTextColor() : color;
-  if (m_pDeferredText != nullptr && GetBuilder().GetCurrentClip() == m_pDeferredText->m_BaseClip)
+  if (m_pDeferredText != nullptr && GetBuilder().GetCurrentClipPixels() == m_pDeferredText->m_BaseClip)
     m_pDeferredText->Append(font, content, sText, ink, m_Align);
   else
     DrawTextFitted(m_Ui, font, content, sText, ink, m_Align);
@@ -582,11 +582,11 @@ void plUiTableCellContext::StatusDot(const plUiColor8& color)
   GetBuilder().AddRect(plUiRect(r.x, r.y + r.height * 0.5f - 4.0f, 8.0f, 8.0f), color, 4.0f);
 }
 
-void plUiTableCellContext::Icon(plUiStringView sPathData, plUiColor8 color)
+void plUiTableCellContext::Icon(plUiStringView sIconPath, plUiColor8 color)
 {
   const float fSize = m_Options.m_fFontSize + 1.0f;
   const plUiRect r = Reserve(fSize + 6.0f);
-  GetBuilder().AddPath(sPathData, plUiRect(r.x, r.y + (r.height - fSize) * 0.5f, fSize, fSize), color.a == 0 ? m_Ui.GetTheme().m_TextDim : color);
+  GetBuilder().AddPath(sIconPath, plUiRect(r.x, r.y + (r.height - fSize) * 0.5f, fSize, fSize), color.a == 0 ? m_Ui.GetTheme().m_TextDim : color);
 }
 
 void plUiTableCellContext::ProgressBar(float fFraction, plUiColor8 color)
@@ -643,7 +643,7 @@ void plUiTableCellContext::Badge(plUiStringView sLabel, const plUiColor8& color)
   GetBuilder().AddRectOutline(badge, plUiTheme::Fade(color, 0.55f), 1.0f, plUiTheme::Slant(5.0f));
   const plUiRect textRect(badge.x + 6.0f, badge.y, badge.width - 12.0f, badge.height);
   const plUiColor8 textColor = theme.m_bLight ? plUiTheme::Mix(color, theme.m_Text, 0.35f) : color;
-  if (m_pDeferredText != nullptr && GetBuilder().GetCurrentClip() == m_pDeferredText->m_BaseClip)
+  if (m_pDeferredText != nullptr && GetBuilder().GetCurrentClipPixels() == m_pDeferredText->m_BaseClip)
     m_pDeferredText->Append(font, textRect, sLabel, textColor, plUiTextHAlign::Left);
   else
     DrawTextFitted(m_Ui, font, textRect, sLabel, textColor);
@@ -869,7 +869,7 @@ plUiTableResult plUiTable::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& 
   // Pass 2 & 3: draw cell shapes/custom content and collect cell text into a deferred pass so dots and fills
   // do not alternate with font-atlas text. When the accessibility tree is not being built, iterate column-major
   // so custom labels sharing a font slot merge across all visible rows.
-  ScopedDeferredTextBatch deferredText(b.GetCurrentClip());
+  ScopedDeferredTextBatch deferredText(b.GetCurrentClipPixels());
 
   if (ref_ui.GetAccessTree().IsBuilding())
   {
@@ -916,7 +916,7 @@ plUiTableResult plUiTable::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& 
       if (x + w > body.x && x < body.x + body.width)
       {
         const float fExtra = (uiCol == 0 && style.m_fFirstCellPadding >= 0.0f) ? style.m_fFirstCellPadding - style.m_fCellPadding : 0.0f;
-        const plUiTextHAlign::Enum align = columns[uiCol].m_Align;
+        const plUiTextHAlign align = columns[uiCol].m_Align;
         for (std::uint32_t uiRow = uiFirst; uiRow < uiLast; ++uiRow)
         {
           const float y = static_cast<float>(body.y + uiRow * static_cast<double>(fRowH) - s.m_fScrollY);

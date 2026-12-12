@@ -101,7 +101,7 @@ void plUiContext::BeginFrame(plUiDrawBuilder& ref_builder, const plUiTheme& them
 
   if (!m_bViewportSet)
   {
-    const plUiRectU32 clip = ref_builder.GetCurrentClip();
+    const plUiRectU32 clip = ref_builder.GetCurrentClipPixels();
     const float fScale = m_Input.m_fDpiScale > 0.0f ? m_Input.m_fDpiScale : 1.0f;
     m_Viewport = plUiRect(clip.x / fScale, clip.y / fScale, clip.width / fScale, clip.height / fScale);
   }
@@ -519,12 +519,12 @@ bool plUiContext::WasClicked(const plUiRect& rect) const
 }
 
 void plUiContext::Label(plUiFontSlot slot, const plUiRect& rect, plUiStringView sText, float fSize, const plUiColor8& color,
-  plUiTextHAlign::Enum hAlign, plUiTextVAlign::Enum vAlign, bool bWrap)
+  plUiTextHAlign hAlign, plUiTextVAlign vAlign, bool bWrap)
 {
   const FontEntry& f = GetFontEntry(slot);
   if (f.m_pFont == nullptr || f.m_uiTextureId == plUiInvalidTextureId)
     return;
-  m_pBuilder->AddText(*f.m_pFont, f.m_uiTextureId, rect, sText, fSize, color, hAlign, vAlign, bWrap);
+  m_pBuilder->AddText(*f.m_pFont, f.m_uiTextureId, rect, sText, {.m_fFontSize = fSize, .m_Color = color, .m_HAlign = hAlign, .m_VAlign = vAlign, .m_bWrap = bWrap});
 }
 
 float plUiContext::MeasureTextWidth(plUiFontSlot slot, plUiStringView sText, float fSize) const
@@ -562,7 +562,7 @@ void plUiContext::ElideText(plUiFontSlot slot, plUiStringView sText, float fSize
     const float fScale = fSize / pFont->GetBaseSize();
     const float fEm = pFont->GetBaseSize() * fScale;
     const plUiFontGlyph* pDotGlyph = pFont->GetGlyph('.');
-    const float fDotAdvance = pDotGlyph != nullptr ? pDotGlyph->m_fAdvance * fScale : fEm * plUiTextLayout::MissingGlyphAdvance;
+    const float fDotAdvance = pDotGlyph != nullptr ? pDotGlyph->m_fAdvance * fScale : fEm * plUiTextLayout::kMissingGlyphAdvance;
     const float fDotDotKern = pDotGlyph != nullptr ? pFont->GetKerning('.', '.') * fScale : 0.0f;
 
     const char* pStart = sText.data();
@@ -601,7 +601,7 @@ void plUiContext::ElideText(plUiFontSlot slot, plUiStringView sText, float fSize
       else
       {
         const bool bSpace = uiCp == ' ' || uiCp == 0x3000;
-        fPen += bSpace ? fEm * 0.25f : fEm * plUiTextLayout::MissingGlyphAdvance;
+        fPen += bSpace ? fEm * 0.25f : fEm * plUiTextLayout::kMissingGlyphAdvance;
       }
 
       uiPrevCp = uiCp;

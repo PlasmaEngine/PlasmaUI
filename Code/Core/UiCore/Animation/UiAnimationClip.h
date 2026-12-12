@@ -58,7 +58,7 @@ struct plUiAnimationKey
   float m_fTime = 0.0f;  ///< seconds from the clip start
   float m_fValue = 0.0f; ///< for float targets (OffsetX/Y in px, Opacity/Scale as factor)
   plUiColor m_Color = plUiColor::White();
-  plUiAnimationEasing::Enum m_Easing = plUiAnimationEasing::Default;
+  plUiAnimationEasing m_Easing = plUiAnimationEasing::EaseInOut;
 };
 
 /// \brief One property track of a plUiAnimationClip: a keyed channel on one element.
@@ -89,7 +89,7 @@ struct plUiAnimationClip
   float m_fDuration = 0.8f;    ///< seconds
   plUiString m_sPlayOnEvent;   ///< click-event identifier that starts the clip (optional)
   plUiString m_sEntryBinding;  ///< blackboard entry driving the clip (optional)
-  plUiAnimationMode::Enum m_Mode = plUiAnimationMode::Default; ///< how EntryBinding drives playback
+  plUiAnimationMode m_Mode = plUiAnimationMode::Trigger; ///< how EntryBinding drives playback
   plUiAnimationLoopMode::Enum m_LoopMode = plUiAnimationLoopMode::Default;
 
   plUiArray<plUiAnimationTrack> m_Tracks;

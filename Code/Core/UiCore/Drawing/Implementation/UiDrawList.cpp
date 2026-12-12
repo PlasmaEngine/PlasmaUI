@@ -62,140 +62,122 @@ namespace
   }
 } // namespace
 
-void plUiDrawListWriter::WriteCommand(plUiDrawCommand::Enum command)
+std::uint8_t* plUiDrawListWriter::Reserve(std::size_t uiBytes)
 {
-  std::uint8_t* p = ReserveBytes(m_Data, 1);
-  PutU8(p, static_cast<std::uint8_t>(command));
+  if (m_Data.empty())
+  {
+    std::uint8_t* p = ReserveBytes(m_Data, 1 + uiBytes);
+    PutU8(p, kVersion);
+    return p;
+  }
+
+  return ReserveBytes(m_Data, uiBytes);
 }
 
-void plUiDrawListWriter::WriteFloat(float f)
-{
-  std::uint8_t* p = ReserveBytes(m_Data, sizeof(float));
-  PutFloat(p, f);
-}
-
-void plUiDrawListWriter::WriteU32(std::uint32_t ui)
-{
-  std::uint8_t* p = ReserveBytes(m_Data, sizeof(std::uint32_t));
-  PutU32(p, ui);
-}
-
-void plUiDrawListWriter::WriteColor(const plUiColor8& color)
-{
-  std::uint8_t* p = ReserveBytes(m_Data, 4);
-  PutColor(p, color);
-}
-
-void plUiDrawListWriter::WriteRect(const plUiRect& rect)
-{
-  std::uint8_t* p = ReserveBytes(m_Data, 4 * sizeof(float));
-  PutRect(p, rect);
-}
-
-void plUiDrawListWriter::Rect(const plUiRect& rect, const plUiColor8& color, float fRadius)
+void plUiDrawListWriter::AddRect(const plUiRect& rect, const plUiColor8& color, float fCornerRadius)
 {
   if (color.a == 0 || rect.width <= 0.0f || rect.height <= 0.0f)
     return;
 
-  std::uint8_t* p = ReserveBytes(m_Data, 1 + 4 * sizeof(float) + 4 + sizeof(float));
+  std::uint8_t* p = Reserve(1 + 4 * sizeof(float) + 4 + sizeof(float));
   PutU8(p, static_cast<std::uint8_t>(plUiDrawCommand::Rect));
   PutRect(p, rect);
   PutColor(p, color);
-  PutFloat(p, fRadius);
+  PutFloat(p, fCornerRadius);
 }
 
-void plUiDrawListWriter::RectOutline(const plUiRect& rect, const plUiColor8& color, float fWidth, float fRadius)
+void plUiDrawListWriter::AddRectOutline(const plUiRect& rect, const plUiColor8& color, float fWidth, float fCornerRadius)
 {
   if (color.a == 0 || fWidth <= 0.0f || rect.width <= 0.0f || rect.height <= 0.0f)
     return;
 
-  std::uint8_t* p = ReserveBytes(m_Data, 1 + 4 * sizeof(float) + 4 + 2 * sizeof(float));
+  std::uint8_t* p = Reserve(1 + 4 * sizeof(float) + 4 + 2 * sizeof(float));
   PutU8(p, static_cast<std::uint8_t>(plUiDrawCommand::RectOutline));
   PutRect(p, rect);
   PutColor(p, color);
-  PutFloat(p, fRadius);
+  PutFloat(p, fCornerRadius);
   PutFloat(p, fWidth);
 }
 
-void plUiDrawListWriter::Line(const plUiVec2& a, const plUiVec2& b, const plUiColor8& color, float fWidth, float fDash, float fGap)
+void plUiDrawListWriter::AddLine(const plUiVec2& vStart, const plUiVec2& vEnd, const plUiColor8& color, float fWidth, float fDashLength, float fGapLength)
 {
-  const plUiVec2 points[] = {a, b};
-  Polyline(std::span(points), color, fWidth, fDash, fGap);
+  const plUiVec2 points[] = {vStart, vEnd};
+  AddPolyline(std::span(points), color, fWidth, fDashLength, fGapLength);
 }
 
-void plUiDrawListWriter::Polyline(plUiSpan<const plUiVec2> points, const plUiColor8& color, float fWidth, float fDash, float fGap)
+void plUiDrawListWriter::AddPolyline(plUiSpan<const plUiVec2> points, const plUiColor8& color, float fWidth, float fDashLength, float fGapLength)
 {
   if (color.a == 0 || points.size() < 2)
     return;
 
   const std::size_t uiPointBytes = points.size() * sizeof(plUiVec2);
-  std::uint8_t* p = ReserveBytes(m_Data, 1 + 4 + 3 * sizeof(float) + sizeof(std::uint32_t) + uiPointBytes);
+  std::uint8_t* p = Reserve(1 + 4 + 3 * sizeof(float) + sizeof(std::uint32_t) + uiPointBytes);
   PutU8(p, static_cast<std::uint8_t>(plUiDrawCommand::Polyline));
   PutColor(p, color);
   PutFloat(p, fWidth);
-  PutFloat(p, fDash);
-  PutFloat(p, fGap);
+  PutFloat(p, fDashLength);
+  PutFloat(p, fGapLength);
   PutU32(p, static_cast<std::uint32_t>(points.size()));
   std::memcpy(p, points.data(), uiPointBytes);
 }
 
-void plUiDrawListWriter::Triangles(plUiSpan<const plUiVec2> points, const plUiColor8& color)
+void plUiDrawListWriter::AddTriangles(plUiSpan<const plUiVec2> points, const plUiColor8& color)
 {
   if (color.a == 0 || points.size() < 3)
     return;
 
   const std::size_t uiPointBytes = points.size() * sizeof(plUiVec2);
-  std::uint8_t* p = ReserveBytes(m_Data, 1 + 4 + sizeof(std::uint32_t) + uiPointBytes);
+  std::uint8_t* p = Reserve(1 + 4 + sizeof(std::uint32_t) + uiPointBytes);
   PutU8(p, static_cast<std::uint8_t>(plUiDrawCommand::Triangles));
   PutColor(p, color);
   PutU32(p, static_cast<std::uint32_t>(points.size()));
   std::memcpy(p, points.data(), uiPointBytes);
 }
 
-void plUiDrawListWriter::Circle(const plUiVec2& center, float fRadius, const plUiColor8& fill, const plUiColor8& ring, float fRingWidth)
+void plUiDrawListWriter::AddCircle(const plUiVec2& vCenter, float fRadius, const plUiColor8& fill, const plUiColor8& ring, float fRingWidth)
 {
-  const plUiRect rect(center.x - fRadius, center.y - fRadius, fRadius * 2.0f, fRadius * 2.0f);
-  Rect(rect, fill, fRadius);
-  RectOutline(rect, ring, fRingWidth, fRadius);
+  const plUiRect rect(vCenter.x - fRadius, vCenter.y - fRadius, fRadius * 2.0f, fRadius * 2.0f);
+  AddRect(rect, fill, fRadius);
+  AddRectOutline(rect, ring, fRingWidth, fRadius);
 }
 
-void plUiDrawListWriter::Diamond(const plUiVec2& center, float fRadius, const plUiColor8& fill, const plUiColor8& outline, float fOutlineWidth)
+void plUiDrawListWriter::AddDiamond(const plUiVec2& vCenter, float fRadius, const plUiColor8& fill, const plUiColor8& outline, float fOutlineWidth)
 {
-  const plUiVec2 top(center.x, center.y - fRadius);
-  const plUiVec2 right(center.x + fRadius, center.y);
-  const plUiVec2 bottom(center.x, center.y + fRadius);
-  const plUiVec2 left(center.x - fRadius, center.y);
+  const plUiVec2 top(vCenter.x, vCenter.y - fRadius);
+  const plUiVec2 right(vCenter.x + fRadius, vCenter.y);
+  const plUiVec2 bottom(vCenter.x, vCenter.y + fRadius);
+  const plUiVec2 left(vCenter.x - fRadius, vCenter.y);
 
   const plUiVec2 fillPoints[] = {top, right, bottom, top, bottom, left};
-  Triangles(std::span(fillPoints), fill);
+  AddTriangles(std::span(fillPoints), fill);
 
   const plUiVec2 outlinePoints[] = {top, right, bottom, left, top};
-  Polyline(std::span(outlinePoints), outline, fOutlineWidth);
+  AddPolyline(std::span(outlinePoints), outline, fOutlineWidth);
 }
 
-void plUiDrawListWriter::HorizontalGradient(const plUiRect& rect, const plUiColor8& left, const plUiColor8& right)
+void plUiDrawListWriter::AddHorizontalGradient(const plUiRect& rect, const plUiColor8& left, const plUiColor8& right)
 {
   if ((left.a == 0 && right.a == 0) || rect.width <= 0.0f || rect.height <= 0.0f)
     return;
 
-  std::uint8_t* p = ReserveBytes(m_Data, 1 + 4 * sizeof(float) + 8);
-  PutU8(p, static_cast<std::uint8_t>(plUiDrawCommand::HGradient));
+  std::uint8_t* p = Reserve(1 + 4 * sizeof(float) + 8);
+  PutU8(p, static_cast<std::uint8_t>(plUiDrawCommand::HorizontalGradient));
   PutRect(p, rect);
   PutColor(p, left);
   PutColor(p, right);
 }
 
-void plUiDrawListWriter::Text(const plUiRect& rect, plUiStringView sText, const plUiColor8& color, std::uint32_t uiFontSize, plUiTextHAlign::Enum hAlign, plUiTextVAlign::Enum vAlign, bool bMonospace)
+void plUiDrawListWriter::AddText(const plUiRect& rect, plUiStringView sText, const plUiColor8& color, float fFontSize, plUiTextHAlign hAlign, plUiTextVAlign vAlign, bool bMonospace)
 {
-  if (color.a == 0 || sText.empty() || rect.width <= 0.0f || rect.height <= 0.0f)
+  if (color.a == 0 || sText.empty() || rect.width <= 0.0f || rect.height <= 0.0f || !(fFontSize > 0.0f))
     return;
 
   const std::size_t uiTextBytes = sText.size();
-  std::uint8_t* p = ReserveBytes(m_Data, 1 + 4 * sizeof(float) + 4 + sizeof(std::uint32_t) + 3 + sizeof(std::uint32_t) + uiTextBytes);
+  std::uint8_t* p = Reserve(1 + 4 * sizeof(float) + 4 + sizeof(float) + 3 + sizeof(std::uint32_t) + uiTextBytes);
   PutU8(p, static_cast<std::uint8_t>(plUiDrawCommand::Text));
   PutRect(p, rect);
   PutColor(p, color);
-  PutU32(p, uiFontSize);
+  PutFloat(p, fFontSize);
   PutU8(p, static_cast<std::uint8_t>(hAlign));
   PutU8(p, static_cast<std::uint8_t>(vAlign));
   PutU8(p, bMonospace ? 1 : 0);
@@ -203,13 +185,13 @@ void plUiDrawListWriter::Text(const plUiRect& rect, plUiStringView sText, const 
   std::memcpy(p, sText.data(), uiTextBytes);
 }
 
-void plUiDrawListWriter::Image(const plUiRect& rect, plUiStringView sTextureResource, const plUiColor8& tint)
+void plUiDrawListWriter::AddImage(const plUiRect& rect, plUiStringView sTextureResource, const plUiColor8& tint)
 {
   if (tint.a == 0 || sTextureResource.empty() || rect.width <= 0.0f || rect.height <= 0.0f)
     return;
 
   const std::size_t uiResourceBytes = sTextureResource.size();
-  std::uint8_t* p = ReserveBytes(m_Data, 1 + 4 * sizeof(float) + 4 + sizeof(std::uint32_t) + uiResourceBytes);
+  std::uint8_t* p = Reserve(1 + 4 * sizeof(float) + 4 + sizeof(std::uint32_t) + uiResourceBytes);
   PutU8(p, static_cast<std::uint8_t>(plUiDrawCommand::Image));
   PutRect(p, rect);
   PutColor(p, tint);
@@ -219,18 +201,28 @@ void plUiDrawListWriter::Image(const plUiRect& rect, plUiStringView sTextureReso
 
 void plUiDrawListWriter::PushClip(const plUiRect& rect)
 {
-  std::uint8_t* p = ReserveBytes(m_Data, 1 + 4 * sizeof(float));
+  std::uint8_t* p = Reserve(1 + 4 * sizeof(float));
   PutU8(p, static_cast<std::uint8_t>(plUiDrawCommand::PushClip));
   PutRect(p, rect);
 }
 
 void plUiDrawListWriter::PopClip()
 {
-  std::uint8_t* p = ReserveBytes(m_Data, 1);
+  std::uint8_t* p = Reserve(1);
   PutU8(p, static_cast<std::uint8_t>(plUiDrawCommand::PopClip));
 }
 
 //////////////////////////////////////////////////////////////////////////
+
+plUiDrawListReader::plUiDrawListReader(plUiSpan<const std::uint8_t> data)
+  : m_Data(data)
+{
+  // empty data is an empty drawing; data of another version is skipped as a whole
+  if (!m_Data.empty() && m_Data[0] != plUiDrawListWriter::kVersion)
+    m_Data = {};
+  else if (!m_Data.empty())
+    m_uiPos = 1;
+}
 
 float plUiDrawListReader::ReadFloat()
 {

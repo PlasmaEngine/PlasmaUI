@@ -26,7 +26,7 @@ namespace
   }
 
   /// A small latching text or icon-and-text button: on draws the outline and ink in the accent ink.
-  bool KitToggleButton(plUiContext& ref_ui, plUiId id, const plUiRect& rect, plUiStringView sLabel, bool bOn, const char* szIcon, float fRadius, plUiFontSlot font, float fSize)
+  bool KitToggleButton(plUiContext& ref_ui, plUiId id, const plUiRect& rect, plUiStringView sLabel, bool bOn, plUiStringView sIcon, float fRadius, plUiFontSlot font, float fSize)
   {
     const plUiTheme& T = ref_ui.GetTheme();
     bool bHovered = false;
@@ -37,9 +37,9 @@ namespace
 
     float x = rect.x;
     float w = rect.width;
-    if (szIcon != nullptr)
+    if (!sIcon.empty())
     {
-      b.AddPath(szIcon, plUiRect(rect.x + 12.0f, rect.y + rect.height * 0.5f - 6.0f, 12.0f, 12.0f), bOn ? T.m_AccentInk : T.m_TextDim);
+      b.AddPath(sIcon, plUiRect(rect.x + 12.0f, rect.y + rect.height * 0.5f - 6.0f, 12.0f, 12.0f), bOn ? T.m_AccentInk : T.m_TextDim);
       x += 30.0f;
       w -= 36.0f;
       ref_ui.Label(font, plUiRect(x, rect.y, w, rect.height), sLabel, fSize, T.m_Text);
@@ -164,11 +164,11 @@ void TextView::DrawTextEditor(float x, float y, float fBottom)
   m_Ui.Label(plUiFontSlot::Mono, plUiRect(x, y, fColW, 16.0f), "14 lines", 11.5f, T.m_TextFaint, plUiTextHAlign::Right);
 
   // toolbar: undo, redo, a divider, copy and the wrap toggle
-  m_Ui.IconButton(m_Ui.GetId("EditUndo"), plUiRect(x, y + 32.0f, 26.0f, 26.0f), {.m_szIconPath = plUiIcons::kUndo, .m_sTooltip = "Undo (Ctrl+Z)"});
-  m_Ui.IconButton(m_Ui.GetId("EditRedo"), plUiRect(x + 28.0f, y + 32.0f, 26.0f, 26.0f), {.m_szIconPath = plUiIcons::kRedo, .m_bDisabled = true, .m_sTooltip = "Redo (Ctrl+Y)"});
+  m_Ui.IconButton(m_Ui.GetId("EditUndo"), plUiRect(x, y + 32.0f, 26.0f, 26.0f), {.m_sIconPath = plUiIcons::kUndo, .m_sTooltip = "Undo (Ctrl+Z)"});
+  m_Ui.IconButton(m_Ui.GetId("EditRedo"), plUiRect(x + 28.0f, y + 32.0f, 26.0f, 26.0f), {.m_sIconPath = plUiIcons::kRedo, .m_bDisabled = true, .m_sTooltip = "Redo (Ctrl+Y)"});
   m_Ui.VLine(x + 60.0f, y + 38.0f, 14.0f, T.m_Line);
-  m_Ui.IconButton(m_Ui.GetId("EditCopy"), plUiRect(x + 66.0f, y + 32.0f, 26.0f, 26.0f), {.m_szIconPath = plUiIcons::kCopy, .m_sTooltip = "Copy (Ctrl+C)"});
-  if (KitToggleButton(m_Ui, m_Ui.GetId("EditWrap"), plUiRect(x + fColW - 64.0f, y + 32.0f, 64.0f, 26.0f), "Wrap", m_bWrap, nullptr, 5.0f, plUiFontSlot::Body, 12.0f))
+  m_Ui.IconButton(m_Ui.GetId("EditCopy"), plUiRect(x + 66.0f, y + 32.0f, 26.0f, 26.0f), {.m_sIconPath = plUiIcons::kCopy, .m_sTooltip = "Copy (Ctrl+C)"});
+  if (KitToggleButton(m_Ui, m_Ui.GetId("EditWrap"), plUiRect(x + fColW - 64.0f, y + 32.0f, 64.0f, 26.0f), "Wrap", m_bWrap, plUiStringView(), 5.0f, plUiFontSlot::Body, 12.0f))
     m_bWrap = !m_bWrap;
 
   // the editor: a line-number gutter and the dataset settings, with a selection from 8:1 to 10:19 and the caret at 10:19
@@ -395,9 +395,9 @@ void TextView::DrawLogSection(const plUiRect& rect)
     sMatches = plUiString8::FormatTo(szMatches, "{} of {}", m_uiLogMatch, m_uiLogMatchCount);
   m_Ui.Label(plUiFontSlot::Mono, plUiRect(rect.x + 268.0f, y, 48.0f, 28.0f), sMatches, 12.0f, T.m_TextDim);
 
-  if (m_Ui.IconButton(m_Ui.GetId("LogPrev"), plUiRect(rect.x + 320.0f, y + 1.0f, 26.0f, 26.0f), {.m_szIconPath = plUiIcons::kChevronUp, .m_sTooltip = "Previous match (Shift+F3)"}))
+  if (m_Ui.IconButton(m_Ui.GetId("LogPrev"), plUiRect(rect.x + 320.0f, y + 1.0f, 26.0f, 26.0f), {.m_sIconPath = plUiIcons::kChevronUp, .m_sTooltip = "Previous match (Shift+F3)"}))
     FindInLog(false);
-  if (m_Ui.IconButton(m_Ui.GetId("LogNext"), plUiRect(rect.x + 348.0f, y + 1.0f, 26.0f, 26.0f), {.m_szIconPath = plUiIcons::kChevronDown, .m_sTooltip = "Next match (F3)"}))
+  if (m_Ui.IconButton(m_Ui.GetId("LogNext"), plUiRect(rect.x + 348.0f, y + 1.0f, 26.0f, 26.0f), {.m_sIconPath = plUiIcons::kChevronDown, .m_sTooltip = "Next match (F3)"}))
     FindInLog(true);
 
   // level filter with counts
@@ -423,13 +423,13 @@ void TextView::DrawLogSection(const plUiRect& rect)
 
   // copy, clear and follow tail on the right
   const float fRight = rect.x + rect.width;
-  if (m_Ui.IconButton(m_Ui.GetId("LogCopy"), plUiRect(fRight - 112.0f - 64.0f, y + 1.0f, 26.0f, 26.0f), {.m_szIconPath = plUiIcons::kCopy, .m_sTooltip = "Copy selection (Ctrl+C)"}))
+  if (m_Ui.IconButton(m_Ui.GetId("LogCopy"), plUiRect(fRight - 112.0f - 64.0f, y + 1.0f, 26.0f, 26.0f), {.m_sIconPath = plUiIcons::kCopy, .m_sTooltip = "Copy selection (Ctrl+C)"}))
   {
     plUiString sText;
     plUiLogView::GetSelectedText(m_LogFiltered, m_LogState, sText);
     m_Ui.GetPlatformServices().SetClipboardText(sText);
   }
-  if (m_Ui.IconButton(m_Ui.GetId("LogClear"), plUiRect(fRight - 112.0f - 34.0f, y + 1.0f, 26.0f, 26.0f), {.m_szIconPath = plUiIcons::kTrash, .m_sTooltip = "Clear output"}))
+  if (m_Ui.IconButton(m_Ui.GetId("LogClear"), plUiRect(fRight - 112.0f - 34.0f, y + 1.0f, 26.0f, 26.0f), {.m_sIconPath = plUiIcons::kTrash, .m_sTooltip = "Clear output"}))
   {
     m_LogFiltered.Clear();
     m_LogState = plUiLogViewState();

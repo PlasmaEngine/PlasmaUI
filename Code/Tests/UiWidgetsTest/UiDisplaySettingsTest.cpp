@@ -58,13 +58,13 @@ namespace
     return uiCount;
   }
 
-  /// Outlines are white quads that carry their colour in m_ColorB.
+  /// Outlines are white quads that carry their colour in m_OutlineColor.
   std::uint32_t CountRingOutlines(const plUiDrawOutput& output, const plUiColor8& color)
   {
     std::uint32_t uiCount = 0;
     for (const plUiVertex& v : output.m_Vertices)
     {
-      if (v.m_SdfCoord.z == 2.0f && v.m_ColorB == color)
+      if (v.m_vSdfCoord.z == 2.0f && v.m_OutlineColor == color)
         ++uiCount;
     }
     return uiCount;
@@ -210,7 +210,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ReducedMotionHoldsProgressStill)
       for (const plUiVertex& v : h.Output().m_Vertices)
       {
         if (v.m_Color == plUiColor8(1, 2, 3, 255))
-          fMinX = plUiMath::Min(fMinX, v.m_Position.x);
+          fMinX = plUiMath::Min(fMinX, v.m_vPosition.x);
       }
       stripeX.push_back(fMinX);
     }
