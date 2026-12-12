@@ -229,7 +229,7 @@ void TextView::DrawTextEditor(float x, float y, float fBottom)
 
 void TextView::DrawSpinForm(float x, float y)
 {
-  static const char* const kExecutors[] = {"This computer", "Automatic", "Remote workers"};
+  static constexpr plUiStringView kExecutors[] = {"This computer", "Automatic", "Remote workers"};
 
   const plUiTheme& T = m_Ui.GetTheme();
   plUiDrawBuilder& b = m_Ui.GetBuilder();
@@ -250,7 +250,7 @@ void TextView::DrawSpinForm(float x, float y)
   jobs.m_fMin = 1;
   jobs.m_fMax = 128;
   jobs.m_fFontSize = 12.5f;
-  plUiSpinBox::DrawInt(m_Ui, m_Ui.GetId("SpinJobs"), row("Parallel imports"), m_SpinJobs, m_iMaxJobs, jobs);
+  plUiSpinBox::Draw(m_Ui, m_Ui.GetId("SpinJobs"), row("Parallel imports"), m_SpinJobs, m_iMaxJobs, jobs);
 
   plUiSpinBoxOptions timeout;
   timeout.m_fMin = 0.25;
@@ -266,7 +266,7 @@ void TextView::DrawSpinForm(float x, float y)
   unity.m_fMax = 64;
   unity.m_sSuffix = "files";
   unity.m_fFontSize = 12.5f;
-  plUiSpinBox::DrawInt(m_Ui, m_Ui.GetId("SpinUnity"), row("Files per batch"), m_SpinUnity, m_iUnityFiles, unity);
+  plUiSpinBox::Draw(m_Ui, m_Ui.GetId("SpinUnity"), row("Files per batch"), m_SpinUnity, m_iUnityFiles, unity);
 
   plUiSpinBoxOptions cache;
   cache.m_fMin = 1;
@@ -274,7 +274,7 @@ void TextView::DrawSpinForm(float x, float y)
   cache.m_fStep = 8;
   cache.m_sSuffix = "GB";
   cache.m_fFontSize = 12.5f;
-  plUiSpinBox::DrawInt(m_Ui, m_Ui.GetId("SpinCache"), row("Cache limit"), m_SpinCache, m_iCacheLimit, cache);
+  plUiSpinBox::Draw(m_Ui, m_Ui.GetId("SpinCache"), row("Cache limit"), m_SpinCache, m_iCacheLimit, cache);
 
   // disabled: the spin box look without interaction
   {
@@ -375,9 +375,9 @@ void TextView::DrawLogSection(const plUiRect& rect)
   find.m_bSearch = true;
   find.m_sPlaceholder = "Find in output";
   find.m_bEnterCommits = false;
-  bool bCommitted = false;
   const plUiRect findRect(rect.x, y, 260.0f, 28.0f);
-  if (plUiTextEdit::Draw(m_Ui, m_Ui.GetId("LogFind"), findRect, m_LogFind, find, &bCommitted))
+  const plUiTextEditResult findResult = plUiTextEdit::Draw(m_Ui, m_Ui.GetId("LogFind"), findRect, m_LogFind, find);
+  if (findResult.m_bChanged)
   {
     m_LogState.ClearSelection();
     FindInLog(true);
@@ -417,7 +417,7 @@ void TextView::DrawLogSection(const plUiRect& rect)
   plUiString8::FormatTo(szAll, "All {}", PLUI_ARRAY_SIZE(ShowcaseSampleData::kLog));
   plUiString8::FormatTo(szErrors, "Errors {}", m_uiLogTotalErrors);
   plUiString8::FormatTo(szWarnings, "Warnings {}", m_uiLogTotalWarnings);
-  const char* const levels[] = {szAll, szErrors, szWarnings};
+  const plUiStringView levels[] = {szAll, szErrors, szWarnings};
   const float fSegW = plUiMath::Min(300.0f, rect.width - 396.0f - 200.0f);
   m_Ui.Segmented(m_Ui.GetId("LogLevel"), plUiRect(rect.x + 396.0f, y, fSegW, 28.0f), std::span(levels), m_uiLogLevel);
 

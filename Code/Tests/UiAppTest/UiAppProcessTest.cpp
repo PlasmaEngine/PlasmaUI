@@ -94,26 +94,32 @@ PLUI_CREATE_SIMPLE_TEST(UiApp, ProcessOutputAndExitCode)
   bool bCancelled = true;
 
   plUiProcess process(queue);
-  process.m_OnLine = [&](plUiStringView sLine, bool bStdErr) {
+  process.SetLineCallback([&](plUiStringView sLine, bool bStdErr) {
     lines.emplace_back(sLine);
     fromStdErr.push_back(bStdErr);
-  };
-  process.m_OnFinished = [&](std::int32_t iCode, bool bWasCancelled) {
+  });
+  process.SetFinishedCallback([&](std::int32_t iCode, bool bWasCancelled) {
     // Every line arrives before the finish.
     PLUI_TEST_INT(lines.size(), 3);
     bFinished = true;
     iExitCode = iCode;
     bCancelled = bWasCancelled;
-  };
+  });
+
+  // Nothing has finished yet.
+  PLUI_TEST_BOOL(!process.HasFinished());
+  PLUI_TEST_INT(process.GetExitCode(), plUiProcess::InvalidExitCode);
 
   PLUI_TEST_BOOL(process.Start(MakeShell("echo first&echo second&echo oops 1>&2&exit 3", "echo first; echo second; echo 'oops ' 1>&2; exit 3")).Succeeded());
   PLUI_TEST_BOOL(process.IsRunning());
+  PLUI_TEST_BOOL(!process.HasFinished());
 
   // A second start while one runs is refused.
   PLUI_TEST_BOOL(process.Start(MakeShell("echo nope", "echo nope")).Failed());
 
   PLUI_TEST_BOOL(PumpUntil(queue, [&]() { return bFinished; }));
   PLUI_TEST_BOOL(!process.IsRunning());
+  PLUI_TEST_BOOL(process.HasFinished());
   PLUI_TEST_INT(iExitCode, 3);
   PLUI_TEST_INT(process.GetExitCode(), 3);
   PLUI_TEST_BOOL(!bCancelled);
@@ -144,12 +150,16 @@ PLUI_CREATE_SIMPLE_TEST(UiApp, ProcessOutputAndExitCode)
   bFinished = false;
   lines.clear();
   fromStdErr.clear();
-  process.m_OnFinished = [&](std::int32_t iCode, bool) {
+  process.SetFinishedCallback([&](std::int32_t iCode, bool) {
     bFinished = true;
     iExitCode = iCode;
-  };
+  });
   PLUI_TEST_BOOL(process.Start(MakeShell("echo again", "echo again")).Succeeded());
+  // A new start forgets the last exit code until this process finishes.
+  PLUI_TEST_BOOL(!process.HasFinished());
+  PLUI_TEST_INT(process.GetExitCode(), plUiProcess::InvalidExitCode);
   PLUI_TEST_BOOL(PumpUntil(queue, [&]() { return bFinished; }));
+  PLUI_TEST_BOOL(process.HasFinished());
   PLUI_TEST_INT(iExitCode, 0);
   if (PLUI_TEST_INT(lines.size(), 1))
     PLUI_TEST_STRING(lines[0], "again");
@@ -162,10 +172,10 @@ PLUI_CREATE_SIMPLE_TEST(UiApp, ProcessCancelKillsTree)
   bool bCancelled = false;
 
   plUiProcess process(queue);
-  process.m_OnFinished = [&](std::int32_t, bool bWasCancelled) {
+  process.SetFinishedCallback([&](std::int32_t, bool bWasCancelled) {
     bFinished = true;
     bCancelled = bWasCancelled;
-  };
+  });
 
   // The shell starts ping or sleep as a child; cancelling must end both, or the output pipe would stay open and the finish never come.
   const plUiTimePoint start = plUiTime::Now();
@@ -187,13 +197,33 @@ PLUI_CREATE_SIMPLE_TEST(UiApp, ProcessDestroyedWhileRunning)
 
   {
     plUiProcess process(queue);
-    process.m_OnLine = [&](plUiStringView, bool) { bCalled = true; };
-    process.m_OnFinished = [&](std::int32_t, bool) { bCalled = true; };
+    process.SetLineCallback([&](plUiStringView, bool) { bCalled = true; });
+    process.SetFinishedCallback([&](std::int32_t, bool) { bCalled = true; });
     PLUI_TEST_BOOL(process.Start(MakeLongRunningTree()).Succeeded());
   }
 
   // Tasks queued by the killed process reach nobody.
   queue.RunPending();
+  PLUI_TEST_BOOL(!bCalled);
+}
+
+PLUI_CREATE_SIMPLE_TEST(UiApp, ProcessCallbacksClearedWhileRunning)
+{
+  plUiTaskQueue queue;
+  bool bCalled = false;
+
+  plUiProcess process(queue);
+  process.SetLineCallback([&](plUiStringView, bool) { bCalled = true; });
+  process.SetFinishedCallback([&](std::int32_t, bool) { bCalled = true; });
+  PLUI_TEST_BOOL(process.Start(MakeLongRunningTree()).Succeeded());
+
+  // An owner may detach while the process runs, then cancel: the finish still arrives, but reaches nobody.
+  process.SetLineCallback({});
+  process.SetFinishedCallback({});
+  process.Cancel();
+  PLUI_TEST_BOOL(PumpUntil(queue, [&]() { return !process.IsRunning(); }, plUiTime::Seconds(10)));
+  PLUI_TEST_BOOL(process.HasFinished());
+  PLUI_TEST_BOOL(process.WasCancelled());
   PLUI_TEST_BOOL(!bCalled);
 }
 
@@ -211,7 +241,7 @@ PLUI_CREATE_SIMPLE_TEST(UiApp, DirectoryWatcher)
   plUiArray<plUiDirectoryChange> changes;
 
   plUiDirectoryWatcher watcher(queue);
-  watcher.m_OnChanges = [&](plUiSpan<const plUiDirectoryChange> batch) { plUiAppend(changes, batch); };
+  watcher.SetChangesCallback([&](plUiSpan<const plUiDirectoryChange> batch) { plUiAppend(changes, batch); });
   PLUI_TEST_BOOL(watcher.Start(sFolder, plUiDirectoryWatch::Creates | plUiDirectoryWatch::Writes | plUiDirectoryWatch::Deletes).Succeeded());
   PLUI_TEST_BOOL(watcher.IsWatching());
 
@@ -239,14 +269,14 @@ namespace
   {
     bool bFinished = false;
     plUiProcess process(ref_queue);
-    process.m_OnLine = [&](plUiStringView sLine, bool bStdErr) {
+    process.SetLineCallback([&](plUiStringView sLine, bool bStdErr) {
       if (!bStdErr)
         out_lines.emplace_back(sLine);
-    };
-    process.m_OnFinished = [&](std::int32_t iCode, bool) {
+    });
+    process.SetFinishedCallback([&](std::int32_t iCode, bool) {
       bFinished = true;
       out_iExitCode = iCode;
-    };
+    });
     if (process.Start(options).Failed())
       return false;
     return PumpUntil(ref_queue, [&]() { return bFinished; });
@@ -338,7 +368,7 @@ PLUI_CREATE_SIMPLE_TEST(UiApp, DirectoryWatcherSubfoldersAndRenames)
   plUiTaskQueue queue;
   plUiArray<plUiDirectoryChange> changes;
   plUiDirectoryWatcher watcher(queue);
-  watcher.m_OnChanges = [&](plUiSpan<const plUiDirectoryChange> batch) { plUiAppend(changes, batch); };
+  watcher.SetChangesCallback([&](plUiSpan<const plUiDirectoryChange> batch) { plUiAppend(changes, batch); });
   PLUI_TEST_BOOL(watcher.Start(sFolder, plUiDirectoryWatch::All).Succeeded());
 
   // A file in a folder that existed, then renamed.

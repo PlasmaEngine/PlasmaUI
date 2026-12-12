@@ -40,20 +40,28 @@ namespace
   }
 } // namespace
 
-std::uint32_t plUiToastStack::Show(plUiStringView sText, plUiToastKind kind, float fDurationSeconds, plUiStringView sAction, plUiFunction<void()> onAction)
+std::uint32_t plUiToastStack::Show(const plUiToastDesc& desc)
 {
   plUiToast& toast = m_Toasts.emplace_back();
   toast.m_uiId = m_uiNextId++;
-  toast.m_Kind = kind;
-  toast.m_sText = sText;
-  toast.m_sAction = sAction;
-  toast.m_OnAction = onAction;
-  toast.m_fDuration = fDurationSeconds;
+  toast.m_Kind = desc.m_Kind;
+  toast.m_sText = desc.m_sText;
+  toast.m_sAction = desc.m_sAction;
+  toast.m_OnAction = desc.m_OnAction;
+  toast.m_fDuration = desc.m_fDuration;
 
   while (m_uiMaxCount > 0 && m_Toasts.size() > m_uiMaxCount)
     m_Toasts.pop_front();
 
   return toast.m_uiId;
+}
+
+std::uint32_t plUiToastStack::Show(plUiStringView sText, plUiToastKind kind)
+{
+  plUiToastDesc desc;
+  desc.m_sText = sText;
+  desc.m_Kind = kind;
+  return Show(desc);
 }
 
 bool plUiToastStack::Dismiss(std::uint32_t uiId)

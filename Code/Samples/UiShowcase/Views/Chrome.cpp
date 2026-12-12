@@ -185,11 +185,11 @@ void ShowcaseChrome::DrawAdapterStatus(float fWidth, float fBarY)
 
 void ShowcaseChrome::DrawThemeSwitch(float fWidth, float fBarY)
 {
-  static const char* const kThemeNames[2] = {"Dark", "Light"};
+  static constexpr plUiStringView kThemeNames[2] = {"Dark", "Light"};
 
   std::uint32_t uiTheme = m_Showcase.m_bLight ? 1 : 0;
   const plUiRect switchRect(fWidth - kBarInsetX - kThemeSwitchWidth, fBarY + 6.0f, kThemeSwitchWidth, 24.0f);
-  if (m_Ui.Segmented(switchRect, std::span(kThemeNames), uiTheme))
+  if (m_Ui.Segmented(m_Ui.GetId("chrome.theme"), switchRect, kThemeNames, uiTheme))
     m_Showcase.m_bLight = (uiTheme == 1);
 }
 

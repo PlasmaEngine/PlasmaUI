@@ -15,7 +15,7 @@
 
 namespace
 {
-  const char* const kActionConfigs[] = {"Debug", "Release", "Shipping"};
+  constexpr plUiStringView kActionConfigs[] = {"Debug", "Release", "Shipping"};
 
   /// The id of the first node with role and name in the published frame, or 0.
   plUiId FindId(plUiContext& ui, plUiAccessRole role, plUiStringView sName)
@@ -74,7 +74,8 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessActionsControls)
   std::uint32_t uiLevel = 0;
   float fVolume = 40.0f;
   std::int32_t iCount = 5;
-  plUiString sSearch;
+  plUiSpinBoxState countState;
+  plUiTextEditState search;
   std::uint32_t uiSegment = 0;
 
   auto frame = [&](plUiContext& c)
@@ -83,14 +84,14 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessActionsControls)
       ++uiBuilds;
     if (c.Button(c.GetId("deploy"), plUiRect(120, 10, 100, 30), "Deploy", {.m_bDisabled = true}))
       ++uiDeploys;
-    c.Checkbox(10, 50, "Verbose", bVerbose);
-    c.Toggle(10, 80, "Wrap", bWrap);
-    c.Radio(10, 110, "Low", 0, uiLevel);
-    c.Radio(100, 110, "High", 1, uiLevel);
+    c.Checkbox(c.GetId("verbose"), plUiRect(10, 50, 0, 20), "Verbose", bVerbose);
+    c.Toggle(c.GetId("wrap"), plUiRect(10, 80, 0, 20), "Wrap", bWrap);
+    c.Radio(c.GetId("low"), plUiRect(10, 110, 0, 20), "Low", 0, uiLevel);
+    c.Radio(c.GetId("high"), plUiRect(100, 110, 0, 20), "High", 1, uiLevel);
     c.Slider(c.GetId("volume"), plUiRect(10, 140, 200, 44), "Volume", fVolume, 0.0f, 100.0f);
-    c.NumericStepper(c.GetId("count"), plUiRect(10, 190, 120, 30), iCount, 0, 10, 1);
-    c.TextInput(77, plUiRect(10, 230, 200, 30), sSearch, "Search", false, 8);
-    c.Segmented(c.GetId("seg"), plUiRect(10, 270, 200, 30), plUiSpan<const char* const>(kActionConfigs, 2), uiSegment);
+    plUiSpinBox::Draw(c, c.GetId("count"), plUiRect(10, 190, 120, 30), countState, iCount, {.m_fMin = 0.0, .m_fMax = 10.0});
+    plUiTextEdit::Draw(c, 77, plUiRect(10, 230, 200, 30), search, {.m_sPlaceholder = "Search", .m_uiMaxLength = 8});
+    c.Segmented(c.GetId("seg"), plUiRect(10, 270, 200, 30), plUiSpan<const plUiStringView>(kActionConfigs, 2), uiSegment);
   };
   h.Frame(frame);
 
@@ -116,7 +117,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessActionsControls)
   PLUI_TEST_INT(uiLevel, 1);
   PLUI_TEST_INT(uiSegment, 1);
 
-  // Sliders and steppers step and take values, clamped to their range.
+  // Sliders and spin boxes step and take values, clamped to their range.
   Post(ui, ui.GetId("volume"), plUiAccessAction::Increment);
   Post(ui, ui.GetId("count"), plUiAccessAction::Decrement);
   h.Frame(frame);
@@ -129,7 +130,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessActionsControls)
   h.Frame(frame);
   PLUI_TEST_FLOAT(fVolume, 100.0f, 0.001f);
   PLUI_TEST_INT(iCount, 7);
-  PLUI_TEST_STRING(sSearch, "a long s");
+  PLUI_TEST_STRING(search.m_sText, "a long s");
 
   // Focus moves the keyboard focus and shows the ring.
   Post(ui, ui.GetId("count"), plUiAccessAction::Focus);
@@ -258,22 +259,21 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessActionsDataWidgets)
   {
     plUiTextEditOptions options;
     options.m_sPlaceholder = "Name";
-    bool bDone = false;
-    plUiTextEdit::Draw(c, c.GetId("name"), plUiRect(0, 0, 200, 28), name, options, &bDone);
-    bCommitted |= bDone;
+    bCommitted |= plUiTextEdit::Draw(c, c.GetId("name"), plUiRect(0, 0, 200, 28), name, options).m_bCommitted;
 
     plUiSpinBoxOptions spinOptions;
     spinOptions.m_fMin = 0.0;
     spinOptions.m_fMax = 10.0;
-    plUiSpinBox::DrawInt(c, c.GetId("jobs"), plUiRect(0, 40, 120, 28), spin, iJobs, spinOptions);
+    plUiSpinBox::Draw(c, c.GetId("jobs"), plUiRect(0, 40, 120, 28), spin, iJobs, spinOptions);
 
-    tableResult = plUiTable::Draw(c, c.GetId("table"), plUiRect(0, 80, 300, 100), plUiSpan<const plUiTableColumn>(&column, 1), 20, table,
-      [](std::uint32_t uiRow, std::uint32_t, const plUiRect&, plUiTableCellContext& ctx)
+    tableResult = plUiTable::Draw(c, c.GetId("table"), plUiRect(0, 80, 300, 100), plUiSpan<const plUiTableColumn>(&column, 1), 20,
+      {.m_DrawCell = [](std::uint32_t uiRow, std::uint32_t, const plUiRect&, plUiTableCellContext& ctx)
       {
         plUiString s;
         s = plUiString8::Format("Row {}", uiRow);
         ctx.Text(s);
-      });
+      }},
+      table);
 
     plUiTree::Draw(c, c.GetId("tree"), plUiRect(0, 200, 300, 100), {}, model, tree);
 

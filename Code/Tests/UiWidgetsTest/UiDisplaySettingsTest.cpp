@@ -73,7 +73,7 @@ namespace
   /// A theme whose focus ring has a colour nothing else uses, so the ring's vertices can be counted.
   plUiTheme MakeFocusRingTheme()
   {
-    plUiTheme t = plUiTheme::Resolve(false);
+    plUiTheme t = plUiTheme::Make(false);
     t.m_FocusRing = plUiColor8(1, 2, 3, 255);
     return t;
   }
@@ -93,10 +93,10 @@ namespace
 
 PLUI_CREATE_SIMPLE_TEST(UiWidgets, HighContrastThemesAreReadable)
 {
-  CheckHighContrastTheme(plUiTheme::ResolveHighContrast(false), "built-in dark");
-  CheckHighContrastTheme(plUiTheme::ResolveHighContrast(true), "built-in light");
-  PLUI_TEST_BOOL(!plUiTheme::ResolveHighContrast(false).m_bLight);
-  PLUI_TEST_BOOL(plUiTheme::ResolveHighContrast(true).m_bLight);
+  CheckHighContrastTheme(plUiTheme::MakeHighContrast(false), "built-in dark");
+  CheckHighContrastTheme(plUiTheme::MakeHighContrast(true), "built-in light");
+  PLUI_TEST_BOOL(!plUiTheme::MakeHighContrast(false).m_bLight);
+  PLUI_TEST_BOOL(plUiTheme::MakeHighContrast(true).m_bLight);
 
   // The system's own colours are used as they are.
   plUiSystemColors c;
@@ -107,7 +107,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, HighContrastThemesAreReadable)
   c.m_GrayText = plUiColor8(96, 96, 96, 255);
   c.m_ButtonFace = plUiColor8(255, 250, 239, 255);
   c.m_ButtonText = plUiColor8(32, 32, 32, 255);
-  const plUiTheme t = plUiTheme::ResolveHighContrast(c);
+  const plUiTheme t = plUiTheme::MakeHighContrast(c);
   CheckHighContrastTheme(t, "system");
   PLUI_TEST_BOOL(t.m_bLight);
   PLUI_TEST_BOOL(t.m_Field == c.m_Window);
@@ -117,27 +117,27 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, HighContrastThemesAreReadable)
   PLUI_TEST_BOOL(t.m_FocusRing == c.m_Highlight);
 }
 
-PLUI_CREATE_SIMPLE_TEST(UiWidgets, ResolveForSystemFollowsDisplaySettings)
+PLUI_CREATE_SIMPLE_TEST(UiWidgets, MakeForSystemFollowsDisplaySettings)
 {
   plUiDisplaySettings settings;
-  plUiTheme t = plUiTheme::ResolveForSystem(true, plUiAccent::Teal, settings);
+  plUiTheme t = plUiTheme::MakeForSystem(true, plUiAccent::Teal, settings);
   PLUI_TEST_BOOL(!t.m_bHighContrast && !t.m_bReducedMotion && t.m_bLight);
-  PLUI_TEST_BOOL(t.m_Accent == plUiTheme::Resolve(true, plUiAccent::Teal).m_Accent);
+  PLUI_TEST_BOOL(t.m_Accent == plUiTheme::Make(true, plUiAccent::Teal).m_Accent);
 
   settings.m_bReducedMotion = true;
-  t = plUiTheme::ResolveForSystem(false, plUiAccent::Teal, settings);
+  t = plUiTheme::MakeForSystem(false, plUiAccent::Teal, settings);
   PLUI_TEST_BOOL(!t.m_bHighContrast && t.m_bReducedMotion && !t.m_bLight);
 
   // Without system colours, the built-in high contrast theme follows the light setting.
   settings.m_bHighContrast = true;
-  t = plUiTheme::ResolveForSystem(true, plUiAccent::Teal, settings);
+  t = plUiTheme::MakeForSystem(true, plUiAccent::Teal, settings);
   PLUI_TEST_BOOL(t.m_bHighContrast && t.m_bReducedMotion && t.m_bLight);
   PLUI_TEST_BOOL(t.m_Field == plUiColor8(255, 255, 255, 255));
 
   // With them, the system's colours win over the light setting.
   settings.m_bHasSystemColors = true;
   settings.m_bReducedMotion = false;
-  t = plUiTheme::ResolveForSystem(true, plUiAccent::Teal, settings);
+  t = plUiTheme::MakeForSystem(true, plUiAccent::Teal, settings);
   PLUI_TEST_BOOL(t.m_bHighContrast && !t.m_bReducedMotion && !t.m_bLight);
   PLUI_TEST_BOOL(t.m_Field == settings.m_Colors.m_Window);
 }
@@ -147,7 +147,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ReducedMotionHoldsTheCaretStill)
   for (bool bReduced : {false, true})
   {
     plUiWidgetsTestHarness h;
-    plUiTheme theme = plUiTheme::Resolve(false);
+    plUiTheme theme = plUiTheme::Make(false);
     theme.m_AccentInk = plUiColor8(1, 2, 3, 255); // the caret's colour, used by nothing else here
     theme.m_bReducedMotion = bReduced;
     h.SetTheme(theme);
@@ -186,7 +186,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ReducedMotionHoldsProgressStill)
   for (bool bReduced : {false, true})
   {
     plUiWidgetsTestHarness h;
-    plUiTheme theme = plUiTheme::Resolve(false);
+    plUiTheme theme = plUiTheme::Make(false);
     theme.m_bReducedMotion = bReduced;
     h.SetTheme(theme);
 
@@ -196,8 +196,8 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ReducedMotionHoldsProgressStill)
     column.m_bStretch = true;
     auto draw = [&](plUiContext& ui)
     {
-      plUiTable::Draw(ui, ui.GetId("Table"), plUiRect(0, 0, 300, 100), plUiSpan<const plUiTableColumn>(&column, 1), 1, state,
-        [](std::uint32_t, std::uint32_t, const plUiRect&, plUiTableCellContext& ctx) { ctx.ProgressBar(-1.0f, plUiColor8(1, 2, 3, 255)); });
+      plUiTable::Draw(ui, ui.GetId("Table"), plUiRect(0, 0, 300, 100), plUiSpan<const plUiTableColumn>(&column, 1), 1,
+        {.m_DrawCell = [](std::uint32_t, std::uint32_t, const plUiRect&, plUiTableCellContext& ctx) { ctx.ProgressBar(-1.0f, plUiColor8(1, 2, 3, 255)); }}, state);
     };
 
     h.RedrawRequests = 0;
@@ -231,7 +231,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, FocusRingsOnDataWidgets)
     column.m_sLabel = "Name";
     column.m_bStretch = true;
     const std::uint32_t uiRing = TabAndCountFocusRing(h, [&](plUiContext& ui)
-      { plUiTable::Draw(ui, ui.GetId("Table"), plUiRect(10, 10, 300, 200), plUiSpan<const plUiTableColumn>(&column, 1), 0, state, {}); });
+      { plUiTable::Draw(ui, ui.GetId("Table"), plUiRect(10, 10, 300, 200), plUiSpan<const plUiTableColumn>(&column, 1), 0, {}, state); });
     PLUI_TEST_BOOL(h.Ui().HasFocus(h.Ui().GetId("Table")));
     PLUI_TEST_BOOL(uiRing > 0);
   }

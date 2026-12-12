@@ -5,8 +5,8 @@
 #include <UiBase/UiString.h>
 #include <UiWidgets/UiContext.h>
 
-// Interactive controls: buttons, sliders, toggles, checkboxes, radios, text entry, steppers, dropdowns, icon buttons,
-// links and progress bars.
+// Interactive controls: buttons, sliders, toggles, segmented controls, checkboxes, radios, dropdowns, icon buttons,
+// links and progress bars. Text fields and spin boxes are plUiTextEdit and plUiSpinBox (UiTextEdit.cpp).
 
 namespace
 {
@@ -29,11 +29,6 @@ namespace
     return options;
   }
 } // namespace
-
-bool plUiContext::Button(const plUiRect& rect, plUiStringView sLabel, bool bPrimary, plUiStringView sIconPath, bool bDisabled)
-{
-  return Button(GetId(sLabel), rect, sLabel, MakeButtonOptions(bPrimary ? plUiButtonStyle::Primary : plUiButtonStyle::Secondary, sIconPath, bDisabled));
-}
 
 bool plUiContext::Button(plUiId id, const plUiRect& rect, plUiStringView sLabel, bool bPrimary, plUiStringView sIconPath, bool bDisabled)
 {
@@ -232,11 +227,6 @@ namespace
   plUiRect ToggleRowAt(float x, float y) { return plUiRect(x, y, 0.0f, kToggleRowHeight); }
 } // namespace
 
-bool plUiContext::Toggle(float x, float y, plUiStringView sLabel, bool& ref_bValue)
-{
-  return Toggle(GetId(sLabel), ToggleRowAt(x, y), sLabel, ref_bValue);
-}
-
 bool plUiContext::Toggle(plUiId id, float x, float y, plUiStringView sLabel, bool& ref_bValue)
 {
   return Toggle(id, ToggleRowAt(x, y), sLabel, ref_bValue);
@@ -278,12 +268,7 @@ bool plUiContext::Toggle(plUiId id, const plUiRect& rect, plUiStringView sLabel,
   return bFlipped;
 }
 
-bool plUiContext::Segmented(const plUiRect& rect, plUiSpan<const char* const> labels, std::uint32_t& ref_uiIndex)
-{
-  return Segmented(GetId(AddressKey(&ref_uiIndex)), rect, labels, ref_uiIndex);
-}
-
-bool plUiContext::Segmented(plUiId id, const plUiRect& rect, plUiSpan<const char* const> labels, std::uint32_t& ref_uiIndex)
+bool plUiContext::Segmented(plUiId id, const plUiRect& rect, plUiSpan<const plUiStringView> labels, std::uint32_t& ref_uiIndex)
 {
   if (labels.empty())
     return false;
@@ -344,11 +329,6 @@ bool plUiContext::Segmented(plUiId id, const plUiRect& rect, plUiSpan<const char
   return ref_uiIndex != uiBefore;
 }
 
-bool plUiContext::Checkbox(float x, float y, plUiStringView sLabel, bool& ref_bChecked, bool bDisabled)
-{
-  return Checkbox(GetId(sLabel), ToggleRowAt(x, y), sLabel, ref_bChecked, {.m_bDisabled = bDisabled});
-}
-
 bool plUiContext::Checkbox(plUiId id, float x, float y, plUiStringView sLabel, bool& ref_bChecked, bool bDisabled)
 {
   return Checkbox(id, ToggleRowAt(x, y), sLabel, ref_bChecked, {.m_bDisabled = bDisabled});
@@ -387,11 +367,6 @@ bool plUiContext::Checkbox(plUiId id, const plUiRect& rect, plUiStringView sLabe
   const plUiColor8 ink = bDisabled ? m_Theme.m_TextFaint : (bHot ? m_Theme.m_Text : m_Theme.m_TextDim);
   Label(plUiFontSlot::Body, plUiRect(x + 28.0f, y, fLabelW + 6.0f, 20.0f), sLabel, 13.0f, ink);
   return bToggled;
-}
-
-bool plUiContext::Radio(float x, float y, plUiStringView sLabel, std::uint32_t uiOption, std::uint32_t& ref_uiSelected)
-{
-  return Radio(GetId(sLabel), ToggleRowAt(x, y), sLabel, uiOption, ref_uiSelected);
 }
 
 bool plUiContext::Radio(plUiId id, float x, float y, plUiStringView sLabel, std::uint32_t uiOption, std::uint32_t& ref_uiSelected)
@@ -473,232 +448,7 @@ bool plUiContext::Radio(plUiId id, const plUiRect& rect, plUiStringView sLabel, 
   return ref_uiSelected != uiBefore;
 }
 
-bool plUiContext::TextInput(std::uint32_t uiInputId, const plUiRect& rect, plUiString& ref_sText, plUiStringView sPlaceholder, bool bSearch, std::uint32_t uiMaxLength)
-{
-  const bool bHot = IsHot(rect);
-  FocusTabStop(uiInputId);
-  if (bHot)
-    SetCursor(plUiCursor::IBeam);
-
-  // A click inside focuses the field and a click anywhere else unfocuses it, unless the click lands on a higher layer.
-  if (m_Input.WasButtonPressed(plUiMouseButton::Left) && m_iCurrentLayer == GetTopLayer())
-  {
-    if (Hit(rect, m_Input.m_vMousePos) && IsMouseInHitClip())
-      m_uiFocusedInputId = uiInputId;
-    else if (m_uiFocusedInputId == uiInputId)
-      m_uiFocusedInputId = 0;
-  }
-
-  bool bChanged = false;
-  if (m_uiFocusedInputId == uiInputId)
-  {
-    MarkTextInput(uiInputId);
-
-    if (m_Input.WasKeyPressed(plUiKey::Enter))
-      m_uiFocusedInputId = 0;
-
-    if (m_Input.WasKeyPressed(plUiKey::Backspace) && !ref_sText.empty())
-    {
-      plUiUtf8::PopBack(ref_sText);
-      bChanged = true;
-    }
-
-    // Printable ASCII only, so the byte count is also the character count.
-    for (std::uint32_t cp : m_Input.m_TypedChars)
-    {
-      if (cp >= 32 && cp <= 126 && ref_sText.size() < uiMaxLength)
-      {
-        char buf[2] = {static_cast<char>(cp), '\0'};
-        ref_sText.append(buf);
-        bChanged = true;
-      }
-    }
-  }
-
-  // A screen reader's SetValue replaces the text, kept to the length limit.
-  plUiAccessRequest request;
-  if (TakeAccessRequest(uiInputId, plUiAccessAction::SetValue, request))
-  {
-    ref_sText = request.m_sValue;
-    if (static_cast<std::uint32_t>(plUiUtf8::CountCharacters(ref_sText)) > uiMaxLength)
-      plUiUtf8::PopBack(ref_sText, plUiUtf8::CountCharacters(ref_sText) - uiMaxLength);
-    bChanged = true;
-  }
-
-  const bool bFocused = (m_uiFocusedInputId == uiInputId);
-  {
-    // The caret is always at the end of this simple field.
-    const std::int32_t iEnd = static_cast<std::int32_t>(ref_sText.size());
-    Access(uiInputId, plUiAccessRole::TextField, rect)
-      .Name(sPlaceholder)
-      .Text(ref_sText, iEnd, iEnd, iEnd)
-      .Focusable()
-      .Actions(plUiAccessAction::SetValue | plUiAccessAction::Focus);
-  }
-
-  m_pBuilder->AddRect(rect, bFocused ? m_Theme.m_Raised : m_Theme.m_Surface, plUiTheme::Slant(8.0f));
-  m_pBuilder->AddRectOutline(rect, bFocused ? m_Theme.m_AccentInk : (bHot ? m_Theme.m_TextFaint : m_Theme.m_LineStrong), bFocused ? 1.5f : 1.0f, plUiTheme::Slant(8.0f));
-
-  float fTextX = rect.x + 12.0f;
-  float fTextW = rect.width - 24.0f;
-  if (bSearch)
-  {
-    m_pBuilder->AddPath(plUiIcons::kSearch, plUiRect(rect.x + 11.0f, rect.y + rect.height * 0.5f - 6.5f, 13.0f, 13.0f), bFocused ? m_Theme.m_AccentInk : m_Theme.m_TextFaint);
-    fTextX += 20.0f;
-    fTextW -= 20.0f;
-  }
-
-  // The text is clipped short of the clear button when one is shown.
-  const bool bEmpty = ref_sText.empty();
-  m_pBuilder->PushClip(plUiRect(fTextX - 2.0f, rect.y + 2.0f, fTextW - (bSearch && !bEmpty ? 20.0f : 0.0f), rect.height - 4.0f));
-  Label(plUiFontSlot::Body, plUiRect(fTextX, rect.y, fTextW, rect.height), bEmpty ? sPlaceholder : plUiStringView(ref_sText), 13.0f, bEmpty ? m_Theme.m_TextFaint : m_Theme.m_Text);
-
-  // The caret blinks at 1 Hz: visible for the first half of every second. With reduced motion it stays on.
-  if (bFocused && (m_Theme.m_bReducedMotion || (static_cast<std::uint32_t>(m_fTime * 2.0f) & 1u) == 0u))
-  {
-    const float fCaretX = fTextX + (bEmpty ? 0.0f : MeasureTextWidth(plUiFontSlot::Body, ref_sText, 13.0f)) + 1.0f;
-    m_pBuilder->AddRect(plUiRect(fCaretX, rect.y + 8.0f, 1.5f, rect.height - 16.0f), m_Theme.m_AccentInk);
-  }
-  m_pBuilder->PopClip();
-
-  // Printable ASCII only, so the IME stays off for this field.
-  if (bFocused)
-  {
-    const float fCaretX = fTextX + (bEmpty ? 0.0f : MeasureTextWidth(plUiFontSlot::Body, ref_sText, 13.0f)) + 1.0f;
-    SetTextInputCaret(uiInputId, plUiRect(fCaretX, rect.y + 8.0f, 1.5f, rect.height - 16.0f), false);
-  }
-
-  if (bSearch && !bEmpty)
-  {
-    const plUiRect clearBtn(rect.x + rect.width - 28.0f, rect.y + 6.0f, 22.0f, rect.height - 12.0f);
-    const bool bClearHot = IsHot(clearBtn);
-    if (bClearHot)
-      SetCursor(plUiCursor::Arrow);
-    if (WasClicked(clearBtn))
-    {
-      ref_sText.clear();
-      bChanged = true;
-    }
-    m_pBuilder->AddPath(plUiIcons::kClose, plUiRect(clearBtn.x + 6.5f, clearBtn.y + clearBtn.height * 0.5f - 4.5f, 9.0f, 9.0f), bClearHot ? m_Theme.m_Text : m_Theme.m_TextFaint);
-  }
-
-  return bChanged;
-}
-
-bool plUiContext::NumericStepper(const plUiRect& rect, std::int32_t& ref_iValue, std::int32_t iMin, std::int32_t iMax, std::int32_t iStep, plUiStringView sUnit)
-{
-  return NumericStepper(GetId(AddressKey(&ref_iValue)), rect, ref_iValue, iMin, iMax, iStep, sUnit);
-}
-
-bool plUiContext::NumericStepper(plUiId id, const plUiRect& rect, std::int32_t& ref_iValue, std::int32_t iMin, std::int32_t iMax, std::int32_t iStep, plUiStringView sUnit)
-{
-  constexpr float fBtnW = 34.0f;
-  const plUiRect minusRect(rect.x, rect.y, fBtnW, rect.height);
-  const plUiRect plusRect(rect.x + rect.width - fBtnW, rect.y, fBtnW, rect.height);
-  const plUiId minusId = MakeSubId(id, "-");
-  const plUiId plusId = MakeSubId(id, "+");
-
-  bool bFocused = FocusTabStop(id);
-  bool bMinusHot = false;
-  bool bPlusHot = false;
-  const bool bMinus = ButtonBehavior(minusId, minusRect, &bMinusHot);
-  const bool bPlus = ButtonBehavior(plusId, plusRect, &bPlusHot);
-  if (WasPressedOn(minusId) || WasPressedOn(plusId))
-  {
-    SetFocus(id);
-    bFocused = true;
-  }
-
-  const std::int32_t iBefore = ref_iValue;
-  if (bMinus)
-    ref_iValue = plUiMath::Max(iMin, ref_iValue - iStep);
-  if (bPlus)
-    ref_iValue = plUiMath::Min(iMax, ref_iValue + iStep);
-
-  if (bFocused && IsKeyboardLayer())
-  {
-    if (KeyPressed(plUiKey::Down) || KeyPressed(plUiKey::Left))
-      ref_iValue = plUiMath::Max(iMin, ref_iValue - iStep);
-    if (KeyPressed(plUiKey::Up) || KeyPressed(plUiKey::Right))
-      ref_iValue = plUiMath::Min(iMax, ref_iValue + iStep);
-    if (KeyPressed(plUiKey::Home))
-      ref_iValue = iMin;
-    if (KeyPressed(plUiKey::End))
-      ref_iValue = iMax;
-  }
-
-  plUiAccessRequest request;
-  if (TakeAccessRequest(id, plUiAccessAction::Increment | plUiAccessAction::Decrement | plUiAccessAction::SetValue, request))
-  {
-    if (request.m_Action == plUiAccessAction::Increment)
-      ref_iValue = plUiMath::Min(iMax, ref_iValue + iStep);
-    else if (request.m_Action == plUiAccessAction::Decrement)
-      ref_iValue = plUiMath::Max(iMin, ref_iValue - iStep);
-    else
-    {
-      std::int32_t iTyped = ref_iValue;
-      if (request.m_bHasNumber)
-        iTyped = static_cast<std::int32_t>(plUiMath::Round(request.m_fValue));
-      else
-      {
-        if (const std::optional<std::int64_t> iParsed = plUiString8::ParseInt(request.m_sValue))
-          iTyped = static_cast<std::int32_t>(plUiMath::Clamp<std::int64_t>(*iParsed, iMin, iMax));
-      }
-      ref_iValue = plUiMath::Clamp(iTyped, iMin, iMax);
-    }
-  }
-
-  m_pBuilder->AddRect(rect, m_Theme.m_Surface, plUiTheme::Slant(8.0f));
-  m_pBuilder->AddRectOutline(rect, m_Theme.m_LineStrong, 1.0f, plUiTheme::Slant(8.0f));
-  if (bFocused)
-    DrawFocusRing(rect, plUiTheme::Slant(8.0f));
-
-  if (bMinusHot)
-    m_pBuilder->AddRect(plUiRect(minusRect.x + 2.0f, minusRect.y + 2.0f, minusRect.width - 3.0f, minusRect.height - 4.0f), m_Theme.m_Raised, 4.0f);
-  if (bPlusHot)
-    m_pBuilder->AddRect(plUiRect(plusRect.x + 1.0f, plusRect.y + 2.0f, plusRect.width - 3.0f, plusRect.height - 4.0f), m_Theme.m_Raised, 4.0f);
-
-  VLine(rect.x + fBtnW, rect.y + 6.0f, rect.height - 12.0f, m_Theme.m_Line);
-  VLine(rect.x + rect.width - fBtnW, rect.y + 6.0f, rect.height - 12.0f, m_Theme.m_Line);
-
-  Label(plUiFontSlot::SemiBold, minusRect, "-", 16.0f, bMinusHot ? m_Theme.m_Text : m_Theme.m_TextDim, plUiTextHAlign::Center);
-  Label(plUiFontSlot::SemiBold, plusRect, "+", 16.0f, bPlusHot ? m_Theme.m_Text : m_Theme.m_TextDim, plUiTextHAlign::Center);
-
-  plUiString sVal;
-  if (!sUnit.empty())
-    sVal = plUiString8::Format("{} {}", ref_iValue, sUnit);
-  else
-    sVal = plUiString8::Format("{}", ref_iValue);
-  Access(id, plUiAccessRole::SpinButton, rect)
-    .Value(sVal)
-    .Range(ref_iValue, iMin, iMax, iStep)
-    .Focusable()
-    .Actions(plUiAccessAction::Increment | plUiAccessAction::Decrement | plUiAccessAction::SetValue | plUiAccessAction::Focus);
-  Label(plUiFontSlot::Mono, plUiRect(rect.x + fBtnW, rect.y, rect.width - fBtnW * 2.0f, rect.height), sVal, 13.0f, m_Theme.m_Text, plUiTextHAlign::Center);
-  return ref_iValue != iBefore;
-}
-
-bool plUiContext::Dropdown(const plUiRect& rect, plUiSpan<const char* const> items, std::uint32_t& ref_uiSelected, bool& ref_bOpen)
-{
-  const plUiId id = GetId(AddressKey(&ref_uiSelected));
-  const plUiId popupId = MakeSubId(id, "##list");
-  if (ref_bOpen && !IsPopupOpen(popupId) && !WasPopupClosedThisFrame(popupId))
-  {
-    OpenPopup(popupId);
-    m_uiDropdownPopup = 0;
-  }
-  else if (!ref_bOpen && IsPopupOpen(popupId))
-  {
-    // The app closed it.
-    ClosePopup(popupId);
-  }
-
-  Dropdown(id, rect, items, ref_uiSelected);
-  ref_bOpen = IsPopupOpen(popupId);
-  return ref_bOpen;
-}
-
-bool plUiContext::Dropdown(plUiId id, const plUiRect& rect, plUiSpan<const char* const> items, std::uint32_t& ref_uiSelected)
+bool plUiContext::Dropdown(plUiId id, const plUiRect& rect, plUiSpan<const plUiStringView> items, std::uint32_t& ref_uiSelected)
 {
   const plUiId popupId = MakeSubId(id, "##list");
   const std::uint32_t uiCount = items.size();
@@ -749,19 +499,24 @@ bool plUiContext::Dropdown(plUiId id, const plUiRect& rect, plUiSpan<const char*
   if (bFocused && !bOpen)
     DrawFocusRing(rect, plUiTheme::Slant(8.0f));
 
-  const char* szLabel = (uiCount > 0 && ref_uiSelected < uiCount) ? items[ref_uiSelected] : "";
-  Label(plUiFontSlot::Body, plUiRect(rect.x + 12.0f, rect.y, rect.width - 36.0f, rect.height), szLabel, 13.0f, m_Theme.m_Text);
+  const plUiStringView sLabel = (uiCount > 0 && ref_uiSelected < uiCount) ? items[ref_uiSelected] : plUiStringView();
+  Label(plUiFontSlot::Body, plUiRect(rect.x + 12.0f, rect.y, rect.width - 36.0f, rect.height), sLabel, 13.0f, m_Theme.m_Text);
   m_pBuilder->AddPath(plUiIcons::kChevronDown, plUiRect(rect.x + rect.width - 24.0f, rect.y + rect.height * 0.5f - 5.5f, 11.0f, 11.0f), bOpen ? m_Theme.m_AccentInk : m_Theme.m_TextDim);
 
   plUiAccessBuilder combo = Access(id, plUiAccessRole::ComboBox, rect)
-                              .Value(szLabel)
+                              .Value(sLabel)
                               .Expanded(bOpen)
                               .State(plUiAccessState::HasPopup)
                               .Focusable()
                               .Actions(plUiAccessAction::Expand | plUiAccessAction::Collapse | plUiAccessAction::Focus);
 
   if (!bOpen || uiCount == 0)
+  {
+    // The next time the list opens, also by the app's OpenPopup(), its highlight starts again at the selection.
+    if (m_uiDropdownPopup == popupId)
+      m_uiDropdownPopup = 0;
     return ref_uiSelected != uiBefore;
+  }
 
   // The list: one row per item, scrolling beyond the maximum height.
   const float fItemH = m_Theme.m_fPopupItemHeight;
@@ -814,11 +569,10 @@ bool plUiContext::Dropdown(plUiId id, const plUiRect& rect, plUiSpan<const char*
       for (std::int32_t k = 1; k <= n; ++k)
       {
         const std::int32_t i = (hl + k) % n;
-        const char* szItem = items[i];
-        if (szItem == nullptr || szItem[0] == '\0')
+        if (items[i].empty())
           continue;
         std::size_t uiOffset = 0;
-        if (lowerAscii(plUiUtf8::DecodeNext(plUiStringView(szItem), uiOffset)) == uiLower)
+        if (lowerAscii(plUiUtf8::DecodeNext(items[i], uiOffset)) == uiLower)
         {
           hl = i;
           break;
@@ -942,11 +696,6 @@ bool plUiContext::IconButton(plUiId id, const plUiRect& rect, const plUiButtonOp
   if (!bDisabled)
     Tooltip(id, sTooltip);
   return bClicked;
-}
-
-bool plUiContext::Link(const plUiRect& rect, plUiStringView sText)
-{
-  return Link(GetId(sText), rect, sText);
 }
 
 bool plUiContext::Link(plUiId id, const plUiRect& rect, plUiStringView sText)

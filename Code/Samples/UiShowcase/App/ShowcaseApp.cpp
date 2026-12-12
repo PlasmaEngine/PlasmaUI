@@ -28,6 +28,7 @@ bool ShowcaseApp::InitializeResources()
 {
   m_App.SetSubmitCallback(std::bind_front(&ShowcaseApp::SubmitWorldCanvases, this));
   ApplyTheme();
+  m_Controls.Initialize();
   m_Data.Initialize();
   m_Text.Initialize();
   m_Windows.Initialize();
@@ -110,7 +111,6 @@ void ShowcaseApp::OnFrame(plUiContext& ref_ui, const plUiRect& client)
   // The chrome's theme and accent pickers take effect from the next frame.
   ApplyTheme();
   SaveViewSettings();
-  m_bInputFocusedLastFrame = ref_ui.HasAnyFocus();
 
   // The showcase animates continuously while motion is on; otherwise it only redraws on input.
   if (m_bMotion || m_Motion.m_bPlaying)
@@ -134,14 +134,10 @@ void ShowcaseApp::HandleShortcuts()
     if (e.m_bRepeat)
       continue;
 
-    // Escape unwinds one level: it leaves a focused text field (the context drops the focus), otherwise it closes the
-    // dropdown. It never quits.
+    // Escape unwinds one level: it leaves a focused text field or closes the open popup (the context does both). It
+    // never quits.
     if (e.m_Key == plUiKey::Escape)
-    {
-      if (!m_bInputFocusedLastFrame)
-        m_Controls.m_bComboOpen = false;
       continue;
-    }
 
     // F12 shows or hides the accessibility tree over the page, also while a text field has focus.
     if (e.m_Key == plUiKey::F12 && !e.m_Modifiers.m_bCtrl && !e.m_Modifiers.m_bAlt && !e.m_Modifiers.m_bShift)
@@ -193,7 +189,6 @@ void ShowcaseApp::SelectTab(std::uint32_t uiTab)
 {
   m_uiTab = uiTab;
   m_Ui.ClearFocus();
-  m_Controls.m_bComboOpen = false;
 }
 
 void ShowcaseApp::ApplyTheme()
@@ -210,7 +205,7 @@ void ShowcaseApp::ApplyTheme()
 
 plUiTheme ShowcaseApp::GetCurrentTheme() const
 {
-  return plUiTheme::ResolveForSystem(m_bLight, m_Accent, m_DisplaySettings);
+  return plUiTheme::MakeForSystem(m_bLight, m_Accent, m_DisplaySettings);
 }
 
 void ShowcaseApp::ReplayDrawList(const plUiDrawListWriter& drawList, const plUiRect& rect)

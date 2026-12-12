@@ -128,7 +128,7 @@ struct plUiImeComposition
 struct plUiTextInputRequest
 {
   bool m_bActive = false;   ///< a text field holds the keyboard focus
-  bool m_bAllowIme = false; ///< the field accepts composed text (not for passwords, read-only or ASCII-only fields)
+  bool m_bAllowIme = false; ///< the field accepts composed text (not for passwords or read-only fields)
   plUiRect m_CaretRect = plUiRect(0, 0, 0, 0); ///< the caret in logical pixels
 
   bool operator==(const plUiTextInputRequest& rhs) const { return m_bActive == rhs.m_bActive && m_bAllowIme == rhs.m_bAllowIme && m_CaretRect == rhs.m_CaretRect; }

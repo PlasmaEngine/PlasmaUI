@@ -3,6 +3,7 @@
 
 #include <UiWidgetsTest/UiWidgetsTestPCH.h>
 
+#include <UiWidgets/UiTextEdit.h>
 #include <UiWidgetsTest/UiWidgetsTestHarness.h>
 
 // Every interactive widget can be reached with Tab and used without a mouse, with the keys the WAI-ARIA authoring
@@ -82,15 +83,16 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, KeyboardRangesAndChoices)
   float fValue = 50.0f;
   std::uint32_t uiSegment = 0;
   std::uint32_t uiRadio = 0;
-  std::int32_t iStepper = 5;
-  const char* segments[] = {"One", "Two", "Three", "Four"};
+  std::int32_t iSpin = 5;
+  plUiSpinBoxState spinState;
+  const plUiStringView segments[] = {"One", "Two", "Three", "Four"};
   auto frame = [&](plUiContext& ui) {
     ui.Slider(ui.GetId("Slider"), plUiRect(10, 10, 200, 40), "Value", fValue, 0.0f, 100.0f);
     ui.Segmented(ui.GetId("Segmented"), plUiRect(10, 60, 300, 30), segments, uiSegment);
     ui.Radio(ui.GetId("RadioA"), plUiRect(10, 100, 200, 20), "A", 0, uiRadio);
     ui.Radio(ui.GetId("RadioB"), plUiRect(10, 130, 200, 20), "B", 1, uiRadio);
     ui.Radio(ui.GetId("RadioC"), plUiRect(10, 160, 200, 20), "C", 2, uiRadio);
-    ui.NumericStepper(ui.GetId("Stepper"), plUiRect(10, 200, 120, 30), iStepper, 0, 10, 1);
+    plUiSpinBox::Draw(ui, ui.GetId("Spin"), plUiRect(10, 200, 120, 30), spinState, iSpin, {.m_fMin = 0.0, .m_fMax = 10.0});
   };
 
   // Slider: arrows step, Home and End reach the limits.
@@ -121,17 +123,16 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, KeyboardRangesAndChoices)
   Press(h, plUiKey::Up, frame);
   PLUI_TEST_INT(uiRadio, 0);
 
-  // Stepper: Up and Down step, Home and End reach the limits.
-  PLUI_TEST_BOOL(TabTo(h, h.Ui().GetId("Stepper"), frame));
+  // Spin box: Up and Down step, within the limits. Home and End belong to its text.
+  PLUI_TEST_BOOL(TabTo(h, h.Ui().GetId("Spin"), frame));
   Press(h, plUiKey::Up, frame);
-  PLUI_TEST_INT(iStepper, 6);
+  PLUI_TEST_INT(iSpin, 6);
   Press(h, plUiKey::Down, frame);
   Press(h, plUiKey::Down, frame);
-  PLUI_TEST_INT(iStepper, 4);
-  Press(h, plUiKey::End, frame);
-  PLUI_TEST_INT(iStepper, 10);
-  Press(h, plUiKey::Home, frame);
-  PLUI_TEST_INT(iStepper, 0);
+  PLUI_TEST_INT(iSpin, 4);
+  for (int i = 0; i < 8; ++i)
+    Press(h, plUiKey::Up, frame);
+  PLUI_TEST_INT(iSpin, 10);
 }
 
 PLUI_CREATE_SIMPLE_TEST(UiWidgets, KeyboardDropdown)
@@ -139,7 +140,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, KeyboardDropdown)
   plUiWidgetsTestHarness h;
 
   std::uint32_t uiSelected = 0;
-  const char* items[] = {"Red", "Green", "Blue"};
+  const plUiStringView items[] = {"Red", "Green", "Blue"};
   auto frame = [&](plUiContext& ui) { ui.Dropdown(ui.GetId("Dropdown"), plUiRect(10, 10, 150, 30), items, uiSelected); };
 
   PLUI_TEST_BOOL(TabTo(h, h.Ui().GetId("Dropdown"), frame));

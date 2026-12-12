@@ -23,9 +23,22 @@ struct plUiToast
   plUiToastKind m_Kind = plUiToastKind::Info;
   plUiString m_sText;
   plUiString m_sAction;            ///< a link after the text, such as "Show". Empty shows none.
-  plUiFunction<void()> m_OnAction; ///< runs when the link is clicked; the toast closes then
+  plUiFunction<void()> m_OnAction; ///< runs when the link is clicked; see plUiToastDesc::m_OnAction
   float m_fDuration = 5.0f;      ///< seconds it stays up; 0 or less keeps it until it is closed
   float m_fElapsed = 0.0f;       ///< seconds it has been shown without the mouse over it
+};
+
+/// \brief What plUiToastStack::Show() shows. The stack copies the text and the action.
+struct plUiToastDesc
+{
+  plUiStringView m_sText;
+  plUiToastKind m_Kind = plUiToastKind::Info;
+  float m_fDuration = 5.0f; ///< seconds it stays up; 0 or less keeps it until it is closed
+  plUiStringView m_sAction; ///< a link after the text, such as "Show". Empty shows none.
+
+  /// Runs inside plUiToastStack::Draw() when the link is clicked, and the toast closes then. The stack keeps the
+  /// function until the toast closes, expires, is dismissed or is dropped, so its captures need to live that long.
+  plUiFunction<void()> m_OnAction;
 };
 
 /// \brief App-owned stack of timed notifications ("toasts") shown in the bottom-right corner of an area.
@@ -37,14 +50,16 @@ class PLUI_WIDGETS_API plUiToastStack
 {
 public:
   /// Adds a toast and returns its id. Beyond m_uiMaxCount the oldest toasts are dropped.
-  std::uint32_t Show(plUiStringView sText, plUiToastKind kind = plUiToastKind::Info, float fDurationSeconds = 5.0f, plUiStringView sAction = plUiStringView(),
-    plUiFunction<void()> onAction = plUiFunction<void()>());
+  std::uint32_t Show(const plUiToastDesc& desc);
+
+  /// Adds a toast of kind with the default duration and no action, and returns its id.
+  std::uint32_t Show(plUiStringView sText, plUiToastKind kind = plUiToastKind::Info);
 
   /// Closes toast uiId. Returns whether it was shown.
   bool Dismiss(std::uint32_t uiId);
   void Clear() { m_Toasts.clear(); }
 
-  std::uint32_t GetCount() const { return m_Toasts.size(); }
+  std::uint32_t GetCount() const { return static_cast<std::uint32_t>(m_Toasts.size()); }
   const plUiToast& GetToast(std::uint32_t uiIndex) const { return m_Toasts[uiIndex]; }
 
   /// Draws the toasts stacked upwards from the bottom-right corner of area, advances their timers and removes the

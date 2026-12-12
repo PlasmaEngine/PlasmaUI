@@ -5,6 +5,7 @@
 #include <UiBase/UiMath.h>
 #include <UiCore/Text/UiTextLayout.h>
 #include <UiWidgets/UiContext.h>
+#include <UiWidgets/UiTextEdit.h>
 
 #include <cstring>
 

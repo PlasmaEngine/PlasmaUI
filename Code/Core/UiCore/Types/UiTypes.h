@@ -85,7 +85,8 @@ enum class plUiAnimationMode : std::uint8_t
 };
 
 
-enum class plUiAnimEasing : std::uint8_t
+/// \brief The curve of the segment that starts at a plUiAnimationKey.
+enum class plUiAnimationEasing : std::uint8_t
 {
   Linear,
   EaseIn,
@@ -119,6 +120,9 @@ enum class plUiStateVisibility : std::uint8_t
 
 /// \brief An action executed by a parent document when an event is raised inside one of
 /// its sub-document placements.
+///
+/// \experimental Authored-document data only: nothing in Plasma UI reads it yet, and its shape
+/// (including plUiEventAction::m_Value) may change before 1.0.
 enum class plUiEventActionType : std::uint8_t
 {
   SetState, ///< Set Entry to Value on the canvas blackboard stack (the default).
@@ -130,6 +134,8 @@ enum class plUiEventActionType : std::uint8_t
 
 
 /// \brief One action in a plUiEventReaction.
+///
+/// \experimental See plUiEventActionType.
 struct plUiEventAction
 {
   plUiEventActionType m_Type = plUiEventActionType::SetState;
@@ -140,6 +146,8 @@ struct plUiEventAction
 };
 
 /// \brief A child event and the parent-scoped actions it invokes.
+///
+/// \experimental See plUiEventActionType.
 struct plUiEventReaction
 {
   plUiString m_sEvent;
@@ -164,6 +172,7 @@ enum class plUiPathFillRule : std::uint8_t
 
 
 /// \brief When a touch control shows.
+/// \experimental Touch controls are outside the semantic versioning promise: they may change in a minor version.
 enum class plUiTouchControlVisibility : std::uint8_t
 {
   Always,
@@ -173,6 +182,7 @@ enum class plUiTouchControlVisibility : std::uint8_t
 
 
 /// \brief The input slots a touch joystick drives.
+/// \experimental See plUiTouchControlVisibility.
 enum class plUiTouchStickOutput : std::uint8_t
 {
   TouchStickLeft, ///< touch_stick_left_negx / posx / negy / posy (the default)

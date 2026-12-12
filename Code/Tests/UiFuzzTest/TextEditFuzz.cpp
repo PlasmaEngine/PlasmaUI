@@ -75,8 +75,8 @@ PLUI_CREATE_SIMPLE_TEST(Fuzz, TextEdit)
     options.m_bEnterCommits = fuzz.Chance(70);
     options.m_fFontSize = fuzz.Chance(5) ? fuzz.Float(0.0f, 0.5f) : fuzz.Float(6.0f, 40.0f);
     options.m_fPaddingX = fuzz.Float(0.0f, 30.0f);
-    state.m_uiMaxLength = fuzz.Chance(30) ? fuzz.Below(12) : 0;
-    state.m_uiMaxUndo = fuzz.Below(8);
+    options.m_uiMaxLength = fuzz.Chance(30) ? fuzz.Below(12) : 0;
+    options.m_uiMaxUndo = fuzz.Below(8);
 
     plUiRect rect(fuzz.Float(0.0f, 40.0f), fuzz.Float(0.0f, 40.0f), fuzz.Float(0.0f, 300.0f), fuzz.Float(0.0f, 40.0f));
     if (fuzz.Chance(3))
@@ -137,8 +137,8 @@ PLUI_CREATE_SIMPLE_TEST(Fuzz, TextEdit)
           switch (fuzz.Below(6))
           {
             case 0: state.MoveCaret(fuzz.U32() % (state.m_sText.size() + 8), fuzz.Chance(50)); break;
-            case 1: RandomText(fuzz, sText); state.InsertText(sText, options.m_Filter); break;
-            case 2: state.Delete(fuzz.Chance(50), fuzz.Chance(50)); break;
+            case 1: RandomText(fuzz, sText); state.InsertText(sText, options); break;
+            case 2: state.Delete(fuzz.Chance(50), fuzz.Chance(50), options); break;
             case 3: state.Undo(); break;
             case 4: state.Redo(); break;
             default: state.SelectAll(); break;
@@ -169,7 +169,7 @@ PLUI_CREATE_SIMPLE_TEST(Fuzz, TextEdit)
         break;
       if (!fuzz.Check(IsBoundary(s, state.m_uiCaret) && IsBoundary(s, state.m_uiAnchor), "caret and anchor on character boundaries"))
         break;
-      if (!fuzz.Check(state.m_Undo.size() <= plUiMath::Max(state.m_uiMaxUndo, 1u), "undo history within m_uiMaxUndo"))
+      if (!fuzz.Check(state.GetUndoCount() <= plUiMath::Max(options.m_uiMaxUndo, 1u), "undo history within m_uiMaxUndo"))
         break;
       if (!fuzz.Check(IsOutputSane(h.Output()), "draw output finite and indices in range"))
         break;

@@ -47,8 +47,8 @@ struct plUiDirectoryChange
 
 /// \brief Watches a folder on a background thread and delivers the changes to the UI thread in batches.
 ///
-/// Changes are posted to a plUiTaskQueue (plUiApp::GetTaskQueue()), so m_OnChanges runs on the thread that runs the
-/// queue. Changes that arrive close together are delivered as one batch. The same file may appear more than once in a
+/// Changes are posted to a plUiTaskQueue (plUiApp::GetTaskQueue()), so the changes callback runs on the thread that
+/// runs the queue. Changes that arrive close together are delivered as one batch. The same file may appear more than once in a
 /// batch, and the operating system may drop changes when very many arrive at once.
 ///
 /// Only on platforms with a directory watcher (PLUI_SUPPORTS_DIRECTORY_WATCHER): not in the browser.
@@ -60,7 +60,12 @@ public:
   explicit plUiDirectoryWatcher(plUiTaskQueue& ref_queue);
   ~plUiDirectoryWatcher();
 
-  plUiFunction<void(plUiSpan<const plUiDirectoryChange> changes)> m_OnChanges;
+  /// A batch of changes.
+  using ChangesCallback = plUiFunction<void(plUiSpan<const plUiDirectoryChange> changes)>;
+
+  /// Sets the callback for each batch of changes. Set it before Start(): while watching it can only be cleared (an empty
+  /// function).
+  void SetChangesCallback(ChangesCallback onChanges);
 
   /// Starts watching sAbsoluteFolder for the changes in whatToWatch (plUiDirectoryWatch flags). A watch that is already
   /// running is stopped first.
@@ -78,6 +83,7 @@ private:
 
   plUiTaskQueue& m_Queue;
   std::shared_ptr<plUiDirectoryWatcherShared> m_pShared;
+  ChangesCallback m_OnChanges;
 };
 
 #endif

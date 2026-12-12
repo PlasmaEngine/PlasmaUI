@@ -47,7 +47,7 @@ public:
   static bool IsSystemLightTheme();
 
   /// Higher contrast and reduced motion from the desktop's settings portal (GNOME and KDE). Pass the result to
-  /// plUiTheme::ResolveForSystem(). plUiWindowEvents::m_bSystemThemeChanged reports when either changes.
+  /// plUiTheme::MakeForSystem(). plUiWindowEvents::m_bSystemThemeChanged reports when either changes.
   static plUiDisplaySettings GetDisplaySettings();
 
   /// Shows a message box (zenity or kdialog) and returns the button the user chose. Without either, logs the message

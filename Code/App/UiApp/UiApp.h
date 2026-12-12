@@ -8,11 +8,11 @@
 #include <UiBase/UiBaseDLL.h>
 #include <UiBase/UiRect.h>
 #include <atomic>
+#include <memory>
 #include <UiBase/UiTime.h>
 #include <UiApp/UiAppDLL.h>
 #include <UiApp/UiAppPlatform.h>
 #include <UiApp/UiAppSettings.h>
-#include <UiApp/UiFrameScheduler.h>
 #include <UiApp/UiTaskQueue.h>
 #include <UiCore/Drawing/UiDrawBuilder.h>
 #include <UiCore/Drawing/UiDrawData.h>
@@ -20,7 +20,12 @@
 #include <UiWidgets/UiContext.h>
 #include <UiWidgets/UiTheme.h>
 
+class plUiFrameScheduler;
+
 /// \brief Startup options for plUiApp. Sizes are in logical pixels.
+///
+/// The strings and the span are views: plUiApp only reads them during Startup() and keeps no reference to them, so
+/// what they point to only has to outlive that call.
 struct plUiAppDesc
 {
   plUiStringView m_sTitle = "Plasma UI";
@@ -126,7 +131,7 @@ public:
 
   /// Called on the UI thread when the system switches between light and dark app colours, or changes high contrast or
   /// reduced motion, with the light setting (see plUiPlatformShell::IsSystemLightTheme()). Apps that match the system
-  /// theme resolve and set their theme in it, with plUiTheme::ResolveForSystem() and
+  /// theme make and set their theme in it, with plUiTheme::MakeForSystem() and
   /// plUiPlatformShell::GetDisplaySettings().
   using SystemThemeCallback = plUiFunction<void(bool bLight)>;
   void SetSystemThemeCallback(SystemThemeCallback onChange) { m_OnSystemTheme = onChange; }
@@ -142,9 +147,13 @@ public:
   // --- Accessors ---
 
   plUiAppWindow& GetWindow() { return m_Window; }
+  const plUiAppWindow& GetWindow() const { return m_Window; }
   plUiAppBackend& GetBackend() { return m_Backend; }
+  const plUiAppBackend& GetBackend() const { return m_Backend; }
   plUiContext& GetContext() { return m_Context; }
+  const plUiContext& GetContext() const { return m_Context; }
   plUiAppSettings& GetSettings() { return m_Settings; }
+  const plUiAppSettings& GetSettings() const { return m_Settings; }
   const plUiAppStats& GetStats() const { return m_Stats; }
 
   /// The main canvas of the frame being built or last built.
@@ -206,7 +215,7 @@ private:
   plUiArray<std::uint32_t> m_Codepoints;
 
   plUiTaskQueue m_Tasks;
-  plUiFrameScheduler m_Scheduler;
+  std::unique_ptr<plUiFrameScheduler> m_pScheduler;
   plUiArray<Timer> m_Timers;
   std::uint32_t m_uiNextTimerId = 1;
 

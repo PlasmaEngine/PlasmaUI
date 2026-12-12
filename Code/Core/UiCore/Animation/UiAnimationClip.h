@@ -7,12 +7,12 @@
 #include <UiCore/Types/UiTypes.h>
 #include <UiCore/UiCoreDLL.h>
 
-/// \brief Which channel of an element a plUiAnimTrack animates.
+/// \brief Which channel of an element a plUiAnimationTrack animates.
 ///
 /// All channels are relative to the authored state: offsets add pixels to the laid-out
 /// rect (children follow), opacity/scale multiply the element's own visuals, tint
 /// multiplies the visual color.
-struct PLUI_CORE_API plUiAnimTarget
+struct PLUI_CORE_API plUiAnimationTarget
 {
   using StorageType = std::uint8_t;
 
@@ -34,7 +34,7 @@ struct PLUI_CORE_API plUiAnimTarget
 
 
 /// \brief How a playing plUiAnimationClip behaves at the end of its duration.
-struct PLUI_CORE_API plUiClipLoopMode
+struct PLUI_CORE_API plUiAnimationLoopMode
 {
   using StorageType = std::uint8_t;
 
@@ -49,16 +49,16 @@ struct PLUI_CORE_API plUiClipLoopMode
 };
 
 
-/// \brief A keyframe on a plUiAnimTrack.
+/// \brief A keyframe on a plUiAnimationTrack.
 ///
 /// The easing shapes the segment that STARTS at this key. Float targets read Value,
 /// the Tint target reads Color.
-struct plUiAnimKey
+struct plUiAnimationKey
 {
   float m_fTime = 0.0f;  ///< seconds from the clip start
   float m_fValue = 0.0f; ///< for float targets (OffsetX/Y in px, Opacity/Scale as factor)
   plUiColor m_Color = plUiColor::White();
-  plUiAnimEasing m_Easing = plUiAnimEasing::EaseInOut;
+  plUiAnimationEasing m_Easing = plUiAnimationEasing::EaseInOut;
 };
 
 /// \brief One property track of a plUiAnimationClip: a keyed channel on one element.
@@ -66,11 +66,11 @@ struct plUiAnimKey
 /// The element is referenced by its Name (first match in the document tree). Keys are
 /// evaluated piecewise: before the first key the first key's value holds, after the last
 /// key the last key's value holds.
-struct plUiAnimTrack
+struct plUiAnimationTrack
 {
   plUiString m_sElement; ///< Name of the animated element
-  plUiAnimTarget::Enum m_Target = plUiAnimTarget::Default;
-  plUiArray<plUiAnimKey> m_Keys; ///< not required to be sorted (playback sorts)
+  plUiAnimationTarget::Enum m_Target = plUiAnimationTarget::Default;
+  plUiArray<plUiAnimationKey> m_Keys; ///< not required to be sorted (playback sorts)
 };
 
 /// \brief A named keyframe animation clip of a UI Document ("lite" clips: intro slides,
@@ -90,7 +90,7 @@ struct plUiAnimationClip
   plUiString m_sPlayOnEvent;   ///< click-event identifier that starts the clip (optional)
   plUiString m_sEntryBinding;  ///< blackboard entry driving the clip (optional)
   plUiAnimationMode m_Mode = plUiAnimationMode::Trigger; ///< how EntryBinding drives playback
-  plUiClipLoopMode::Enum m_LoopMode = plUiClipLoopMode::Default;
+  plUiAnimationLoopMode::Enum m_LoopMode = plUiAnimationLoopMode::Default;
 
-  plUiArray<plUiAnimTrack> m_Tracks;
+  plUiArray<plUiAnimationTrack> m_Tracks;
 };

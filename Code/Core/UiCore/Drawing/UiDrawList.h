@@ -14,6 +14,8 @@
 /// \brief The commands of a draw list drawing, in the order they are stored.
 ///
 /// The values are part of the stored format: a new command takes a new value, and an existing one never changes.
+/// \experimental The draw list (plUiDrawCommand, plUiDrawListWriter, plUiDrawListReader and the bytes they store) is
+/// outside the semantic versioning promise: its stored format may change in a minor version.
 enum class plUiDrawCommand : std::uint8_t
 {
   Rect = 0,               ///< x, y, w, h, colour, corner radius
@@ -36,6 +38,7 @@ enum class plUiDrawCommand : std::uint8_t
 ///
 /// The functions take the same names, parameters and defaults as the plUiDrawBuilder functions that replay them.
 /// The stored bytes start with kVersion; plUiDrawListReader reads nothing from data of another version.
+/// \experimental See plUiDrawCommand.
 class PLUI_CORE_API plUiDrawListWriter
 {
 public:
@@ -101,6 +104,7 @@ private:
 ///
 /// It reads the bytes in place, so they must stay valid and unchanged while the reader is used. Data of another
 /// format version (see plUiDrawListWriter::kVersion) reads as empty.
+/// \experimental See plUiDrawCommand.
 class PLUI_CORE_API plUiDrawListReader
 {
 public:

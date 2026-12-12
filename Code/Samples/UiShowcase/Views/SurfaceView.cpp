@@ -128,7 +128,7 @@ void SurfaceView::DrawShapeControls(float fX, float fTop, float fWidth)
   m_Ui.Slider(WidgetBorder, column.Take(44.0f), "Border", m_fBorder, 0.0f, 14.0f, "px");
   m_Ui.Slider(WidgetShadow, column.Take(44.0f), "Shadow softness", m_fShadow, 0.0f, 60.0f, "px");
   column.Space(8.0f);
-  m_Ui.Toggle(fX, column.Take(20.0f).y, "Round two opposite corners only", m_bSlantOnly);
+  m_Ui.Toggle(m_Ui.GetId("surface.slant"), column.Take(20.0f), "Round two opposite corners only", m_bSlantOnly);
 }
 
 void SurfaceView::DrawAccentPresets(float fX, float fTop, float fWidth)
@@ -161,7 +161,7 @@ void SurfaceView::DrawAccentPresets(float fX, float fTop, float fWidth)
       b.AddRectOutline(ring, T.m_TextFaint, 1.0f, plUiTheme::Slant(8.0f));
   }
 
-  // The hovered preset's name, or the current one's, as the enum value an app passes to plUiTheme::Resolve.
+  // The hovered preset's name, or the current one's, as the enum value an app passes to plUiTheme::Make.
   char szName[48];
   const plUiStringView sName = plUiString8::FormatTo(szName, "plUiAccent::{}", plUiTheme::GetAccentPreset(shown).m_sName);
   m_Ui.Label(plUiFontSlot::Body, plUiRect(fX, fTop, fWidth, 20.0f), "Accent presets", T.m_fFontSize, T.m_TextDim);

@@ -219,13 +219,13 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, CanvasPanZoomAndNodeDrag)
 
   // The helpers: zoom about a view point, frame a rect, pan to show one.
   state = plUiCanvasState();
-  plUiContext::ZoomCanvas(state, 2.0f, plUiVec2(100, 100));
+  state.Zoom(2.0f, plUiVec2(100, 100));
   PLUI_TEST_FLOAT(state.m_vPan.x, 50.0f, 0.01f);
-  plUiContext::FrameCanvas(state, plUiRect(0, 0, 800, 600), plUiVec2(400, 300), 0.0f);
+  state.Frame(plUiRect(0, 0, 800, 600), plUiVec2(400, 300), 0.0f);
   PLUI_TEST_FLOAT(state.m_fZoom, 0.5f, 0.001f);
   PLUI_TEST_FLOAT(state.m_vPan.x, 0.0f, 0.01f);
   PLUI_TEST_FLOAT(state.m_vPan.y, 0.0f, 0.01f);
-  plUiContext::PanCanvasToShow(state, plUiRect(900, 0, 100, 100), plUiVec2(400, 300));
+  state.PanToShow(plUiRect(900, 0, 100, 100), plUiVec2(400, 300));
   PLUI_TEST_FLOAT(state.m_vPan.x, 200.0f, 0.01f);
 }
 
@@ -262,15 +262,6 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ScrollThumbDragTrackAndWheel)
   h.Frame(frame);
   PLUI_TEST_FLOAT(vScroll.y, 690.0f, 0.01f);
 
-  // The old signature still works.
-  float fScrollY = 0.0f;
-  h.Input.m_vWheel = plUiVec2(0, -120);
-  h.Frame([&](plUiContext& ui) {
-    ui.BeginScrollArea(plUiRect(0, 0, 200, 100), 400.0f, fScrollY);
-    ui.EndScrollArea();
-  });
-  PLUI_TEST_FLOAT(fScrollY, 120.0f, 0.01f);
-
   float fView = 0.0f;
   plUiContext::ScrollToMakeVisible(fView, 100.0f, 250.0f, 20.0f);
   PLUI_TEST_FLOAT(fView, 170.0f, 0.001f);
@@ -281,10 +272,14 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ScrollThumbDragTrackAndWheel)
 PLUI_CREATE_SIMPLE_TEST(UiWidgets, DropdownKeyboardSelect)
 {
   plUiWidgetsTestHarness h;
-  const char* const items[] = {"Apple", "Banana", "Cherry", "Date"};
+  const plUiStringView items[] = {"Apple", "Banana", "Cherry", "Date"};
   std::uint32_t uiSelected = 0;
   bool bOpen = false;
-  auto frame = [&](plUiContext& ui) { ui.Dropdown(plUiRect(10, 10, 200, 32), std::span(items), uiSelected, bOpen); };
+  auto frame = [&](plUiContext& ui) {
+    const plUiId id = ui.GetId("fruit");
+    ui.Dropdown(id, plUiRect(10, 10, 200, 32), items, uiSelected);
+    bOpen = ui.IsPopupOpen(plUiContext::MakeSubId(id, "##list"));
+  };
 
   h.Frame(frame);
   h.Key(plUiKey::Tab);
@@ -341,15 +336,15 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ControlsKeyboard)
   std::uint32_t uiRadio = 0;
   std::uint32_t uiSeg = 0;
   int iClicks = 0;
-  const char* const segs[] = {"One", "Two", "Three"};
+  const plUiStringView segs[] = {"One", "Two", "Three"};
   auto frame = [&](plUiContext& ui) {
-    if (ui.Button(plUiRect(10, 10, 100, 30), "Go"))
+    if (ui.Button(ui.GetId("Go"), plUiRect(10, 10, 100, 30), "Go"))
       ++iClicks;
-    ui.Checkbox(10, 50, "Check", bChecked);
-    ui.Radio(10, 80, "A", 0, uiRadio);
-    ui.Radio(10, 100, "B", 1, uiRadio);
-    ui.Radio(10, 120, "C", 2, uiRadio);
-    ui.Segmented(plUiRect(10, 150, 300, 30), std::span(segs), uiSeg);
+    ui.Checkbox(ui.GetId("Check"), plUiRect(10, 50, 0, 20), "Check", bChecked);
+    ui.Radio(ui.GetId("A"), plUiRect(10, 80, 0, 20), "A", 0, uiRadio);
+    ui.Radio(ui.GetId("B"), plUiRect(10, 100, 0, 20), "B", 1, uiRadio);
+    ui.Radio(ui.GetId("C"), plUiRect(10, 120, 0, 20), "C", 2, uiRadio);
+    ui.Segmented(ui.GetId("segs"), plUiRect(10, 150, 300, 30), segs, uiSeg);
   };
 
   h.Frame(frame);
@@ -421,7 +416,11 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, LayoutHelpers)
   const plUiRect cell = grid.Cell(2, 1);
   PLUI_TEST_FLOAT(cell.x, 140.0f, 0.001f);
   PLUI_TEST_FLOAT(cell.y, 80.0f, 0.001f);
-  PLUI_TEST_FLOAT(grid.Cell(0, 0, 2).width, 210.0f, 0.001f);
+  // Spans come in the same order as the position: rows, then columns.
+  PLUI_TEST_FLOAT(grid.Cell(0, 0, 1, 2).width, 210.0f, 0.001f);
+  PLUI_TEST_FLOAT(grid.Cell(0, 0, 1, 2).height, 30.0f, 0.001f);
+  PLUI_TEST_FLOAT(grid.Cell(0, 1, 2).width, 80.0f, 0.001f);
+  PLUI_TEST_FLOAT(grid.Cell(0, 1, 2).height, 65.0f, 0.001f);
 
   // The form's label column fits the widest label: "Output folder" is 13 glyphs of 6.5 px (one space of 3.25 px).
   plUiWidgetsTestHarness h;
@@ -444,7 +443,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ScrollAreaWithoutFrameAndTextMeasure)
   float fFramedTop = 0.0f;
   float fPlainTop = 0.0f;
   h.Frame([&](plUiContext& ui) {
-    fFramedTop = ui.BeginScrollArea(plUiRect(10, 20, 200, 100), 50.0f, fScrollY);
+    fFramedTop = ui.BeginScrollArea(ui.GetId("framed"), plUiRect(10, 20, 200, 100), 50.0f, fScrollY).y;
     ui.EndScrollArea();
   });
   h.Frame([&](plUiContext& ui) {

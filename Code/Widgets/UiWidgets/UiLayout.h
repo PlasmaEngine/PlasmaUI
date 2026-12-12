@@ -26,7 +26,9 @@ struct plUiSize
   float m_fValue = 1.0f; ///< size for Fixed, share of the leftover space for Weight
   float m_fMin = 0.0f;
   float m_fMax = 1.0e9f;
-  plUiFunction<float()> m_Measure; ///< content size of an Auto slot
+  /// Content size of an Auto slot. ComputeSizes(), SplitRow() and SplitColumn() call it while they run; the size keeps
+  /// it, so its captures need to live as long as the plUiSize (usually a local array built for one call).
+  plUiFunction<float()> m_Measure;
 
   static plUiSize Fixed(float fSize)
   {
@@ -83,17 +85,24 @@ namespace plUiLayout
     /// Gives each row its own height. Rows past the end of rowHeights use the default row height.
     void SetRowHeights(plUiSpan<const float> rowHeights);
 
-    /// The rect of a cell, spanning uiColSpan columns and uiRowSpan rows including the gaps between them.
-    plUiRect Cell(std::uint32_t uiRow, std::uint32_t uiColumn, std::uint32_t uiColSpan = 1, std::uint32_t uiRowSpan = 1) const;
+    /// The rect of a cell, spanning uiRowSpan rows and uiColumnSpan columns including the gaps between them. The spans come
+    /// in the same order as the position: rows first.
+    plUiRect Cell(std::uint32_t uiRow, std::uint32_t uiColumn, std::uint32_t uiRowSpan = 1, std::uint32_t uiColumnSpan = 1) const;
 
     float GetRowTop(std::uint32_t uiRow) const;
     float GetRowHeight(std::uint32_t uiRow) const;
-    std::uint32_t GetColumnCount() const { return m_ColumnX.size(); }
+    std::uint32_t GetColumnCount() const { return static_cast<std::uint32_t>(m_ColumnX.size()); }
+
+    /// The left edge and the width of column uiColumn (less than GetColumnCount()).
+    float GetColumnX(std::uint32_t uiColumn) const { return m_ColumnX[uiColumn]; }
+    float GetColumnWidth(std::uint32_t uiColumn) const { return m_ColumnW[uiColumn]; }
 
     plUiRect m_Bounds;
     float m_fRowHeight = 28.0f;
     float m_fGapX = 8.0f;
     float m_fGapY = 8.0f;
+
+  private:
     plUiSmallArray<float, 8> m_ColumnX;
     plUiSmallArray<float, 8> m_ColumnW;
     plUiSmallArray<float, 16> m_RowHeights;
@@ -196,10 +205,10 @@ namespace plUiLayout
     }
 
     void Space(float fPixels) { m_fCursorY += fPixels; }
-    float RemainingHeight() const { return plUiMath::Max(0.0f, m_Bounds.y + m_Bounds.height - m_fCursorY); }
+    float GetRemainingHeight() const { return plUiMath::Max(0.0f, m_Bounds.y + m_Bounds.height - m_fCursorY); }
     plUiRect TakeRemaining()
     {
-      const float h = RemainingHeight();
+      const float h = GetRemainingHeight();
       return Take(h);
     }
   };
@@ -226,10 +235,10 @@ namespace plUiLayout
     }
 
     void Space(float fPixels) { m_fCursorX += fPixels; }
-    float RemainingWidth() const { return plUiMath::Max(0.0f, m_Bounds.x + m_Bounds.width - m_fCursorX); }
+    float GetRemainingWidth() const { return plUiMath::Max(0.0f, m_Bounds.x + m_Bounds.width - m_fCursorX); }
     plUiRect TakeRemaining()
     {
-      const float w = RemainingWidth();
+      const float w = GetRemainingWidth();
       return Take(w);
     }
   };

@@ -226,7 +226,7 @@ struct plUiAccessEvent
 class PLUI_WIDGETS_API plUiAccessFrame
 {
 public:
-  std::uint32_t GetCount() const { return m_Nodes.size(); }
+  std::uint32_t GetCount() const { return static_cast<std::uint32_t>(m_Nodes.size()); }
   bool IsEmpty() const { return m_Nodes.empty(); }
   const plUiAccessNode& GetNode(std::uint32_t uiIndex) const { return m_Nodes[uiIndex]; }
   plUiSpan<const plUiAccessNode> GetNodes() const { return m_Nodes; }
@@ -386,7 +386,7 @@ struct plUiAccessRequest
 ///
 /// Building happens on the UI thread: Begin(), then Add() for every node (nested with PushParent() and PopParent()),
 /// then End(). End() links the nodes, compares them with the last published frame by id, and publishes the new frame
-/// with its events. Bridges that answer on other threads lock GetMutex() while they read GetPublished(); the UI thread
+/// with its events. Bridges that answer on other threads hold Lock() while they read GetPublished(); the UI thread
 /// may read it without locking.
 class PLUI_WIDGETS_API plUiAccessTree
 {
@@ -428,9 +428,14 @@ public:
   /// Finishes the frame: links nodes, compares with the last frame and publishes it.
   void End();
 
-  /// The last published frame. Lock GetMutex() while reading it from a thread other than the UI thread.
+  /// The last published frame. Hold Lock() while reading it from a thread other than the UI thread.
   const plUiAccessFrame& GetPublished() const { return m_Frames[1 - m_uiBack]; }
-  std::recursive_mutex& GetMutex() const { return m_Mutex; }
+
+  /// Locks the published frame until the returned lock goes out of scope: `const auto lock = tree.Lock();`.
+  [[nodiscard]] std::unique_lock<plUiMutex> Lock() const { return std::unique_lock<plUiMutex>(m_Mutex); }
+
+  /// The mutex Lock() takes, for PLUI_LOCK() together with other mutexes.
+  plUiMutex& GetMutex() const { return m_Mutex; }
 
   /// How many nodes reused an id already added in the same frame, in the last frame built. A widget whose id is not
   /// unique still reads out, but loses its identity between frames.
@@ -459,8 +464,8 @@ private:
   std::uint32_t m_uiDuplicates = 0;
   std::uint64_t m_uiSerial = 0;
   bool m_bBuilding = false;
-  mutable std::recursive_mutex m_Mutex;
+  mutable plUiMutex m_Mutex;
 
-  std::recursive_mutex m_RequestMutex;
+  plUiMutex m_RequestMutex;
   plUiArray<plUiAccessRequest> m_Requests;
 };

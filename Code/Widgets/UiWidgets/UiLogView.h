@@ -37,7 +37,7 @@ struct plUiLogLink
 {
   std::uint32_t m_uiStart = 0;
   std::uint32_t m_uiEnd = 0;
-  plUiStringView m_sPath;
+  plUiStringView m_sPath; ///< points into the line it was found in; from GetLineLink(), valid until the buffer changes
   std::uint32_t m_uiLine = 0;
   std::uint32_t m_uiColumn = 0; ///< 0 when the reference has no column
 
@@ -90,15 +90,18 @@ public:
 
   void Clear();
 
-  std::uint32_t GetLineCount() const { return m_Lines.size() - m_uiFirstLine; }
+  std::uint32_t GetLineCount() const { return static_cast<std::uint32_t>(m_Lines.size()) - m_uiFirstLine; }
 
   /// The absolute number of line index 0, which is the number of lines dropped so far.
   std::uint64_t GetFirstLineNumber() const { return m_uiDropped; }
 
+  /// The text and runs of a line. Both point into the buffer and stay valid until it changes (AppendText(), AddLine(),
+  /// Flush(), Clear(), SetMaxLines()).
   plUiStringView GetLineText(std::uint32_t uiIndex) const;
   plUiSpan<const plUiLogRun> GetLineRuns(std::uint32_t uiIndex) const;
 
-  /// The line's file reference; invalid when it has none.
+  /// The line's file reference; invalid when it has none. Its m_sPath points into the buffer and stays valid until it
+  /// changes, like GetLineText().
   plUiLogLink GetLineLink(std::uint32_t uiIndex) const;
 
   /// The length in code points of the longest line added so far, for the horizontal scroll range.
@@ -174,9 +177,23 @@ struct PLUI_WIDGETS_API plUiLogViewState
 
   /// Every occurrence of this text in the visible lines is highlighted. Find() sets it.
   plUiString m_sFind;
+
+  /// Whether Find() and the highlight match case.
   bool m_bFindCaseSensitive = false;
 
-  // Filled by Draw() for Find() and the scrolling helpers.
+  bool HasSelection() const { return !(m_SelAnchor == m_SelCaret); }
+  plUiLogPosition GetSelectionStart() const { return m_SelCaret < m_SelAnchor ? m_SelCaret : m_SelAnchor; }
+  plUiLogPosition GetSelectionEnd() const { return m_SelCaret < m_SelAnchor ? m_SelAnchor : m_SelCaret; }
+  void ClearSelection() { m_SelAnchor = m_SelCaret; }
+
+  /// The height of the text area and of one line in the last Draw(); 0 before the first.
+  float GetViewHeight() const { return m_fViewHeight; }
+  float GetLineHeight() const { return m_fLineHeight; }
+
+private:
+  friend class plUiLogView;
+
+  // filled by Draw() for Find() and the scrolling helpers
   float m_fViewHeight = 0.0f;
   float m_fLineHeight = 0.0f;
 
@@ -190,11 +207,6 @@ struct PLUI_WIDGETS_API plUiLogViewState
   // screen reader announcements: lines before this absolute number were announced (all ones: none seen yet)
   std::uint64_t m_uiAnnouncedEnd = 0xFFFFFFFFFFFFFFFFull;
   float m_fAnnounceTime = -1000.0f;
-
-  bool HasSelection() const { return !(m_SelAnchor == m_SelCaret); }
-  plUiLogPosition GetSelectionStart() const { return m_SelCaret < m_SelAnchor ? m_SelCaret : m_SelAnchor; }
-  plUiLogPosition GetSelectionEnd() const { return m_SelCaret < m_SelAnchor ? m_SelAnchor : m_SelCaret; }
-  void ClearSelection() { m_SelAnchor = m_SelCaret; }
 };
 
 /// \brief Colours of the log colour roles.
@@ -211,7 +223,7 @@ struct PLUI_WIDGETS_API plUiLogPalette
 struct plUiLogViewOptions
 {
   plUiFontSlot m_Font = plUiFontSlot::Mono;
-  float m_fFontSize = 12.5f;
+  float m_fFontSize = 0.0f;     ///< 0 uses the theme's m_fFontSize
   float m_fPadding = 8.0f;
   float m_fPaddingTop = -1.0f;  ///< space above the first line; negative uses m_fPadding
   float m_fLineHeight = 0.0f;   ///< 0 uses the font's line height
@@ -231,7 +243,8 @@ struct plUiLogViewOptions
   /// summed up as "N new lines" with the last one.
   bool m_bAnnounceNewLines = true;
 
-  /// Called when a file reference is clicked.
+  /// Called when a file reference is clicked, inside Draw() and before it returns. sPath points into the buffer: copy it
+  /// to keep it. The view does not keep the function, so its captures need to live only until Draw() returns.
   plUiFunction<void(plUiStringView sPath, std::uint32_t uiLine, std::uint32_t uiColumn)> m_OnLink;
 };
 
@@ -247,13 +260,14 @@ public:
   static void Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, const plUiLogBuffer& buffer, plUiLogViewState& ref_state, const plUiLogViewOptions& options = {});
 
   /// Selects the next (bForward) or previous occurrence of sText after or before the selection, wrapping around, and
-  /// scrolls to it. Sets the state's find text so all occurrences are highlighted. Returns whether one was found.
-  static bool Find(const plUiLogBuffer& buffer, plUiLogViewState& ref_state, plUiStringView sText, bool bForward = true, bool bCaseSensitive = false);
+  /// scrolls to it. Matches case as ref_state.m_bFindCaseSensitive says. Sets the state's find text so all occurrences
+  /// are highlighted. Returns whether one was found.
+  static bool Find(const plUiLogBuffer& buffer, plUiLogViewState& ref_state, plUiStringView sText, bool bForward = true);
 
   static void SelectAll(const plUiLogBuffer& buffer, plUiLogViewState& ref_state);
 
   /// The selected text, lines joined with '\n'.
-  static void GetSelectedText(const plUiLogBuffer& buffer, const plUiLogViewState& ref_state, plUiString& out_sText);
+  static void GetSelectedText(const plUiLogBuffer& buffer, const plUiLogViewState& state, plUiString& out_sText);
 
   /// Scrolls so the line with absolute number uiLine is in the middle of the view and stops following the tail.
   static void ScrollToLine(const plUiLogBuffer& buffer, plUiLogViewState& ref_state, std::uint64_t uiLine);

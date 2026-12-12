@@ -136,7 +136,7 @@ void plUiTextEditState::Validate()
   m_LastEdit = lastEdit;
 }
 
-void plUiTextEditState::PushUndo(EditKind kind)
+void plUiTextEditState::PushUndo(EditKind kind, std::uint32_t uiMaxUndo)
 {
   // typed characters and single-character deletions in a row form one step
   if (kind != EditKind::None && kind == m_LastEdit && !m_Undo.empty())
@@ -147,7 +147,7 @@ void plUiTextEditState::PushUndo(EditKind kind)
   entry.m_uiCaret = m_uiCaret;
   entry.m_uiAnchor = m_uiAnchor;
 
-  if (m_Undo.size() > plUiMath::Max(m_uiMaxUndo, 1u))
+  if (m_Undo.size() > plUiMath::Max(uiMaxUndo, 1u))
     m_Undo.erase(m_Undo.begin() + 0);
 
   m_Redo.clear();
@@ -162,18 +162,25 @@ void plUiTextEditState::Restore(const UndoEntry& entry)
   m_LastEdit = EditKind::None;
 }
 
-bool plUiTextEditState::InsertText(plUiStringView sText, plUiTextEditFilter filter, EditKind kind)
+bool plUiTextEditState::InsertText(plUiStringView sText, const plUiTextEditOptions& options)
 {
+  return InsertTextAs(sText, options, EditKind::None);
+}
+
+bool plUiTextEditState::InsertTextAs(plUiStringView sText, const plUiTextEditOptions& options, EditKind kind)
+{
+  const plUiTextEditFilter filter = options.m_Filter;
+  const std::uint32_t uiMaxLength = options.m_uiMaxLength;
   Validate();
 
   const std::uint32_t uiStart = GetSelectionStart();
   const std::uint32_t uiEnd = GetSelectionEnd();
 
   std::uint32_t uiRoom = 0xFFFFFFFFu;
-  if (m_uiMaxLength > 0)
+  if (uiMaxLength > 0)
   {
     const std::uint32_t uiKept = CountCodepoints(m_sText) - CountCodepoints(GetSelectedText());
-    uiRoom = m_uiMaxLength > uiKept ? m_uiMaxLength - uiKept : 0;
+    uiRoom = uiMaxLength > uiKept ? uiMaxLength - uiKept : 0;
   }
 
   plUiString sInsert;
@@ -197,7 +204,7 @@ bool plUiTextEditState::InsertText(plUiStringView sText, plUiTextEditFilter filt
   if (sInsert.empty() && uiStart == uiEnd)
     return false;
 
-  PushUndo(uiStart == uiEnd ? kind : EditKind::None);
+  PushUndo(uiStart == uiEnd ? kind : EditKind::None, options.m_uiMaxUndo);
 
   m_sText.replace(uiStart, uiEnd - uiStart, sInsert);
   m_uiCaret = uiStart + static_cast<std::uint32_t>(sInsert.size());
@@ -208,7 +215,7 @@ bool plUiTextEditState::InsertText(plUiStringView sText, plUiTextEditFilter filt
   return true;
 }
 
-bool plUiTextEditState::Delete(bool bForward, bool bWord)
+bool plUiTextEditState::Delete(bool bForward, bool bWord, const plUiTextEditOptions& options)
 {
   Validate();
 
@@ -229,7 +236,7 @@ bool plUiTextEditState::Delete(bool bForward, bool bWord)
     kind = bWord ? EditKind::None : EditKind::Deleting;
   }
 
-  PushUndo(kind);
+  PushUndo(kind, options.m_uiMaxUndo);
   m_sText.erase(uiFrom, uiTo - uiFrom);
   m_uiCaret = uiFrom;
   m_uiAnchor = uiFrom;
@@ -270,12 +277,12 @@ bool plUiTextEditState::Redo()
 //////////////////////////////////////////////////////////////////////////
 // plUiTextEdit
 
-bool plUiTextEdit::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, plUiTextEditState& ref_state, const plUiTextEditOptions& options, bool* out_pCommitted)
+plUiTextEditResult plUiTextEdit::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, plUiTextEditState& ref_state, const plUiTextEditOptions& options)
 {
   plUiTextEditState& s = ref_state;
   const plUiInputState& in = ref_ui.GetInput();
   const plUiTheme& theme = ref_ui.GetTheme();
-  const TextFont font = GetTextFont(ref_ui, options.m_Font, options.m_fFontSize);
+  const TextFont font = GetTextFont(ref_ui, options.m_Font, options.m_fFontSize > 0.0f ? options.m_fFontSize : ref_ui.GetTheme().m_fFontSize);
   const plUiTextLayoutOptions layout = font.Options();
 
   s.Validate();
@@ -368,7 +375,7 @@ bool plUiTextEdit::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, pl
     if (ref_ui.ButtonBehavior(id ^ 0x5bd1e995u, clearRect, &bClearHovered))
     {
       s.SelectAll();
-      bChanged |= s.Delete(false, false);
+      bChanged |= s.Delete(false, false, options);
       ref_ui.SetFocus(id);
     }
     ref_ui.GetBuilder().AddPath(plUiIcons::kClose, plUiRect(clearRect.x + 6.5f, clearRect.y + clearRect.height * 0.5f - 4.5f, 9.0f, 9.0f), bClearHovered ? theme.m_Text : theme.m_TextFaint);
@@ -420,12 +427,12 @@ bool plUiTextEdit::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, pl
 
         case plUiKey::Backspace:
           if (bEditable)
-            bChanged |= s.Delete(false, bCtrl);
+            bChanged |= s.Delete(false, bCtrl, options);
           break;
 
         case plUiKey::Delete:
           if (bEditable)
-            bChanged |= s.Delete(true, bCtrl);
+            bChanged |= s.Delete(true, bCtrl, options);
           break;
 
         case plUiKey::A:
@@ -442,7 +449,7 @@ bool plUiTextEdit::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, pl
           if (bCtrl && bCanCopy && bEditable && s.HasSelection())
           {
             ref_ui.GetPlatformServices().SetClipboardText(s.GetSelectedText());
-            bChanged |= s.Delete(false, false);
+            bChanged |= s.Delete(false, false, options);
           }
           break;
 
@@ -456,7 +463,7 @@ bool plUiTextEdit::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, pl
               plUiString8::ReplaceAll(sClip, "\r\n", " ");
               plUiString8::ReplaceAll(sClip, "\n", " ");
               plUiString8::ReplaceAll(sClip, "\r", " ");
-              bChanged |= s.InsertText(sClip, options.m_Filter);
+              bChanged |= s.InsertText(sClip, options);
             }
           }
           break;
@@ -503,7 +510,7 @@ bool plUiTextEdit::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, pl
 
         plUiString sChar;
         plUiUtf8::Append(sChar, uiCp);
-        bChanged |= s.InsertText(sChar, options.m_Filter, plUiTextEditState::EditKind::Typing);
+        bChanged |= s.InsertTextAs(sChar, options, plUiTextEditState::EditKind::Typing);
       }
     }
   }
@@ -518,7 +525,7 @@ bool plUiTextEdit::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, pl
       if (!options.m_bReadOnly)
       {
         s.SelectAll();
-        bChanged |= s.InsertText(request.m_sValue, options.m_Filter);
+        bChanged |= s.InsertText(request.m_sValue, options);
         bCommitted = true;
       }
     }
@@ -657,9 +664,10 @@ bool plUiTextEdit::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, pl
     }
   }
 
-  if (out_pCommitted != nullptr)
-    *out_pCommitted = bCommitted;
-  return bChanged;
+  plUiTextEditResult result;
+  result.m_bChanged = bChanged;
+  result.m_bCommitted = bCommitted;
+  return result;
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -766,8 +774,7 @@ bool plUiSpinBox::DrawImpl(plUiContext& ref_ui, plUiId id, const plUiRect& rect,
     edit.SetText(sText);
   }
 
-  bool bCommitted = false;
-  plUiTextEdit::Draw(ref_ui, id, editRect, edit, editOptions, &bCommitted);
+  const bool bCommitted = plUiTextEdit::Draw(ref_ui, id, editRect, edit, editOptions).m_bCommitted;
 
   // focus arriving by click: drop the suffix and select everything
   if (ref_ui.HasFocus(id) && !bFocusedBefore)
@@ -855,7 +862,7 @@ bool plUiSpinBox::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, plU
   return DrawImpl(ref_ui, id, rect, ref_state, ref_fValue, options, false);
 }
 
-bool plUiSpinBox::DrawFloat(plUiContext& ref_ui, plUiId id, const plUiRect& rect, plUiSpinBoxState& ref_state, float& ref_fValue, const plUiSpinBoxOptions& options)
+bool plUiSpinBox::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, plUiSpinBoxState& ref_state, float& ref_fValue, const plUiSpinBoxOptions& options)
 {
   double fValue = ref_fValue;
   const bool bChanged = DrawImpl(ref_ui, id, rect, ref_state, fValue, options, false);
@@ -863,7 +870,7 @@ bool plUiSpinBox::DrawFloat(plUiContext& ref_ui, plUiId id, const plUiRect& rect
   return bChanged;
 }
 
-bool plUiSpinBox::DrawInt(plUiContext& ref_ui, plUiId id, const plUiRect& rect, plUiSpinBoxState& ref_state, std::int32_t& ref_iValue, const plUiSpinBoxOptions& options)
+bool plUiSpinBox::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, plUiSpinBoxState& ref_state, std::int32_t& ref_iValue, const plUiSpinBoxOptions& options)
 {
   double fValue = ref_iValue;
   const bool bChanged = DrawImpl(ref_ui, id, rect, ref_state, fValue, options, true);

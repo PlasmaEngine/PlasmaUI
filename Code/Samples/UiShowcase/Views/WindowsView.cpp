@@ -83,7 +83,7 @@ namespace
   constexpr float kWinLayoutsHeight = kWinSectionBody + kWinLayoutCell * 5.0f + kWinLayoutGap * 2.0f + kWinLayoutBlockGap * 2.0f;
   constexpr float kWinLayoutsCaption = 26.0f;
 
-  const char* const kWinSorts[] = {"Recent first", "A to Z"};
+  constexpr plUiStringView kWinSorts[] = {"Recent first", "A to Z"};
 
   plUiStringView WinCardTitle(const WindowsView& view, std::uint32_t uiNote, std::uint32_t uiCard)
   {
@@ -255,16 +255,16 @@ void WindowsView::RegisterWindowActions()
   // Zooming from the menu or keys keeps the middle of the board still; the wheel zooms about the mouse instead.
   auto zoomBy = [this](float fFactor) {
     return plUiFunction<void()>([this, fFactor]() {
-      plUiContext::ZoomCanvas(m_WinBoard, m_WinBoard.m_fZoom * fFactor, m_vWinBoardView * 0.5f, WinBoardDesc(false));
+      m_WinBoard.Zoom(m_WinBoard.m_fZoom * fFactor, m_vWinBoardView * 0.5f, WinBoardDesc(false));
     });
   };
   m_WinActions.Add("view.zoomin", "Zoom in", plUiShortcut(plUiKey::Equals, plUiModifiers::Ctrl()), zoomBy(kWinZoomStep));
   m_WinActions.Add("view.zoomout", "Zoom out", plUiShortcut(plUiKey::Minus, plUiModifiers::Ctrl()), zoomBy(1.0f / kWinZoomStep));
   m_WinActions.Add("view.actual", "Actual size", plUiShortcut(plUiKey::Key0, plUiModifiers::Ctrl()), plUiFunction<void()>([this]() {
-    plUiContext::ZoomCanvas(m_WinBoard, 1.0f, m_vWinBoardView * 0.5f, WinBoardDesc(false));
+    m_WinBoard.Zoom(1.0f, m_vWinBoardView * 0.5f, WinBoardDesc(false));
   }));
   m_WinActions.Add("view.fit", "Fit cards", plUiShortcut(plUiKey::Key1, plUiModifiers::Shift()), plUiFunction<void()>([this]() {
-    plUiContext::FrameCanvas(m_WinBoard, WinCardBounds(*this, m_uiWinOpenNote), m_vWinBoardView, 32.0f, WinBoardDesc(false));
+    m_WinBoard.Frame(WinCardBounds(*this, m_uiWinOpenNote), m_vWinBoardView, 32.0f, WinBoardDesc(false));
   }));
   m_WinActions.Add("view.arrange", "Arrange cards", plUiShortcut(), plUiFunction<void()>([this]() {
     for (std::uint32_t uiCard = 0; uiCard < kWinCardCount; ++uiCard)
@@ -369,7 +369,7 @@ void WindowsView::SelectCard(std::uint32_t uiCard)
   // The board pans the least it must to show the card with some room around it.
   plUiRect card = WinCardRect(*this, m_uiWinOpenNote, uiCard);
   card.Grow(20.0f / m_WinBoard.m_fZoom);
-  plUiContext::PanCanvasToShow(m_WinBoard, card, m_vWinBoardView);
+  m_WinBoard.PanToShow(card, m_vWinBoardView);
 }
 
 void WindowsView::AskToDeleteNote(std::uint32_t uiNote)
@@ -1222,8 +1222,8 @@ float WindowsView::DrawLayoutSamples(float x, float y, float w, bool bCaption)
     name("Grid");
     const plUiSize columns[] = {plUiSize::Weight(1.0f), plUiSize::Weight(1.0f), plUiSize::Weight(1.0f)};
     plUiLayout::Grid grid(plUiRect(fDemoX, fTop, fDemoW, kWinLayoutCell * 2.0f + kWinLayoutGap), std::span(columns), kWinLayoutCell, kWinLayoutGap, kWinLayoutGap);
-    DrawWinLayoutCell(m_Ui, grid.Cell(0, 0, 2, 1), "2 columns", true);
-    DrawWinLayoutCell(m_Ui, grid.Cell(0, 2, 1, 2), "2 rows", true);
+    DrawWinLayoutCell(m_Ui, grid.Cell(0, 0, 1, 2), "2 columns", true);
+    DrawWinLayoutCell(m_Ui, grid.Cell(0, 2, 2, 1), "2 rows", true);
     DrawWinLayoutCell(m_Ui, grid.Cell(1, 0), "1, 0", false);
     DrawWinLayoutCell(m_Ui, grid.Cell(1, 1), "1, 1", false);
     fTop += kWinLayoutCell * 2.0f + kWinLayoutGap + kWinLayoutBlockGap;
@@ -1287,7 +1287,7 @@ void WindowsView::DrawDialogs()
     textSize.m_fMax = 18;
     textSize.m_sSuffix = "px";
     textSize.m_fFontSize = 12.5f;
-    plUiSpinBox::DrawInt(m_Ui, m_Ui.GetId("ModalTextSize"), row("Card text size"), m_WinPrefsTextSpin, m_iWinPrefsTextSize, textSize);
+    plUiSpinBox::Draw(m_Ui, m_Ui.GetId("ModalTextSize"), row("Card text size"), m_WinPrefsTextSpin, m_iWinPrefsTextSize, textSize);
     const plUiRect toggle = row("Dot grid");
     m_Ui.Toggle(m_Ui.GetId("ModalGrid"), plUiRect(toggle.x, toggle.y + 5.0f, 34.0f, 20.0f), "", m_bWinPrefsGrid);
 

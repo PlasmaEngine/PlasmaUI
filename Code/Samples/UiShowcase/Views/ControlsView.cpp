@@ -24,6 +24,12 @@ namespace
   };
 } // namespace
 
+void ControlsView::Initialize()
+{
+  m_NameInput.SetText("Plasma Studio");
+  m_FormTitle.SetText("Plasma UI");
+}
+
 void ControlsView::Draw(const plUiRect& area)
 {
   const plUiRect inner = plUiLayout::Inset(area, ShowcaseLayout::kPageMargin, 24.0f);
@@ -42,12 +48,12 @@ void ControlsView::Draw(const plUiRect& area)
     DrawTouchStickSection(column);
   }
 
-  // Column 2: text inputs, numeric stepper, dropdown, slider and progress bars, a form
+  // Column 2: text fields, spin box, dropdown, slider and progress bars, a form
   {
     plUiLayout::VStack column(plUiLayout::Column(inner, 1, 3, kColumnGap), kRowGap);
     DrawTextInputSection(column);
     column.Space(10.0f);
-    DrawStepperSection(column);
+    DrawSpinBoxSection(column);
     column.Space(10.0f);
     DrawDropdownSection(column);
     column.Space(14.0f);
@@ -78,15 +84,15 @@ void ControlsView::DrawButtonsSection(plUiLayout::VStack& ref_column)
   DrawSectionHeader(ref_column, "BUTTONS");
 
   plUiLayout::HStack buttons(ref_column.Take(34.0f), 10.0f);
-  if (m_Ui.Button(buttons.Take(118.0f), "Primary", true))
+  if (m_Ui.Button(m_Ui.GetId("ctrl.primary"), buttons.Take(118.0f), "Primary", {.m_Style = plUiButtonStyle::Primary}))
     ++m_uiButtonClicks;
-  if (m_Ui.Button(buttons.Take(118.0f), "Secondary", false))
+  if (m_Ui.Button(m_Ui.GetId("ctrl.secondary"), buttons.Take(118.0f), "Secondary"))
     ++m_uiButtonClicks;
-  if (m_Ui.Button(buttons.TakeRemaining(), "Action", false, ShowcaseAssets::kGlyphPaths[1]))
+  if (m_Ui.Button(m_Ui.GetId("ctrl.action"), buttons.TakeRemaining(), "Action", {.m_sIconPath = ShowcaseAssets::kGlyphPaths[1]}))
     ++m_uiButtonClicks;
 
   plUiLayout::HStack status(ref_column.Take(32.0f), 12.0f);
-  m_Ui.Button(status.Take(118.0f), "Disabled", false, plUiStringView(), true);
+  m_Ui.Button(m_Ui.GetId("ctrl.disabled"), status.Take(118.0f), "Disabled", {.m_bDisabled = true});
 
   char szClicks[48];
   const plUiStringView sClicks = plUiString8::FormatTo(szClicks, "Activated {} {}", m_uiButtonClicks, m_uiButtonClicks == 1 ? "time" : "times");
@@ -95,39 +101,36 @@ void ControlsView::DrawButtonsSection(plUiLayout::VStack& ref_column)
 
 void ControlsView::DrawCheckboxSection(plUiLayout::VStack& ref_column)
 {
-  const float x = ref_column.m_Bounds.x;
   DrawSectionHeader(ref_column, "CHECKBOXES");
 
-  m_Ui.Checkbox(x, ref_column.Take(kCheckRowHeight).y, "Snap widgets to pixel grid", m_bCheckSnap);
-  m_Ui.Checkbox(x, ref_column.Take(kCheckRowHeight).y, "Draw clip & scissor bounds", m_bCheckBounds);
+  m_Ui.Checkbox(m_Ui.GetId("ctrl.snap"), ref_column.Take(kCheckRowHeight), "Snap widgets to pixel grid", m_bCheckSnap);
+  m_Ui.Checkbox(m_Ui.GetId("ctrl.bounds"), ref_column.Take(kCheckRowHeight), "Draw clip & scissor bounds", m_bCheckBounds);
 
   bool bLocked = true;
-  m_Ui.Checkbox(x, ref_column.Take(kCheckRowHeight).y, "Locked read-only option", bLocked, true);
+  m_Ui.Checkbox(m_Ui.GetId("ctrl.locked"), ref_column.Take(kCheckRowHeight), "Locked read-only option", bLocked, {.m_bDisabled = true});
 }
 
 void ControlsView::DrawRadioSection(plUiLayout::VStack& ref_column)
 {
-  const float x = ref_column.m_Bounds.x;
   DrawSectionHeader(ref_column, "RADIO GROUP");
 
-  m_Ui.Radio(x, ref_column.Take(kCheckRowHeight).y, ShowcasePlatform::kHardwareOption, 0, m_uiRadioBackend);
-  m_Ui.Radio(x, ref_column.Take(kCheckRowHeight).y, ShowcasePlatform::kSoftwareOption, 1, m_uiRadioBackend);
-  m_Ui.Radio(x, ref_column.Take(kCheckRowHeight).y, "Headless Offscreen Readback", 2, m_uiRadioBackend);
+  m_Ui.Radio(m_Ui.GetId("ctrl.radio.hardware"), ref_column.Take(kCheckRowHeight), ShowcasePlatform::kHardwareOption, 0, m_uiRadioBackend);
+  m_Ui.Radio(m_Ui.GetId("ctrl.radio.software"), ref_column.Take(kCheckRowHeight), ShowcasePlatform::kSoftwareOption, 1, m_uiRadioBackend);
+  m_Ui.Radio(m_Ui.GetId("ctrl.radio.headless"), ref_column.Take(kCheckRowHeight), "Headless Offscreen Readback", 2, m_uiRadioBackend);
 }
 
 void ControlsView::DrawSwitchSection(plUiLayout::VStack& ref_column)
 {
-  static const char* const kQualities[4] = {"Low", "Med", "High", "Ultra"};
+  static constexpr plUiStringView kQualities[4] = {"Low", "Med", "High", "Ultra"};
 
-  const float x = ref_column.m_Bounds.x;
   DrawSectionHeader(ref_column, "SWITCHES & SEGMENTED");
 
-  m_Ui.Toggle(x, ref_column.Take(kCheckRowHeight).y, "Vertical sync (Present 1)", m_bToggleVSync);
-  m_Ui.Toggle(x, ref_column.Take(kCheckRowHeight).y, "Exact sRGB render target", m_bToggleSrgb);
-  m_Ui.Toggle(x, ref_column.Take(kCheckRowHeight).y, "Reduced motion", m_bToggleReduced);
+  m_Ui.Toggle(m_Ui.GetId("ctrl.vsync"), ref_column.Take(kCheckRowHeight), "Vertical sync (Present 1)", m_bToggleVSync);
+  m_Ui.Toggle(m_Ui.GetId("ctrl.srgb"), ref_column.Take(kCheckRowHeight), "Exact sRGB render target", m_bToggleSrgb);
+  m_Ui.Toggle(m_Ui.GetId("ctrl.reduced"), ref_column.Take(kCheckRowHeight), "Reduced motion", m_bToggleReduced);
 
   ref_column.Space(4.0f);
-  m_Ui.Segmented(ref_column.Take(32.0f), std::span(kQualities), m_uiQualitySeg);
+  m_Ui.Segmented(m_Ui.GetId("ctrl.quality"), ref_column.Take(32.0f), kQualities, m_uiQualitySeg);
 }
 
 void ControlsView::DrawTouchStickSection(plUiLayout::VStack& ref_column)
@@ -179,29 +182,29 @@ void ControlsView::DrawTextInputSection(plUiLayout::VStack& ref_column)
 
   // Each input keeps its own widget ID, which is how plUiContext tracks keyboard focus.
   m_Ui.Label(plUiFontSlot::Body, ref_column.Take(16.0f), "Project name (click to type)", 12.5f, T.m_TextDim);
-  m_Ui.TextInput(WidgetInputName, ref_column.Take(36.0f), m_sNameInput, "Enter project name...", false);
+  plUiTextEdit::Draw(m_Ui, WidgetInputName, ref_column.Take(36.0f), m_NameInput, {.m_sPlaceholder = "Enter project name..."});
   m_Ui.Label(plUiFontSlot::Body, ref_column.Take(16.0f), "Filter list items", 12.5f, T.m_TextDim);
-  m_Ui.TextInput(WidgetInputSearch, ref_column.Take(36.0f), m_sSearchInput, "Search components...", true);
+  plUiTextEdit::Draw(m_Ui, WidgetInputSearch, ref_column.Take(36.0f), m_SearchInput, {.m_sPlaceholder = "Search components...", .m_bSearch = true});
 }
 
-void ControlsView::DrawStepperSection(plUiLayout::VStack& ref_column)
+void ControlsView::DrawSpinBoxSection(plUiLayout::VStack& ref_column)
 {
   const plUiTheme& T = m_Ui.GetTheme();
-  DrawSectionHeader(ref_column, "NUMERIC STEPPER");
+  DrawSectionHeader(ref_column, "SPIN BOX");
 
   plUiLayout::HStack row(ref_column.Take(34.0f), 12.0f);
   m_Ui.Label(plUiFontSlot::Body, row.Take(ref_column.m_Bounds.width - 170.0f), "Target refresh rate", 13.0f, T.m_TextDim);
-  m_Ui.NumericStepper(row.TakeRemaining(), m_iSpinValue, 30, 360, 15, "Hz");
+  plUiSpinBox::Draw(m_Ui, m_Ui.GetId("ctrl.refresh"), row.TakeRemaining(), m_SpinRefresh, m_iSpinValue, {.m_fMin = 30.0, .m_fMax = 360.0, .m_fStep = 15.0, .m_sSuffix = "Hz"});
 }
 
 void ControlsView::DrawDropdownSection(plUiLayout::VStack& ref_column)
 {
-  static const char* const kResPresets[4] = {"1280 \xC3\x97 800  (WXGA)", "1920 \xC3\x97 1080 (Full HD)", "2560 \xC3\x97 1440 (QHD)", "3840 \xC3\x97 2160 (4K UHD)"};
+  static constexpr plUiStringView kResPresets[4] = {"1280 \xC3\x97 800  (WXGA)", "1920 \xC3\x97 1080 (Full HD)", "2560 \xC3\x97 1440 (QHD)", "3840 \xC3\x97 2160 (4K UHD)"};
 
   DrawSectionHeader(ref_column, "DROPDOWN / COMBOBOX");
 
-  // The open list is drawn by plUiContext::EndFrame() so it sits above every other widget.
-  m_Ui.Dropdown(ref_column.Take(36.0f), std::span(kResPresets), m_uiComboIndex, m_bComboOpen);
+  // The open list is drawn on the popup layer, so it sits above every other widget.
+  m_Ui.Dropdown(m_Ui.GetId("ctrl.resolution"), ref_column.Take(36.0f), kResPresets, m_uiComboIndex);
 }
 
 void ControlsView::DrawProgressSection(plUiLayout::VStack& ref_column)
@@ -223,7 +226,7 @@ void ControlsView::DrawProgressSection(plUiLayout::VStack& ref_column)
 
 void ControlsView::DrawFormSection(plUiLayout::VStack& ref_column)
 {
-  static const char* const kScales[4] = {"100 %", "125 %", "150 %", "200 %"};
+  static constexpr plUiStringView kScales[4] = {"100 %", "125 %", "150 %", "200 %"};
 
   DrawSectionHeader(ref_column, "FORM");
 
@@ -232,10 +235,9 @@ void ControlsView::DrawFormSection(plUiLayout::VStack& ref_column)
   const plUiRect bounds = ref_column.Take(3.0f * 28.0f + 2.0f * 8.0f);
   plUiLayout::Form form = m_Ui.BeginForm(bounds, std::span(labels));
 
-  m_Ui.TextInput(WidgetInputFormTitle, m_Ui.FormRow(form, labels[0]), m_sFormTitle, "Untitled", false);
-  m_Ui.Segmented(m_Ui.FormRow(form, labels[1]), std::span(kScales), m_uiFormScale);
-  const plUiRect toggle = m_Ui.FormRow(form, labels[2]);
-  m_Ui.Toggle(toggle.x, toggle.y + 4.0f, m_bToggleVSync ? "On" : "Off", m_bToggleVSync);
+  plUiTextEdit::Draw(m_Ui, WidgetInputFormTitle, m_Ui.FormRow(form, labels[0]), m_FormTitle, {.m_sPlaceholder = "Untitled"});
+  m_Ui.Segmented(m_Ui.GetId("ctrl.form.scale"), m_Ui.FormRow(form, labels[1]), kScales, m_uiFormScale);
+  m_Ui.Toggle(m_Ui.GetId("ctrl.form.vsync"), m_Ui.FormRow(form, labels[2]), m_bToggleVSync ? "On" : "Off", m_bToggleVSync);
 }
 
 void ControlsView::DrawListSection(plUiLayout::VStack& ref_column)
@@ -248,13 +250,13 @@ void ControlsView::DrawListSection(plUiLayout::VStack& ref_column)
   plUiSmallArray<std::uint32_t, 8> filtered;
   for (std::uint32_t i = 0; i < PLUI_ARRAY_SIZE(kListItems); ++i)
   {
-    if (m_sSearchInput.empty() || plUiString8::FindNoCase(kListItems[i], m_sSearchInput) != plUiStringView::npos)
+    if (m_SearchInput.m_sText.empty() || plUiString8::FindNoCase(kListItems[i], m_SearchInput.m_sText) != plUiStringView::npos)
       filtered.push_back(i);
   }
 
   const plUiRect listBox = ref_column.Take(150.0f);
   const float fContentH = filtered.size() * kListRowHeight + 8.0f;
-  const float fStartY = m_Ui.BeginScrollArea(listBox, fContentH, m_fListScroll);
+  const float fStartY = m_Ui.BeginScrollArea(m_Ui.GetId("ctrl.list"), listBox, fContentH, m_fListScroll).y;
 
   for (std::uint32_t uiRow = 0; uiRow < filtered.size(); ++uiRow)
   {
@@ -287,9 +289,11 @@ void ControlsView::DrawTreeSection(plUiLayout::VStack& ref_column)
   DrawSectionHeader(ref_column, "TREE VIEW");
 
   // Parent nodes pass an expanded flag and toggle it when clicked; leaves pass none.
+  const plUiId treeId = m_Ui.GetId("ctrl.tree");
   auto treeRow = [&](std::uint32_t uiNodeId, std::uint32_t uiDepth, const char* szLabel, bool* pExpanded = nullptr)
   {
-    if (m_Ui.TreeNode(ref_column.Take(kTreeRowHeight), uiDepth, szLabel, m_uiSelectedTreeNode == uiNodeId, pExpanded))
+    const plUiId rowId = plUiContext::MakeSubId(treeId, szLabel);
+    if (m_Ui.TreeNode(rowId, ref_column.Take(kTreeRowHeight), uiDepth, szLabel, m_uiSelectedTreeNode == uiNodeId, pExpanded))
       m_uiSelectedTreeNode = uiNodeId;
   };
 
@@ -358,10 +362,10 @@ void ControlsView::DrawBadgeSection(plUiLayout::VStack& ref_column)
   {
     char szCallout[128];
     const plUiStringView sCallout = plUiString8::FormatTo(szCallout, "Powered by reusable UiWidgets, {} & UiFontFreeType.", ShowcasePlatform::kPlatformModule);
-    if (m_Ui.Callout(ref_column.Take(54.0f), "Modular Plasma UI", sCallout))
+    if (m_Ui.Callout(m_Ui.GetId("ctrl.callout"), ref_column.Take(54.0f), "Modular Plasma UI", sCallout))
       m_bShowCallout = false;
   }
-  else if (m_Ui.Button(plUiRect(ref_column.m_Bounds.x, ref_column.Take(32.0f).y, 160.0f, 32.0f), "Restore callout", false))
+  else if (m_Ui.Button(m_Ui.GetId("ctrl.callout.restore"), plUiRect(ref_column.m_Bounds.x, ref_column.Take(32.0f).y, 160.0f, 32.0f), "Restore callout"))
   {
     m_bShowCallout = true;
   }

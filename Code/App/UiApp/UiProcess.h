@@ -34,8 +34,8 @@ struct plUiProcessOptions
 
 /// \brief Runs a child process and delivers its output lines and its exit to the UI thread.
 ///
-/// Output is read on background threads and posted to a plUiTaskQueue (plUiApp::GetTaskQueue()), so m_OnLine and
-/// m_OnFinished run on the thread that runs the queue, in order: every line before the finish. The process and every
+/// Output is read on background threads and posted to a plUiTaskQueue (plUiApp::GetTaskQueue()), so the line and finished
+/// callbacks run on the thread that runs the queue, in order: every line before the finish. The process and every
 /// process it starts run in a Win32 job on Windows and in a process group of their own on Linux, so Cancel() ends the
 /// whole tree. Destroying a running plUiProcess cancels it.
 ///
@@ -48,23 +48,37 @@ public:
   explicit plUiProcess(plUiTaskQueue& ref_queue);
   ~plUiProcess();
 
+  /// What GetExitCode() returns while no process has finished since the last Start().
+  static constexpr std::int32_t InvalidExitCode = -0xFFFF;
+
   /// One line of output without its line break. bStdErr is true for lines from stderr.
-  plUiFunction<void(plUiStringView sLine, bool bStdErr)> m_OnLine;
+  using LineCallback = plUiFunction<void(plUiStringView sLine, bool bStdErr)>;
 
   /// The process ended. bCancelled is true when Cancel() ended it. A process ended by a signal on Linux reports the
   /// negative signal number.
-  plUiFunction<void(std::int32_t iExitCode, bool bCancelled)> m_OnFinished;
+  using FinishedCallback = plUiFunction<void(std::int32_t iExitCode, bool bCancelled)>;
+
+  /// Sets the callback for each line of output. Set it before Start(): while a process is running it can only be
+  /// cleared (an empty function), so an owner can detach before it cancels.
+  void SetLineCallback(LineCallback onLine);
+
+  /// Sets the callback for the end of the process. Set it before Start(): while a process is running it can only be
+  /// cleared (an empty function), so an owner can detach before it cancels.
+  void SetFinishedCallback(FinishedCallback onFinished);
 
   /// Starts the process. Fails while a process is running or when the program cannot be started.
   plUiResult Start(const plUiProcessOptions& options);
 
-  /// Kills the process and everything it started. m_OnFinished still follows, with bCancelled set.
+  /// Kills the process and everything it started. The finished callback still follows, with bCancelled set.
   void Cancel();
 
-  /// True from Start() until m_OnFinished has been delivered.
+  /// True from Start() until the finished callback has been delivered.
   bool IsRunning() const { return m_bRunning; }
 
-  /// The exit code of the last finished process, -0xFFFF before one finished.
+  /// True once the process started by the last Start() has finished and GetExitCode() holds its exit code.
+  bool HasFinished() const { return m_bFinished; }
+
+  /// The exit code of the last finished process, InvalidExitCode until HasFinished().
   std::int32_t GetExitCode() const { return m_iExitCode; }
 
   bool WasCancelled() const { return m_bCancelled; }
@@ -81,9 +95,12 @@ private:
 
   plUiTaskQueue& m_Queue;
   std::shared_ptr<plUiProcessShared> m_pShared;
+  LineCallback m_OnLine;
+  FinishedCallback m_OnFinished;
   bool m_bRunning = false;
+  bool m_bFinished = false;
   bool m_bCancelled = false;
-  std::int32_t m_iExitCode = -0xFFFF;
+  std::int32_t m_iExitCode = InvalidExitCode;
 };
 
 #endif
