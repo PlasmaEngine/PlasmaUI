@@ -17,8 +17,8 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ToastsExpireStackAndAct)
 
   // Beyond the maximum the oldest toast goes.
   toasts.Show("first");
-  const std::uint32_t uiSecond = toasts.Show("second", plUiToastKind::Success, 0.1f);
-  toasts.Show("third", plUiToastKind::Error, 0.0f, "Show");
+  const std::uint32_t uiSecond = toasts.Show({.m_sText = "second", .m_Kind = plUiToastKind::Success, .m_fDuration = 0.1f});
+  toasts.Show({.m_sText = "third", .m_Kind = plUiToastKind::Error, .m_fDuration = 0.0f, .m_sAction = "Show"});
   PLUI_TEST_INT(toasts.GetCount(), 2);
   PLUI_TEST_STRING(toasts.GetToast(0).m_sText, "second");
   PLUI_TEST_INT(toasts.GetToast(0).m_uiId, uiSecond);
@@ -38,7 +38,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ToastsExpireStackAndAct)
   const plUiRect card(800.0f - 16.0f - 360.0f, 600.0f - 16.0f - fHeight, 360.0f, fHeight);
 
   // While the mouse is over a toast, its time stands still.
-  toasts.Show("timed", plUiToastKind::Info, 0.05f);
+  toasts.Show({.m_sText = "timed", .m_fDuration = 0.05f});
   h.MoveMouse(plUiVec2(card.x + 100.0f, card.y + 20.0f));
   for (int i = 0; i < 10; ++i)
     h.Frame([&](plUiContext& ui) { toasts.Draw(ui, plUiRect(0, 0, 800, 600)); });
@@ -50,7 +50,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ToastsExpireStackAndAct)
   // The action link runs the callback, reports the toast and closes it. "Show" at size 13 is 26 wide.
   int iActions = 0;
   toasts.Clear();
-  const std::uint32_t uiActionToast = toasts.Show("built", plUiToastKind::Error, 0.0f, "Show", [&]() { ++iActions; });
+  const std::uint32_t uiActionToast = toasts.Show({.m_sText = "built", .m_Kind = plUiToastKind::Error, .m_fDuration = 0.0f, .m_sAction = "Show", .m_OnAction = [&]() { ++iActions; }});
   std::uint32_t uiReported = 0;
   auto frame = [&](plUiContext& ui) {
     const std::uint32_t uiResult = toasts.Draw(ui, plUiRect(0, 0, 800, 600));
@@ -65,10 +65,16 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ToastsExpireStackAndAct)
   PLUI_TEST_INT(toasts.GetCount(), 0);
 
   // The close button removes a toast.
-  toasts.Show("closable", plUiToastKind::Warning, 0.0f);
+  toasts.Show({.m_sText = "closable", .m_Kind = plUiToastKind::Warning, .m_fDuration = 0.0f});
   h.Frame(frame);
   h.Click(plUiVec2(card.Right() - 19.0f, card.y + 20.0f), frame);
   PLUI_TEST_INT(toasts.GetCount(), 0);
+
+  // The short form takes the default duration and has no action.
+  toasts.Show("saved", plUiToastKind::Success);
+  PLUI_TEST_BOOL(toasts.GetToast(0).m_Kind == plUiToastKind::Success);
+  PLUI_TEST_FLOAT(toasts.GetToast(0).m_fDuration, 5.0f, 0.0f);
+  PLUI_TEST_BOOL(toasts.GetToast(0).m_sAction.empty() && toasts.GetToast(0).m_OnAction == nullptr);
 }
 
 PLUI_CREATE_SIMPLE_TEST(UiWidgets, CommandPaletteFiltersAndRuns)
@@ -96,7 +102,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, CommandPaletteFiltersAndRuns)
   plUiCommandPaletteState state;
   std::uint32_t uiRun = plUiInvalidIndex;
   auto frame = [&](plUiContext& ui) {
-    const std::uint32_t uiResult = plUiCommandPalette::Draw(ui, ui.GetId("palette"), state, std::span(commands));
+    const std::uint32_t uiResult = plUiCommandPalette::Draw(ui, ui.GetId("palette"), std::span(commands), state);
     if (uiResult != plUiInvalidIndex)
       uiRun = uiResult;
   };
@@ -143,13 +149,49 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, CommandPaletteFiltersAndRuns)
   actions.Add("build.clean", "Clean");
   bool bRan = false;
   state.Open();
-  h.Frame([&](plUiContext& ui) { bRan |= plUiCommandPalette::Draw(ui, ui.GetId("actions"), state, actions); });
+  h.Frame([&](plUiContext& ui) { bRan |= plUiCommandPalette::Draw(ui, ui.GetId("actions"), actions, state); });
   h.Type("reb");
-  h.Frame([&](plUiContext& ui) { bRan |= plUiCommandPalette::Draw(ui, ui.GetId("actions"), state, actions); });
+  h.Frame([&](plUiContext& ui) { bRan |= plUiCommandPalette::Draw(ui, ui.GetId("actions"), actions, state); });
   h.Key(plUiKey::Enter);
-  h.Frame([&](plUiContext& ui) { bRan |= plUiCommandPalette::Draw(ui, ui.GetId("actions"), state, actions); });
+  h.Frame([&](plUiContext& ui) { bRan |= plUiCommandPalette::Draw(ui, ui.GetId("actions"), actions, state); });
   PLUI_TEST_BOOL(bRan);
   PLUI_TEST_INT(iRebuilds, 1);
+}
+
+PLUI_CREATE_SIMPLE_TEST(UiWidgets, CommandPaletteOptions)
+{
+  const plUiCommand commands[] = {{"Build"}, {"Clean"}};
+
+  plUiWidgetsTestHarness h;
+  h.Ui().SetAccessibilityEnabled(true);
+  plUiCommandPaletteState state;
+  plUiCommandPaletteOptions options;
+  options.m_sPlaceholder = "Run a task";
+  options.m_fWidth = 400.0f;
+  options.m_fHeight = 300.0f;
+  options.m_fRowHeight = 50.0f;
+  auto frame = [&](plUiContext& ui) { plUiCommandPalette::Draw(ui, ui.GetId("palette"), std::span(commands), state, options); };
+
+  state.Open();
+  h.Frame(frame);
+  h.Frame(frame);
+
+  // the card takes the size, the query field the placeholder and every row the row height
+  bool bDialog = false;
+  bool bField = false;
+  std::uint32_t uiRows = 0;
+  for (const plUiAccessNode& n : h.Ui().GetAccessTree().GetPublished().GetNodes())
+  {
+    if (n.m_Role == plUiAccessRole::Dialog)
+      bDialog = n.m_Bounds.width == 400.0f && n.m_Bounds.height == 300.0f;
+    if (n.m_Role == plUiAccessRole::TextField)
+      bField = n.m_sName == "Run a task";
+    if (n.m_Role == plUiAccessRole::ListItem && n.m_Bounds.height == 50.0f)
+      ++uiRows;
+  }
+  PLUI_TEST_BOOL(bDialog);
+  PLUI_TEST_BOOL(bField);
+  PLUI_TEST_INT(uiRows, 2);
 }
 
 PLUI_CREATE_SIMPLE_TEST(UiWidgets, SideSheetLayoutButtonsAndClosing)

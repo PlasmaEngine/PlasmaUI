@@ -44,8 +44,12 @@ namespace plUiTableShared
   }
 
   bool DrawHeader(plUiContext& ref_ui, plUiId id, const plUiRect& rect, plUiSpan<const plUiTableColumn> columns, plUiTableHeaderState& ref_header,
-    plUiSpan<const float> widths, float fScrollX, const plUiTableStyle& style, const plUiTableMeasureColumn& measureColumn)
+    plUiSpan<const float> widths, float fScrollX, const plUiTableOptions& options, const plUiFunction<float(std::uint32_t)>& measureColumn)
   {
+    const plUiTableOptions& style = options;
+    std::int32_t& iResizing = Access::Resizing(ref_header);
+    float& fResizeStartWidth = Access::ResizeStartWidth(ref_header);
+    float& fResizeStartX = Access::ResizeStartX(ref_header);
     const plUiInputState& in = ref_ui.GetInput();
     const plUiTheme& theme = ref_ui.GetTheme();
     plUiDrawBuilder& b = ref_ui.GetBuilder();
@@ -60,7 +64,7 @@ namespace plUiTableShared
     ref_ui.PushId(static_cast<std::uint64_t>(id));
 
     if (!in.IsButtonDown(plUiMouseButton::Left))
-      ref_header.m_iResizing = -1;
+      iResizing = -1;
 
     // Screen readers get every column header, scrolled out of view or not, in a header row.
     ref_ui.BeginAccessGroup(plUiContext::MakeSubId(id, "##header"), plUiAccessRole::Row, rect);
@@ -113,18 +117,18 @@ namespace plUiTableShared
           const float fFit = measureColumn != nullptr ? measureColumn(i) + fPad * 2.0f : Measure(font, column.m_sLabel) + fPad * 2.0f + 14.0f;
           ref_header.m_Columns[i].m_fWidth = plUiMath::Max(fFit, column.m_fMinWidth);
           ref_header.m_Columns[i].m_bUserSized = true;
-          ref_header.m_iResizing = -1;
+          iResizing = -1;
         }
         else
         {
-          ref_header.m_iResizing = static_cast<std::int32_t>(i);
-          ref_header.m_fResizeStartWidth = w;
-          ref_header.m_fResizeStartX = in.m_vMousePos.x;
+          iResizing = static_cast<std::int32_t>(i);
+          fResizeStartWidth = w;
+          fResizeStartX = in.m_vMousePos.x;
         }
       }
-      else if (bSepHeld && ref_header.m_iResizing == static_cast<std::int32_t>(i))
+      else if (bSepHeld && iResizing == static_cast<std::int32_t>(i))
       {
-        ref_header.m_Columns[i].m_fWidth = plUiMath::Max(ref_header.m_fResizeStartWidth + in.m_vMousePos.x - ref_header.m_fResizeStartX, column.m_fMinWidth);
+        ref_header.m_Columns[i].m_fWidth = plUiMath::Max(fResizeStartWidth + in.m_vMousePos.x - fResizeStartX, column.m_fMinWidth);
         ref_header.m_Columns[i].m_bUserSized = true;
       }
 
@@ -173,7 +177,7 @@ namespace plUiTableShared
     return bSortChanged;
   }
 
-  void DrawRowBackground(plUiContext& ref_ui, const plUiRect& row, std::uint32_t uiRow, bool bSelected, bool bHovered, bool bFocusRow, bool bWidgetFocused, const plUiTableStyle& style)
+  void DrawRowBackground(plUiContext& ref_ui, const plUiRect& row, std::uint32_t uiRow, bool bSelected, bool bHovered, bool bFocusRow, bool bWidgetFocused, const plUiTableOptions& style)
   {
     const plUiTheme& theme = ref_ui.GetTheme();
     plUiDrawBuilder& b = ref_ui.GetBuilder();
@@ -197,6 +201,14 @@ namespace plUiTableShared
   {
     for (std::uint32_t i = uiFirst; i <= uiLast; ++i)
       SetSelected(i, bSelected);
+  }
+
+  plUiTableOptions ResolveOptions(const plUiTheme& theme, const plUiTableOptions& options)
+  {
+    plUiTableOptions resolved = options;
+    if (resolved.m_fFontSize <= 0.0f)
+      resolved.m_fFontSize = theme.m_fFontSize;
+    return resolved;
   }
 
   bool ClickRow(RowSelection& ref_sel, std::uint32_t uiRow, const plUiModifiers& modifiers)
@@ -513,12 +525,12 @@ void plUiTableState::SetRowCount(std::uint32_t uiRowCount)
 //////////////////////////////////////////////////////////////////////////
 // plUiTableCellContext
 
-plUiTableCellContext::plUiTableCellContext(plUiContext& ref_ui, const plUiTableStyle& style, const plUiRect& cell, plUiTextHAlign::Enum align, bool bSelected, bool bHovered)
+plUiTableCellContext::plUiTableCellContext(plUiContext& ref_ui, const plUiTableOptions& options, const plUiRect& cell, plUiTextHAlign::Enum align, bool bSelected, bool bHovered)
   : m_Ui(ref_ui)
-  , m_Style(style)
+  , m_Options(options)
   , m_Cell(cell)
   , m_Align(align)
-  , m_fCursorX(cell.x + style.m_fCellPadding)
+  , m_fCursorX(cell.x + options.m_fCellPadding)
   , m_bSelected(bSelected)
   , m_bHovered(bHovered)
 {
@@ -526,7 +538,7 @@ plUiTableCellContext::plUiTableCellContext(plUiContext& ref_ui, const plUiTableS
 
 plUiRect plUiTableCellContext::GetContentRect() const
 {
-  const float fRight = m_Cell.x + m_Cell.width - m_Style.m_fCellPadding;
+  const float fRight = m_Cell.x + m_Cell.width - m_Options.m_fCellPadding;
   return plUiRect(m_fCursorX, m_Cell.y, plUiMath::Max(fRight - m_fCursorX, 0.0f), m_Cell.height);
 }
 
@@ -537,14 +549,14 @@ plUiColor8 plUiTableCellContext::GetTextColor() const
 
 void plUiTableCellContext::Text(plUiStringView sText, plUiColor8 color)
 {
-  const TextFont font = GetTextFont(m_Ui, m_Style.m_Font, m_Style.m_fFontSize);
+  const TextFont font = GetTextFont(m_Ui, m_Options.m_Font, m_Options.m_fFontSize);
   const plUiRect content = GetContentRect();
   const plUiColor8 ink = color.a == 0 ? GetTextColor() : color;
   if (m_pDeferredText != nullptr && GetBuilder().GetCurrentClip() == m_pDeferredText->m_BaseClip)
     m_pDeferredText->Append(font, content, sText, ink, m_Align);
   else
     DrawTextFitted(m_Ui, font, content, sText, ink, m_Align);
-  m_fCursorX = m_Cell.x + m_Cell.width - m_Style.m_fCellPadding;
+  m_fCursorX = m_Cell.x + m_Cell.width - m_Options.m_fCellPadding;
   AccessText(sText);
 }
 
@@ -572,7 +584,7 @@ void plUiTableCellContext::StatusDot(const plUiColor8& color)
 
 void plUiTableCellContext::Icon(plUiStringView sPathData, plUiColor8 color)
 {
-  const float fSize = m_Style.m_fFontSize + 1.0f;
+  const float fSize = m_Options.m_fFontSize + 1.0f;
   const plUiRect r = Reserve(fSize + 6.0f);
   GetBuilder().AddPath(sPathData, plUiRect(r.x, r.y + (r.height - fSize) * 0.5f, fSize, fSize), color.a == 0 ? m_Ui.GetTheme().m_TextDim : color);
 }
@@ -622,7 +634,7 @@ void plUiTableCellContext::ProgressBar(float fFraction, plUiColor8 color)
 void plUiTableCellContext::Badge(plUiStringView sLabel, const plUiColor8& color)
 {
   const plUiTheme& theme = m_Ui.GetTheme();
-  const TextFont font = GetTextFont(m_Ui, plUiFontSlot::SemiBold, m_Style.m_fFontSize - 1.5f);
+  const TextFont font = GetTextFont(m_Ui, plUiFontSlot::SemiBold, m_Options.m_fFontSize - 1.5f);
   const float fWidth = plUiMath::Min(Measure(font, sLabel) + 12.0f, GetContentRect().width);
   const plUiRect r = Reserve(fWidth + 6.0f);
   const plUiRect badge(r.x, r.y + r.height * 0.5f - 9.0f, fWidth, 18.0f);
@@ -677,12 +689,14 @@ namespace
 } // namespace
 
 plUiTableResult plUiTable::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, plUiSpan<const plUiTableColumn> columns, std::uint32_t uiRowCount,
-  plUiTableState& ref_state, const plUiTableDrawCell& drawCell, const plUiTableStyle& style, const plUiTableMeasureColumn& measureColumn)
+  const plUiTableModel& model, plUiTableState& ref_state, const plUiTableOptions& options)
 {
   plUiTableResult result;
   plUiTableState& s = ref_state;
   const plUiInputState& in = ref_ui.GetInput();
   const plUiTheme& theme = ref_ui.GetTheme();
+  const plUiTableOptions style = ResolveOptions(theme, options);
+  const auto& drawCell = model.m_DrawCell;
   plUiDrawBuilder& b = ref_ui.GetBuilder();
 
   s.SetRowCount(uiRowCount);
@@ -726,7 +740,7 @@ plUiTableResult plUiTable::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& 
 
   // --- header (sticky: it does not scroll vertically) ---
   if (style.m_bShowHeader)
-    result.m_bSortChanged = DrawHeader(ref_ui, id, headerRect, columns, s.m_Header, widths, static_cast<float>(s.m_fScrollX), style, measureColumn);
+    result.m_bSortChanged = DrawHeader(ref_ui, id, headerRect, columns, s.m_Header, widths, static_cast<float>(s.m_fScrollX), style, model.m_MeasureColumn);
 
   // --- wheel ---
   const bool bOverBody = plUiContext::Hit(body, in.m_vMousePos) && (ref_ui.IsHot(body) || ref_ui.GetActiveId() == id);

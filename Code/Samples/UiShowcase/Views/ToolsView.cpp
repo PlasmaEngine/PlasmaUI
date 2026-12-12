@@ -50,8 +50,8 @@ void ToolsView::Draw(const plUiRect& area)
   // Snapshot overlays, and a few toasts so the stack shows in every picture of this page.
   if (m_Showcase.m_uiOverlayFrame == 0 && m_Showcase.m_bHeadless)
   {
-    m_ToolsToasts.Show("Build succeeded in 4.2 s: 128 actions, 97 from the cache.", plUiToastKind::Success, 0.0f);
-    m_ToolsToasts.Show("2 warnings in Render. Open the log to see them.", plUiToastKind::Warning, 0.0f, "Show");
+    m_ToolsToasts.Show({.m_sText = "Build succeeded in 4.2 s: 128 actions, 97 from the cache.", .m_Kind = plUiToastKind::Success, .m_fDuration = 0.0f});
+    m_ToolsToasts.Show({.m_sText = "2 warnings in Render. Open the log to see them.", .m_Kind = plUiToastKind::Warning, .m_fDuration = 0.0f, .m_sAction = "Show"});
     if (m_Showcase.m_Overlay == ShowcaseOverlay::Sheet)
       m_bToolsSheetOpen = true;
     if (m_Showcase.m_Overlay == ShowcaseOverlay::Palette)
@@ -75,7 +75,7 @@ void ToolsView::Draw(const plUiRect& area)
     auto token = [&](const char* szId, plUiSpan<const plUiStringView> items, std::uint32_t& ref_uiSelected) {
       const float fW = m_Ui.MeasureTokenButton(items[ref_uiSelected]);
       if (m_Ui.TokenDropdown(m_Ui.GetId(szId), plUiRect(x, y, fW, fRowH), items, ref_uiSelected))
-        m_ToolsToasts.Show(plUiString8::Concat("Selected ", items[ref_uiSelected]), plUiToastKind::Info, 3.0f);
+        m_ToolsToasts.Show({.m_sText = plUiString8::Concat("Selected ", items[ref_uiSelected]), .m_fDuration = 3.0f});
       x += fW + 8.0f;
     };
     word("Build");
@@ -119,7 +119,7 @@ void ToolsView::Draw(const plUiRect& area)
     }
 
     if (m_Ui.Button(m_Ui.GetId("tools.quiet"), plUiRect(split.Right() + 10.0f, y, 116.0f, 34.0f), "Open in IDE", {.m_Style = plUiButtonStyle::Quiet, .m_szIconPath = plUiIcons::kFile}))
-      m_ToolsToasts.Show("Quiet buttons have no fill until hovered.", plUiToastKind::Info, 3.0f);
+      m_ToolsToasts.Show({.m_sText = "Quiet buttons have no fill until hovered.", .m_fDuration = 3.0f});
     y += 34.0f + kSectionGap;
   }
 
@@ -288,7 +288,7 @@ void ToolsView::Draw(const plUiRect& area)
     for (std::uint32_t i = 0; i < 4; ++i)
     {
       if (m_Ui.Button(m_Ui.GetId(kKinds[i]), plUiRect(x3 + i * (fToastW + 8.0f), y, fToastW, 30.0f), kKinds[i]))
-        m_ToolsToasts.Show(kTexts[i], static_cast<plUiToastKind>(i), i == 3 ? 0.0f : 5.0f, i >= 2 ? "Show" : "");
+        m_ToolsToasts.Show({.m_sText = kTexts[i], .m_Kind = static_cast<plUiToastKind>(i), .m_fDuration = i == 3 ? 0.0f : 5.0f, .m_sAction = i >= 2 ? "Show" : ""});
     }
     y += 38.0f;
     m_Ui.Label(plUiFontSlot::Body, plUiRect(x3, y, fColumnW, 18.0f), "Errors stay until closed; the rest leave after 5 s.", 12.0f, T.m_TextFaint);
@@ -346,14 +346,14 @@ void ToolsView::DrawOverlays()
     const plUiSheetButton buttons[] = {{"Cancel", plUiButtonStyle::Quiet}, {"Create the module", plUiButtonStyle::Primary, plUiIcons::kPlus, m_ToolsSheetName.m_sText.empty() && !m_Showcase.m_bHeadless}};
     const std::uint32_t uiButton = m_Ui.SideSheetButtons(std::span(buttons));
     if (uiButton == 1)
-      m_ToolsToasts.Show(plUiString8::Concat("Created ", m_ToolsSheetName.m_sText), plUiToastKind::Success, 4.0f);
+      m_ToolsToasts.Show({.m_sText = plUiString8::Concat("Created ", m_ToolsSheetName.m_sText), .m_Kind = plUiToastKind::Success, .m_fDuration = 4.0f});
     if (uiButton != plUiInvalidIndex)
       m_bToolsSheetOpen = false;
     m_Ui.EndSideSheet();
   }
 
   // The command palette over the page's commands.
-  const std::uint32_t uiCommand = plUiCommandPalette::Draw(m_Ui, m_Ui.GetId("tools.commands"), m_ToolsPalette, std::span(kToolsCommands), "Type a command");
+  const std::uint32_t uiCommand = plUiCommandPalette::Draw(m_Ui, m_Ui.GetId("tools.commands"), std::span(kToolsCommands), m_ToolsPalette);
   if (uiCommand != plUiInvalidIndex)
   {
     if (plUiStringView(kToolsCommands[uiCommand].m_sLabel) == "Switch light and dark")
@@ -363,6 +363,6 @@ void ToolsView::DrawOverlays()
     else if (plUiStringView(kToolsCommands[uiCommand].m_sLabel) == "Build" || plUiStringView(kToolsCommands[uiCommand].m_sLabel) == "Rebuild from scratch")
       StartToolsJob(plUiStringView(kToolsCommands[uiCommand].m_sLabel) != "Build");
     else
-      m_ToolsToasts.Show(plUiString8::Concat("Ran \"", kToolsCommands[uiCommand].m_sLabel, "\""), plUiToastKind::Info, 3.0f);
+      m_ToolsToasts.Show({.m_sText = plUiString8::Concat("Ran \"", kToolsCommands[uiCommand].m_sLabel, "\""), .m_fDuration = 3.0f});
   }
 }

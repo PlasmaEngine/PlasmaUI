@@ -85,7 +85,7 @@ namespace
     /// Without columns there is no header: row r spans y = 26 r to 26 (r + 1).
     static plUiVec2 RowPos(std::uint32_t uiRow, float fX = 150.0f) { return plUiVec2(fX, uiRow * 26.0f + 13.0f); }
 
-    std::uint64_t FocusItem() const { return state.m_uiFocus; }
+    std::uint64_t FocusItem() const { return state.m_uiFocusItem; }
   };
 } // namespace
 
@@ -93,17 +93,17 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, TreeExpandAndKeys)
 {
   TreeFixture f;
   f.Frame();
-  PLUI_TEST_INT(f.state.m_Rows.size(), 3);
+  PLUI_TEST_INT(f.state.GetRows().size(), 3);
 
   // the chevron of a top-level item sits 4 px in and is 16 px wide
   const plUiTreeResult chevron = f.Click(plUiVec2(10, 13));
   PLUI_TEST_BOOL(chevron.m_bExpansionChanged);
   PLUI_TEST_BOOL(f.state.IsExpanded(1));
-  PLUI_TEST_INT(f.state.m_Rows.size(), 5);
-  PLUI_TEST_INT(f.state.m_Rows[1].m_uiItem, 10);
-  PLUI_TEST_INT(f.state.m_Rows[1].m_uiDepth, 1);
-  PLUI_TEST_INT(f.state.m_Rows[3].m_uiItem, 2);
-  PLUI_TEST_BOOL(f.state.m_Selected.size() == 0);
+  PLUI_TEST_INT(f.state.GetRows().size(), 5);
+  PLUI_TEST_INT(f.state.GetRows()[1].m_uiItem, 10);
+  PLUI_TEST_INT(f.state.GetRows()[1].m_uiDepth, 1);
+  PLUI_TEST_INT(f.state.GetRows()[3].m_uiItem, 2);
+  PLUI_TEST_BOOL(f.state.GetSelectionCount() == 0);
 
   // a click on the label selects instead
   f.Click(TreeFixture::RowPos(0));
@@ -119,7 +119,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, TreeExpandAndKeys)
   PLUI_TEST_INT(f.FocusItem(), 11);
   f.Key(plUiKey::Right);
   PLUI_TEST_BOOL(f.state.IsExpanded(11));
-  PLUI_TEST_INT(f.state.m_Rows.size(), 6);
+  PLUI_TEST_INT(f.state.GetRows().size(), 6);
   f.Key(plUiKey::Right);
   PLUI_TEST_INT(f.FocusItem(), 110);
 
@@ -133,27 +133,27 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, TreeExpandAndKeys)
   PLUI_TEST_INT(f.FocusItem(), 1);
   f.Key(plUiKey::Left);
   PLUI_TEST_BOOL(!f.state.IsExpanded(1));
-  PLUI_TEST_INT(f.state.m_Rows.size(), 3);
+  PLUI_TEST_INT(f.state.GetRows().size(), 3);
   PLUI_TEST_INT(f.FocusItem(), 1);
 
   f.Key(plUiKey::Down);
   PLUI_TEST_INT(f.FocusItem(), 2);
-  PLUI_TEST_INT(f.Key(plUiKey::Enter).m_uiActivated, 2);
+  PLUI_TEST_INT(f.Key(plUiKey::Enter).m_uiActivatedItem, 2);
 
   // a double-click activates; on an item with children it also toggles it
   f.Click(TreeFixture::RowPos(2));
   plUiTreeResult r = f.Click(TreeFixture::RowPos(2), 2);
-  PLUI_TEST_INT(r.m_uiActivated, 3);
+  PLUI_TEST_INT(r.m_uiActivatedItem, 3);
   PLUI_TEST_BOOL(!r.m_bExpansionChanged);
 
   f.Click(TreeFixture::RowPos(0));
   r = f.Click(TreeFixture::RowPos(0), 2);
-  PLUI_TEST_INT(r.m_uiActivated, 1);
+  PLUI_TEST_INT(r.m_uiActivatedItem, 1);
   PLUI_TEST_BOOL(f.state.IsExpanded(1));
 
   // a click below the last row clears the selection
   f.Click(TreeFixture::RowPos(9));
-  PLUI_TEST_BOOL(f.state.m_Selected.size() == 0);
+  PLUI_TEST_BOOL(f.state.GetSelectionCount() == 0);
 }
 
 PLUI_CREATE_SIMPLE_TEST(UiWidgets, TreeVirtualisation)
@@ -163,7 +163,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, TreeVirtualisation)
 
   // 300 px at 26 px per row: only the 12 visible labels are asked for
   f.Frame();
-  PLUI_TEST_INT(f.state.m_Rows.size(), 100000);
+  PLUI_TEST_INT(f.state.GetRows().size(), 100000);
   PLUI_TEST_INT(f.uiLabelCalls, 12);
   PLUI_TEST_BOOL(f.drawnItems.contains(1) && f.drawnItems.contains(12));
 
@@ -181,4 +181,44 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, TreeVirtualisation)
   f.h.Input.m_vWheel = plUiVec2(0.0f, 120.0f);
   f.Frame();
   PLUI_TEST_FLOAT(static_cast<float>(fBefore - f.state.m_fScrollY), 120.0f, 0.01f);
+}
+
+PLUI_CREATE_SIMPLE_TEST(UiWidgets, TreeSelectionState)
+{
+  TreeFixture f;
+  f.Frame();
+
+  // nothing is focused, anchored, activated or hovered at first
+  PLUI_TEST_BOOL(f.state.m_uiFocusItem == plUiTreeNoItem);
+  PLUI_TEST_BOOL(f.state.m_uiAnchorItem == plUiTreeNoItem);
+  PLUI_TEST_BOOL(f.result.m_uiActivatedItem == plUiTreeNoItem);
+  PLUI_TEST_BOOL(f.result.m_uiContextItem == plUiTreeNoItem);
+
+  // the app selects and deselects items itself, also ones that are not visible
+  f.state.SetSelected(3, true);
+  f.state.SetSelected(110, true);
+  f.state.SetSelected(1, true);
+  PLUI_TEST_INT(f.state.GetSelectionCount(), 3);
+  f.state.SetSelected(110, false);
+  f.state.SetSelected(110, false);
+  PLUI_TEST_INT(f.state.GetSelectionCount(), 2);
+
+  plUiArray<std::uint64_t> items;
+  f.state.GetSelectedItems(items);
+  PLUI_TEST_INT(items.size(), 2);
+  PLUI_TEST_INT(items[0], 1);
+  PLUI_TEST_INT(items[1], 3);
+
+  // a click selects the row alone and moves the anchor and focus there
+  f.Click(TreeFixture::RowPos(1));
+  f.state.GetSelectedItems(items);
+  PLUI_TEST_INT(items.size(), 1);
+  PLUI_TEST_INT(items[0], 2);
+  PLUI_TEST_INT(f.state.m_uiAnchorItem, 2);
+  PLUI_TEST_INT(f.state.m_uiFocusItem, 2);
+
+  // the hovered row is reported by item
+  f.h.MoveMouse(TreeFixture::RowPos(2));
+  f.Frame();
+  PLUI_TEST_INT(f.result.m_uiHoveredItem, 3);
 }

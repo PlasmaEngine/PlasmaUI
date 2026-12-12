@@ -9,6 +9,7 @@
 namespace plUiTableShared
 {
   struct DeferredTextBatch;
+  struct Access;
 }
 
 /// \brief One column of a plUiTable or plUiTree.
@@ -22,14 +23,14 @@ struct plUiTableColumn
   bool m_bStretch = false;   ///< takes a share of the width left over, until the user resizes it
 };
 
-/// \brief Metrics of plUiTable and plUiTree. Colours come from plUiTheme.
-struct plUiTableStyle
+/// \brief Options of plUiTable and plUiTree: metrics and look. Colours come from plUiTheme.
+struct plUiTableOptions
 {
   float m_fRowHeight = 26.0f;
   float m_fHeaderHeight = 28.0f;
   float m_fCellPadding = 8.0f;
   float m_fFirstCellPadding = -1.0f; ///< left padding of the first column; negative uses m_fCellPadding
-  float m_fFontSize = 12.5f;
+  float m_fFontSize = 0.0f;   ///< cell text; 0 uses the theme's m_fFontSize
   float m_fHeaderFontSize = 11.5f;
   float m_fIndent = 16.0f;     ///< per tree level
   plUiFontSlot m_Font = plUiFontSlot::Body;
@@ -55,6 +56,12 @@ struct plUiTableHeaderState
   std::int32_t m_iSortColumn = -1;
   bool m_bSortAscending = true;
 
+  /// The column whose separator is being dragged, or -1.
+  std::int32_t GetResizingColumn() const { return m_iResizing; }
+
+private:
+  friend struct plUiTableShared::Access;
+
   // resize drag between frames
   std::int32_t m_iResizing = -1;
   float m_fResizeStartWidth = 0.0f;
@@ -75,8 +82,6 @@ struct PLUI_WIDGETS_API plUiTableState
 
   double m_fScrollY = 0.0;
   double m_fScrollX = 0.0;
-  float m_fGrabV = 0.0f;
-  float m_fGrabH = 0.0f;
 
   /// Draw() scrolls this row into view once, then resets it.
   std::uint32_t m_uiScrollToRow = plUiInvalidIndex;
@@ -91,16 +96,22 @@ struct PLUI_WIDGETS_API plUiTableState
 
   /// Sizes the selection to uiRowCount rows, dropping selected rows beyond it.
   void SetRowCount(std::uint32_t uiRowCount);
+
+private:
+  friend class plUiTable;
+
+  // scrollbar thumb drags between frames
+  float m_fGrabV = 0.0f;
+  float m_fGrabH = 0.0f;
 };
 
 /// \brief Passed to the cell callback: the cell's rect and state, and helpers that draw the usual cell contents.
 ///
-/// The helpers fill the cell from left to right: an icon or status dot first, then text in the room that is left.
+/// The helpers fill the cell from left to right: an icon or status dot first, then text in the room that is left. Only
+/// plUiTable and plUiTree create one.
 class PLUI_WIDGETS_API plUiTableCellContext
 {
 public:
-  plUiTableCellContext(plUiContext& ref_ui, const plUiTableStyle& style, const plUiRect& cell, plUiTextHAlign::Enum align, bool bSelected, bool bHovered);
-
   plUiContext& GetUi() { return m_Ui; }
   plUiDrawBuilder& GetBuilder() { return m_Ui.GetBuilder(); }
   const plUiTheme& GetTheme() const { return m_Ui.GetTheme(); }
@@ -145,8 +156,10 @@ private:
   friend class plUiTable;
   friend class plUiTree;
 
+  plUiTableCellContext(plUiContext& ref_ui, const plUiTableOptions& options, const plUiRect& cell, plUiTextHAlign::Enum align, bool bSelected, bool bHovered);
+
   plUiContext& m_Ui;
-  const plUiTableStyle& m_Style;
+  const plUiTableOptions& m_Options;
   plUiRect m_Cell;
   plUiTextHAlign::Enum m_Align;
   float m_fCursorX;
@@ -157,7 +170,7 @@ private:
   plUiTableShared::DeferredTextBatch* m_pDeferredText = nullptr;
 };
 
-/// \brief What happened in a plUiTable or plUiTree this frame.
+/// \brief What happened in a plUiTable this frame.
 struct plUiTableResult
 {
   bool m_bSortChanged = false;      ///< the app re-sorts by m_Header.m_iSortColumn / m_bSortAscending
@@ -168,21 +181,29 @@ struct plUiTableResult
   std::uint32_t m_uiHoveredRow = plUiInvalidIndex;
 };
 
-using plUiTableDrawCell = plUiFunction<void(std::uint32_t uiRow, std::uint32_t uiColumn, const plUiRect& cell, plUiTableCellContext& ref_ctx)>;
+/// \brief Callbacks through which plUiTable reads the app's rows. Both run inside Draw() only; captures need to live
+/// until it returns.
+struct plUiTableModel
+{
+  /// Draws the cell of row uiRow (a display position) in column uiColumn. Called for each visible cell.
+  plUiFunction<void(std::uint32_t uiRow, std::uint32_t uiColumn, const plUiRect& cell, plUiTableCellContext& ref_ctx)> m_DrawCell;
 
-/// Returns the width column uiColumn needs for its widest content (used by double-clicking a header separator).
-using plUiTableMeasureColumn = plUiFunction<float(std::uint32_t uiColumn)>;
+  /// Optional: the width column uiColumn needs for its widest content, used by double-clicking a header separator.
+  /// Without it the column fits its header label.
+  plUiFunction<float(std::uint32_t uiColumn)> m_MeasureColumn;
+};
 
 /// \brief A virtualised table: only the visible rows are drawn, so 100k rows cost about as much as a screenful.
 ///
-/// The data stays with the app: drawCell is called for each visible cell. Clicking a sortable header sets or flips the
-/// sort; dragging a header separator resizes a column and double-clicking it fits the column (to measureColumn, or to
-/// the header label without one). Rows are selected by click, Ctrl+click (toggle), Shift+click (range) and the keys
-/// Up/Down/Page Up/Page Down/Home/End (Shift extends, Ctrl moves only the focus, Ctrl+Space toggles); Ctrl+A selects
-/// all. Double-click and Enter activate a row; right-click selects it (unless it already is) and reports it.
+/// The data stays with the app and is read through plUiTableModel: m_DrawCell is called for each visible cell. Clicking
+/// a sortable header sets or flips the sort; dragging a header separator resizes a column and double-clicking it fits
+/// the column (to m_MeasureColumn, or to the header label without one). Rows are selected by click, Ctrl+click
+/// (toggle), Shift+click (range) and the keys Up/Down/Page Up/Page Down/Home/End (Shift extends, Ctrl moves only the
+/// focus, Ctrl+Space toggles); Ctrl+A selects all. Double-click and Enter activate a row; right-click selects it
+/// (unless it already is) and reports it.
 class PLUI_WIDGETS_API plUiTable
 {
 public:
   static plUiTableResult Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, plUiSpan<const plUiTableColumn> columns, std::uint32_t uiRowCount,
-    plUiTableState& ref_state, const plUiTableDrawCell& drawCell, const plUiTableStyle& style = {}, const plUiTableMeasureColumn& measureColumn = {});
+    const plUiTableModel& model, plUiTableState& ref_state, const plUiTableOptions& options = {});
 };

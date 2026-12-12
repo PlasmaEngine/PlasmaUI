@@ -75,6 +75,10 @@ struct PLUI_WIDGETS_API plUiAction
   bool m_bEnabled = true;
   bool m_bCheckable = false; ///< triggering flips m_bChecked
   bool m_bChecked = false;
+
+  /// Runs from Trigger(): when the shortcut is pressed (plUiContext::ProcessShortcuts()), or a menu item, button
+  /// or command palette entry runs the action, always during the frame. The action keeps it, so its captures need to
+  /// live until the action is removed or its registry is destroyed.
   plUiFunction<void()> m_Callback;
 
   /// Runs the action if it is enabled, flipping m_bChecked first when it is checkable. Returns whether it ran.

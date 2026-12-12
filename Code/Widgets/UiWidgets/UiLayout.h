@@ -26,7 +26,9 @@ struct plUiSize
   float m_fValue = 1.0f; ///< size for Fixed, share of the leftover space for Weight
   float m_fMin = 0.0f;
   float m_fMax = 1.0e9f;
-  plUiFunction<float()> m_Measure; ///< content size of an Auto slot
+  /// Content size of an Auto slot. ComputeSizes(), SplitRow() and SplitColumn() call it while they run; the size keeps
+  /// it, so its captures need to live as long as the plUiSize (usually a local array built for one call).
+  plUiFunction<float()> m_Measure;
 
   static plUiSize Fixed(float fSize)
   {
@@ -89,12 +91,18 @@ namespace plUiLayout
 
     float GetRowTop(std::uint32_t uiRow) const;
     float GetRowHeight(std::uint32_t uiRow) const;
-    std::uint32_t GetColumnCount() const { return m_ColumnX.size(); }
+    std::uint32_t GetColumnCount() const { return static_cast<std::uint32_t>(m_ColumnX.size()); }
+
+    /// The left edge and the width of column uiColumn (less than GetColumnCount()).
+    float GetColumnX(std::uint32_t uiColumn) const { return m_ColumnX[uiColumn]; }
+    float GetColumnWidth(std::uint32_t uiColumn) const { return m_ColumnW[uiColumn]; }
 
     plUiRect m_Bounds;
     float m_fRowHeight = 28.0f;
     float m_fGapX = 8.0f;
     float m_fGapY = 8.0f;
+
+  private:
     plUiSmallArray<float, 8> m_ColumnX;
     plUiSmallArray<float, 8> m_ColumnW;
     plUiSmallArray<float, 16> m_RowHeights;

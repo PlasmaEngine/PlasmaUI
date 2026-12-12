@@ -59,9 +59,9 @@ namespace
     return std::span(out_columns);
   }
 
-  plUiTableStyle MakeDataStyle()
+  plUiTableOptions MakeDataStyle()
   {
-    plUiTableStyle style;
+    plUiTableOptions style;
     style.m_fRowHeight = 24.0f;
     style.m_fHeaderHeight = 28.0f;
     style.m_fCellPadding = 10.0f;
@@ -224,7 +224,7 @@ void DataView::Draw(const plUiRect& area)
 
   const float fHintY = fBottom - 18.0f;
   const plUiRect tableRect(x, y + 70.0f, fLeftW, fHintY - 8.0f - (y + 70.0f));
-  const plUiTableStyle style = MakeDataStyle();
+  const plUiTableOptions style = MakeDataStyle();
   plUiTableColumn tableColumns[PLUI_ARRAY_SIZE(kTableColumns)];
 
   auto drawCell = [this](std::uint32_t uiRow, std::uint32_t uiColumn, const plUiRect& cell, plUiTableCellContext& ref_ctx)
@@ -266,7 +266,7 @@ void DataView::Draw(const plUiRect& area)
 
   const std::int32_t iPrevSort = m_DataTable.m_Header.m_iSortColumn;
   const bool bPrevAscending = m_DataTable.m_Header.m_bSortAscending;
-  const plUiTableResult result = plUiTable::Draw(m_Ui, m_Ui.GetId("DataTable"), tableRect, FitColumns(kTableColumns, tableColumns, tableRect.width - 14.0f), m_DataRows.size(), m_DataTable, plUiTableDrawCell(drawCell), style);
+  const plUiTableResult result = plUiTable::Draw(m_Ui, m_Ui.GetId("DataTable"), tableRect, FitColumns(kTableColumns, tableColumns, tableRect.width - 14.0f), static_cast<std::uint32_t>(m_DataRows.size()), {.m_DrawCell = drawCell}, m_DataTable, style);
   if (result.m_bSortChanged)
     m_DataTable.m_Header.m_iSortColumn = AdvanceSortCycle(iPrevSort, bPrevAscending, m_DataTable.m_Header.m_iSortColumn, m_DataTable.m_Header.m_bSortAscending);
 
@@ -309,7 +309,7 @@ void DataView::Draw(const plUiRect& area)
     PLUI_IGNORE_UNUSED(cell);
   };
 
-  plUiTableStyle treeStyle = MakeDataStyle();
+  plUiTableOptions treeStyle = MakeDataStyle();
   plUiTableColumn treeColumns[PLUI_ARRAY_SIZE(kTreeColumns)];
   plUiTree::Draw(m_Ui, m_Ui.GetId("DataTree"), plUiRect(fRightX, y + 32.0f, fRightW, 268.0f), FitColumns(kTreeColumns, treeColumns, fRightW - 14.0f), model, m_DataTree, treeStyle);
 
