@@ -161,7 +161,7 @@ void SurfaceView::DrawAccentPresets(float fX, float fTop, float fWidth)
       b.AddRectOutline(ring, T.m_TextFaint, 1.0f, plUiTheme::Slant(8.0f));
   }
 
-  // The hovered preset's name, or the current one's, as the enum value an app passes to plUiTheme::Resolve.
+  // The hovered preset's name, or the current one's, as the enum value an app passes to plUiTheme::Make.
   char szName[48];
   const plUiStringView sName = plUiString8::FormatTo(szName, "plUiAccent::{}", plUiTheme::GetAccentPreset(shown).m_szName);
   m_Ui.Label(plUiFontSlot::Body, plUiRect(fX, fTop, fWidth, 20.0f), "Accent presets", T.m_fFontSize, T.m_TextDim);

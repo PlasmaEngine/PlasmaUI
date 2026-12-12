@@ -12,6 +12,8 @@
 /// Nothing is drawn unless something asks for it: input, a change from outside (a task, a timer, a resize) or a
 /// redraw request with a due time. After input one extra frame is drawn so hover state settles. When nothing is
 /// pending GetWaitTimeout() is negative and the loop sleeps until the next event.
+///
+/// Internal to plUiApp: not part of the public API.
 class plUiFrameScheduler
 {
 public:

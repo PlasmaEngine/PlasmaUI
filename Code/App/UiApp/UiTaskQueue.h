@@ -34,7 +34,7 @@ public:
   void SetWakeCallback(plUiFunction<void()> onPost) { m_OnPost = onPost; }
 
 private:
-  mutable std::recursive_mutex m_Mutex;
+  mutable plUiMutex m_Mutex;
   plUiArray<Task> m_Tasks;
   plUiArray<Task> m_Running;
   plUiFunction<void()> m_OnPost;

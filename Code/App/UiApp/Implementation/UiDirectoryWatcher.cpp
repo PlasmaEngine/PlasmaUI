@@ -407,6 +407,12 @@ plUiResult plUiDirectoryWatcher::Start(plUiStringView sAbsoluteFolder, plUiDirec
   return PLUI_SUCCESS;
 }
 
+void plUiDirectoryWatcher::SetChangesCallback(ChangesCallback onChanges)
+{
+  PLUI_ASSERT(m_pShared == nullptr || onChanges == nullptr, "plUiDirectoryWatcher: set the changes callback before Start(); while watching it can only be cleared.");
+  m_OnChanges = std::move(onChanges);
+}
+
 void plUiDirectoryWatcher::Stop()
 {
   if (m_pShared == nullptr)

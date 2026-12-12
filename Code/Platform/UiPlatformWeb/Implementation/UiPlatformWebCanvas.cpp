@@ -689,7 +689,7 @@ void plUiPlatformWebCanvas::OnAccessRequest(const plUiAccessRequest& request)
   {
     plUiString sText;
     {
-      PLUI_LOCK(m_pAccessTree->GetMutex());
+      const auto treeLock = m_pAccessTree->Lock();
       if (const plUiAccessNode* pNode = m_pAccessTree->GetPublished().Find(r.m_Id))
         sText = pNode->m_sValue;
     }
@@ -725,7 +725,7 @@ void plUiPlatformWebCanvas::RaiseAccessEvents()
     return;
 
   {
-    PLUI_LOCK(m_pAccessTree->GetMutex());
+    const auto treeLock = m_pAccessTree->Lock();
     const plUiAccessFrame& frame = m_pAccessTree->GetPublished();
     if (frame.IsEmpty() || frame.GetSerial() == m_uiAccessSerial)
       return;
