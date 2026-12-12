@@ -45,7 +45,7 @@ namespace
       {
         // About 10% a notch (40 logical pixels), the same in and out.
         const float fFactor = plUiMath::Exp(vWheel.y * 0.0024f);
-        plUiContext::ZoomCanvas(ref_state, ref_state.m_fZoom * fFactor, ref_input.m_vMousePos - plUiVec2(view.x, view.y), desc);
+        ref_state.Zoom(ref_state.m_fZoom * fFactor, ref_input.m_vMousePos - plUiVec2(view.x, view.y), desc);
       }
     }
     ref_input.m_vWheel = plUiVec2::MakeZero();
@@ -446,7 +446,7 @@ bool plUiContext::CanvasNode(plUiId id, plUiVec2& ref_vPos, const plUiVec2& vSiz
   if (TakeAccessAction(id, plUiAccessAction::ScrollIntoView))
   {
     CanvasFrame& frame = m_CanvasStack.back();
-    PanCanvasToShow(*frame.m_pState, plUiRect(ref_vPos.x, ref_vPos.y, vSize.x, vSize.y), plUiVec2(frame.m_View.width, frame.m_View.height));
+    frame.m_pState->PanToShow(plUiRect(ref_vPos.x, ref_vPos.y, vSize.x, vSize.y), plUiVec2(frame.m_View.width, frame.m_View.height));
     RequestRedraw(0.0f);
   }
 
@@ -467,16 +467,16 @@ bool plUiContext::CanvasNode(plUiId id, plUiVec2& ref_vPos, const plUiVec2& vSiz
   return bPressed;
 }
 
-void plUiContext::ZoomCanvas(plUiCanvasState& ref_state, float fNewZoom, const plUiVec2& vViewPoint, const plUiCanvasDesc& desc)
+void plUiCanvasState::Zoom(float fNewZoom, const plUiVec2& vViewPoint, const plUiCanvasDesc& desc)
 {
-  const float fOld = ref_state.m_fZoom;
+  const float fOld = m_fZoom;
   const float fNew = plUiMath::Clamp(fNewZoom, desc.m_fMinZoom, desc.m_fMaxZoom);
-  const plUiVec2 vAnchor = ref_state.m_vPan + vViewPoint / fOld;
-  ref_state.m_fZoom = fNew;
-  ref_state.m_vPan = vAnchor - vViewPoint / fNew;
+  const plUiVec2 vAnchor = m_vPan + vViewPoint / fOld;
+  m_fZoom = fNew;
+  m_vPan = vAnchor - vViewPoint / fNew;
 }
 
-void plUiContext::FrameCanvas(plUiCanvasState& ref_state, const plUiRect& canvasRect, const plUiVec2& vViewSize, float fPadding, const plUiCanvasDesc& desc)
+void plUiCanvasState::Frame(const plUiRect& canvasRect, const plUiVec2& vViewSize, float fPadding, const plUiCanvasDesc& desc)
 {
   const float fRoomX = plUiMath::Max(1.0f, vViewSize.x - fPadding * 2.0f);
   const float fRoomY = plUiMath::Max(1.0f, vViewSize.y - fPadding * 2.0f);
@@ -484,13 +484,13 @@ void plUiContext::FrameCanvas(plUiCanvasState& ref_state, const plUiRect& canvas
   fZoom = plUiMath::Clamp(fZoom, desc.m_fMinZoom, desc.m_fMaxZoom);
 
   // Centred in the view.
-  ref_state.m_fZoom = fZoom;
-  ref_state.m_vPan = plUiVec2(canvasRect.x + canvasRect.width * 0.5f, canvasRect.y + canvasRect.height * 0.5f) - vViewSize * (0.5f / fZoom);
+  m_fZoom = fZoom;
+  m_vPan = plUiVec2(canvasRect.x + canvasRect.width * 0.5f, canvasRect.y + canvasRect.height * 0.5f) - vViewSize * (0.5f / fZoom);
 }
 
-void plUiContext::PanCanvasToShow(plUiCanvasState& ref_state, const plUiRect& canvasRect, const plUiVec2& vViewSize)
+void plUiCanvasState::PanToShow(const plUiRect& canvasRect, const plUiVec2& vViewSize)
 {
-  ScrollToMakeVisible(ref_state.m_vPan, vViewSize / ref_state.m_fZoom, canvasRect);
+  plUiContext::ScrollToMakeVisible(m_vPan, vViewSize / m_fZoom, canvasRect);
 }
 
 plUiRect plUiContext::GetScrollViewRect() const

@@ -12,6 +12,8 @@
 #include <UiCore/UiCoreDLL.h>
 
 /// \brief The commands of a draw list drawing, in the order they are stored.
+/// \experimental The draw list (plUiDrawCommand, plUiDrawListWriter, plUiDrawListReader and the bytes they store) is
+/// outside the semantic versioning promise: the stored format has no version yet and may change in a minor version.
 struct plUiDrawCommand
 {
   enum Enum : std::uint8_t
@@ -34,6 +36,7 @@ struct plUiDrawCommand
 /// Editors that paint (time rulers, curve, gradient and track views) rebuild the drawing when
 /// their view changes and write it to the blackboard entry the element binds, so the document
 /// itself stays unchanged while the drawing follows every drag.
+/// \experimental See plUiDrawCommand.
 class PLUI_CORE_API plUiDrawListWriter
 {
 public:
@@ -90,6 +93,7 @@ private:
 };
 
 /// \brief Reads a plUiDrawListWriter drawing back, command by command.
+/// \experimental See plUiDrawCommand.
 class PLUI_CORE_API plUiDrawListReader
 {
 public:

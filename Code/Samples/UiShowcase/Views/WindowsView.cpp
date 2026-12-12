@@ -255,16 +255,16 @@ void WindowsView::RegisterWindowActions()
   // Zooming from the menu or keys keeps the middle of the board still; the wheel zooms about the mouse instead.
   auto zoomBy = [this](float fFactor) {
     return plUiFunction<void()>([this, fFactor]() {
-      plUiContext::ZoomCanvas(m_WinBoard, m_WinBoard.m_fZoom * fFactor, m_vWinBoardView * 0.5f, WinBoardDesc(false));
+      m_WinBoard.Zoom(m_WinBoard.m_fZoom * fFactor, m_vWinBoardView * 0.5f, WinBoardDesc(false));
     });
   };
   m_WinActions.Add("view.zoomin", "Zoom in", plUiShortcut(plUiKey::Equals, plUiModifiers::Ctrl()), zoomBy(kWinZoomStep));
   m_WinActions.Add("view.zoomout", "Zoom out", plUiShortcut(plUiKey::Minus, plUiModifiers::Ctrl()), zoomBy(1.0f / kWinZoomStep));
   m_WinActions.Add("view.actual", "Actual size", plUiShortcut(plUiKey::Key0, plUiModifiers::Ctrl()), plUiFunction<void()>([this]() {
-    plUiContext::ZoomCanvas(m_WinBoard, 1.0f, m_vWinBoardView * 0.5f, WinBoardDesc(false));
+    m_WinBoard.Zoom(1.0f, m_vWinBoardView * 0.5f, WinBoardDesc(false));
   }));
   m_WinActions.Add("view.fit", "Fit cards", plUiShortcut(plUiKey::Key1, plUiModifiers::Shift()), plUiFunction<void()>([this]() {
-    plUiContext::FrameCanvas(m_WinBoard, WinCardBounds(*this, m_uiWinOpenNote), m_vWinBoardView, 32.0f, WinBoardDesc(false));
+    m_WinBoard.Frame(WinCardBounds(*this, m_uiWinOpenNote), m_vWinBoardView, 32.0f, WinBoardDesc(false));
   }));
   m_WinActions.Add("view.arrange", "Arrange cards", plUiShortcut(), plUiFunction<void()>([this]() {
     for (std::uint32_t uiCard = 0; uiCard < kWinCardCount; ++uiCard)
@@ -369,7 +369,7 @@ void WindowsView::SelectCard(std::uint32_t uiCard)
   // The board pans the least it must to show the card with some room around it.
   plUiRect card = WinCardRect(*this, m_uiWinOpenNote, uiCard);
   card.Grow(20.0f / m_WinBoard.m_fZoom);
-  plUiContext::PanCanvasToShow(m_WinBoard, card, m_vWinBoardView);
+  m_WinBoard.PanToShow(card, m_vWinBoardView);
 }
 
 void WindowsView::AskToDeleteNote(std::uint32_t uiNote)

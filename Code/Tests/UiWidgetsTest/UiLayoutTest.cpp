@@ -219,13 +219,13 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, CanvasPanZoomAndNodeDrag)
 
   // The helpers: zoom about a view point, frame a rect, pan to show one.
   state = plUiCanvasState();
-  plUiContext::ZoomCanvas(state, 2.0f, plUiVec2(100, 100));
+  state.Zoom(2.0f, plUiVec2(100, 100));
   PLUI_TEST_FLOAT(state.m_vPan.x, 50.0f, 0.01f);
-  plUiContext::FrameCanvas(state, plUiRect(0, 0, 800, 600), plUiVec2(400, 300), 0.0f);
+  state.Frame(plUiRect(0, 0, 800, 600), plUiVec2(400, 300), 0.0f);
   PLUI_TEST_FLOAT(state.m_fZoom, 0.5f, 0.001f);
   PLUI_TEST_FLOAT(state.m_vPan.x, 0.0f, 0.01f);
   PLUI_TEST_FLOAT(state.m_vPan.y, 0.0f, 0.01f);
-  plUiContext::PanCanvasToShow(state, plUiRect(900, 0, 100, 100), plUiVec2(400, 300));
+  state.PanToShow(plUiRect(900, 0, 100, 100), plUiVec2(400, 300));
   PLUI_TEST_FLOAT(state.m_vPan.x, 200.0f, 0.01f);
 }
 

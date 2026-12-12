@@ -8,6 +8,7 @@
 #include <UiCore/UiCoreDLL.h>
 
 /// \brief Pure math helpers for virtual touch joysticks (deadzone, radial clamping, floating center placement).
+/// \experimental Touch controls are outside the semantic versioning promise: they may change in a minor version.
 class PLUI_CORE_API plUiTouchMath
 {
 public:
