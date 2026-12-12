@@ -285,7 +285,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessCommandPaletteAndCanvas)
   const plUiCommand commands[] = {
     {"Build", "Project", "Ctrl+B"},
     {"Clean", "Project"},
-    {"Deploy", "Project", plUiStringView(), nullptr, false},
+    {"Deploy", "Project", plUiStringView(), plUiStringView(), false},
   };
   plUiCommandPaletteState palette;
   palette.Open();

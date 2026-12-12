@@ -132,7 +132,7 @@ PLUI_CREATE_SIMPLE_TEST(UiCore, TextCaretMapping)
   if (CountQuads(output) == 3)
   {
     // the V glyph's left edge: pen 10 + 20 + bearing 2
-    PLUI_TEST_FLOAT(output.m_Vertices[4].m_Position.x, 32.0f, 0.001f);
+    PLUI_TEST_FLOAT(output.m_Vertices[4].m_vPosition.x, 32.0f, 0.001f);
   }
 
   // A run outside the clip emits nothing but still advances.
@@ -164,41 +164,41 @@ PLUI_CREATE_SIMPLE_TEST(UiCore, TextClipCulling)
 
   // Line 37 starts at 592 and its glyphs reach into the 600 px view; line 38 does not.
   const plUiRect textRect(0.0f, 0.0f, 800.0f, uiLines * 16.0f);
-  builder.AddText(font, 1, textRect, sText, 16.0f, plUiColor8(255, 255, 255, 255));
+  builder.AddText(font, 1, textRect, sText, {.m_fFontSize = 16.0f});
   PLUI_TEST_INT(CountQuads(output), 38 * 4);
 
   // Within a clip of 32 px from y = 160, only lines 10 and 11 have glyphs inside.
   builder.Begin(output, plUiRectU32(0, 0, 800, 600));
   builder.PushClip(plUiRect(0.0f, 160.0f, 800.0f, 32.0f));
-  builder.AddText(font, 1, textRect, sText, 16.0f, plUiColor8(255, 255, 255, 255));
+  builder.AddText(font, 1, textRect, sText, {.m_fFontSize = 16.0f});
   builder.PopClip();
   PLUI_TEST_INT(CountQuads(output), 2 * 4);
 
   // Scrolled half way down and clipped to 32 px, only lines 50000 and 50001 are drawn.
   builder.Begin(output, plUiRectU32(0, 0, 800, 600));
   builder.PushClip(plUiRect(0.0f, 0.0f, 800.0f, 32.0f));
-  builder.AddText(font, 1, plUiRect(0.0f, -50000.0f * 16.0f, 800.0f, textRect.height), sText, 16.0f, plUiColor8(255, 255, 255, 255));
+  builder.AddText(font, 1, plUiRect(0.0f, -50000.0f * 16.0f, 800.0f, textRect.height), sText, {.m_fFontSize = 16.0f});
   builder.PopClip();
   PLUI_TEST_INT(CountQuads(output), 2 * 4);
 
   // Glyphs left and right of the clip are skipped too: a clip 16 px wide from x = 8 holds glyphs 1 and 2 of each line.
   builder.Begin(output, plUiRectU32(0, 0, 800, 600));
   builder.PushClip(plUiRect(9.5f, 0.0f, 15.0f, 16.0f));
-  builder.AddText(font, 1, textRect, sText, 16.0f, plUiColor8(255, 255, 255, 255));
+  builder.AddText(font, 1, textRect, sText, {.m_fFontSize = 16.0f});
   builder.PopClip();
   PLUI_TEST_INT(CountQuads(output), 2);
 
   // Wrapped text is culled per line as well.
   builder.Begin(output, plUiRectU32(0, 0, 800, 600));
   builder.PushClip(plUiRect(0.0f, 0.0f, 800.0f, 16.0f));
-  builder.AddText(font, 1, plUiRect(0.0f, 0.0f, 40.0f, 1000.0f), "aaaa bbbb cccc dddd", 16.0f, plUiColor8(255, 255, 255, 255), plUiTextHAlign::Left, plUiTextVAlign::Top, true);
+  builder.AddText(font, 1, plUiRect(0.0f, 0.0f, 40.0f, 1000.0f), "aaaa bbbb cccc dddd", {.m_fFontSize = 16.0f, .m_bWrap = true});
   builder.PopClip();
   PLUI_TEST_INT(CountQuads(output), 4);
 
   // The logical clip mirrors the scale and origin PushClip applies.
   builder.Begin(output, plUiRectU32(0, 0, 800, 600), 2.0f, plUiVec2(10.0f, 20.0f));
   builder.PushClip(plUiRect(5.0f, 5.0f, 100.0f, 50.0f));
-  const plUiRect logical = builder.GetCurrentClipLogical();
+  const plUiRect logical = builder.GetCurrentClip();
   PLUI_TEST_FLOAT(logical.x, 5.0f, 0.001f);
   PLUI_TEST_FLOAT(logical.y, 5.0f, 0.001f);
   PLUI_TEST_FLOAT(logical.width, 100.0f, 0.001f);
@@ -327,7 +327,7 @@ PLUI_CREATE_SIMPLE_TEST(UiCore, TextLayoutCache)
   plUiString sText;
   for (std::uint32_t i = 0; i < 200; ++i)
     sText.append(i % 7 == 0 ? "AVAV wrap " : "word ");
-  PLUI_TEST_BOOL(sText.size() >= plUiTextLayout::CachedLayoutMinBytes);
+  PLUI_TEST_BOOL(sText.size() >= plUiTextLayout::kCachedLayoutMinBytes);
 
   plUiTextLayoutOptions options;
   options.m_fFontSize = 24.0f;

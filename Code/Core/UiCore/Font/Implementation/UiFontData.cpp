@@ -10,99 +10,99 @@
 #include <algorithm>
 #include <atomic>
 
-// Foundation's stream version: a 16-bit number before the data.
+// The format version: a 16-bit number before the data.
 static constexpr std::uint16_t s_uiUiFontDescVersion = 2;
 
 namespace
 {
-  // The layout of Foundation's WriteArray / ReadArray, which fonts were saved with: a 64-bit count, then each element.
+  // An array is stored as a 64-bit count, then each element.
   template <typename T>
-  void WriteArray(plUiByteWriter& inout_stream, const plUiArray<T>& array)
+  void WriteArray(plUiByteWriter& ref_stream, const plUiArray<T>& array)
   {
-    inout_stream << static_cast<std::uint64_t>(array.size());
+    ref_stream << static_cast<std::uint64_t>(array.size());
     if constexpr (std::is_same_v<T, std::uint8_t>)
-      inout_stream.WriteBytes(array.data(), array.size());
+      ref_stream.WriteBytes(array.data(), array.size());
     else
     {
       for (const T& item : array)
-        inout_stream << item;
+        ref_stream << item;
     }
   }
 
   template <typename T>
-  plUiResult ReadArray(plUiByteReader& inout_stream, plUiArray<T>& out_array)
+  plUiResult ReadArray(plUiByteReader& ref_stream, plUiArray<T>& out_array)
   {
     std::uint64_t uiCount = 0;
-    PLUI_SUCCEED_OR_RETURN(inout_stream.Read(uiCount));
+    PLUI_SUCCEED_OR_RETURN(ref_stream.Read(uiCount));
     // A count the remaining bytes cannot hold is corrupt data; refuse it before allocating.
     const std::size_t uiMinElementSize = std::is_same_v<T, std::uint8_t> ? 1 : 4;
-    if (uiCount > inout_stream.GetRemaining() / uiMinElementSize)
+    if (uiCount > ref_stream.GetRemaining() / uiMinElementSize)
       return PLUI_FAILURE;
     out_array.clear();
     out_array.resize(static_cast<std::size_t>(uiCount));
     if constexpr (std::is_same_v<T, std::uint8_t>)
-      return inout_stream.ReadBytes(out_array.data(), out_array.size());
+      return ref_stream.ReadBytes(out_array.data(), out_array.size());
     else
     {
       for (T& item : out_array)
-        inout_stream >> item;
-      return inout_stream.Failed() ? PLUI_FAILURE : PLUI_SUCCESS;
+        ref_stream >> item;
+      return ref_stream.Failed() ? PLUI_FAILURE : PLUI_SUCCESS;
     }
   }
 } // namespace
 
-void plUiFontResourceDescriptor::Save(plUiByteWriter& inout_stream) const
+void plUiFontResourceDescriptor::Save(plUiByteWriter& ref_stream) const
 {
-  inout_stream << s_uiUiFontDescVersion;
+  ref_stream << s_uiUiFontDescVersion;
 
-  inout_stream << m_fBaseSize;
-  inout_stream << m_fAscent;
-  inout_stream << m_fDescent;
-  inout_stream << m_fLineGap;
-  inout_stream << m_uiAtlasWidth;
-  inout_stream << m_uiAtlasHeight;
+  ref_stream << m_fBaseSize;
+  ref_stream << m_fAscent;
+  ref_stream << m_fDescent;
+  ref_stream << m_fLineGap;
+  ref_stream << m_uiAtlasWidth;
+  ref_stream << m_uiAtlasHeight;
 
-  WriteArray(inout_stream, m_AtlasData);
-  WriteArray(inout_stream, m_Glyphs);
+  WriteArray(ref_stream, m_AtlasData);
+  WriteArray(ref_stream, m_Glyphs);
   {
-    // The layout of Foundation's WriteHashTable, which older fonts were saved with: a 64-bit count, then key and value
+    // The kerning table is stored as a 64-bit count, then key and value
     // pairs. Sorted, so a bake gives the same bytes everywhere.
     std::vector<std::pair<std::uint64_t, float>> kerning(m_Kerning.begin(), m_Kerning.end());
     std::sort(kerning.begin(), kerning.end());
-    inout_stream << static_cast<std::uint64_t>(kerning.size());
+    ref_stream << static_cast<std::uint64_t>(kerning.size());
     for (const auto& [uiKey, fValue] : kerning)
-      inout_stream << uiKey << fValue;
+      ref_stream << uiKey << fValue;
   }
 
   // version 2
-  inout_stream << m_fSdfSpread;
+  ref_stream << m_fSdfSpread;
 }
 
-plUiResult plUiFontResourceDescriptor::Load(plUiByteReader& inout_stream)
+plUiResult plUiFontResourceDescriptor::Load(plUiByteReader& ref_stream)
 {
   std::uint16_t uiVersion = 0;
-  PLUI_SUCCEED_OR_RETURN(inout_stream.Read(uiVersion));
+  PLUI_SUCCEED_OR_RETURN(ref_stream.Read(uiVersion));
   if (uiVersion == 0 || uiVersion > s_uiUiFontDescVersion)
   {
     plUiLog::Error("plUiFontResourceDescriptor: version {} is not supported (newest is {}).", uiVersion, s_uiUiFontDescVersion);
     return PLUI_FAILURE;
   }
 
-  inout_stream >> m_fBaseSize;
-  inout_stream >> m_fAscent;
-  inout_stream >> m_fDescent;
-  inout_stream >> m_fLineGap;
-  inout_stream >> m_uiAtlasWidth;
-  inout_stream >> m_uiAtlasHeight;
-  if (inout_stream.Failed())
+  ref_stream >> m_fBaseSize;
+  ref_stream >> m_fAscent;
+  ref_stream >> m_fDescent;
+  ref_stream >> m_fLineGap;
+  ref_stream >> m_uiAtlasWidth;
+  ref_stream >> m_uiAtlasHeight;
+  if (ref_stream.Failed())
     return PLUI_FAILURE;
 
-  PLUI_SUCCEED_OR_RETURN(ReadArray(inout_stream, m_AtlasData));
-  PLUI_SUCCEED_OR_RETURN(ReadArray(inout_stream, m_Glyphs));
+  PLUI_SUCCEED_OR_RETURN(ReadArray(ref_stream, m_AtlasData));
+  PLUI_SUCCEED_OR_RETURN(ReadArray(ref_stream, m_Glyphs));
   {
     std::uint64_t uiCount = 0;
-    PLUI_SUCCEED_OR_RETURN(inout_stream.Read(uiCount));
-    if (uiCount > inout_stream.GetRemaining() / 12)
+    PLUI_SUCCEED_OR_RETURN(ref_stream.Read(uiCount));
+    if (uiCount > ref_stream.GetRemaining() / 12)
       return PLUI_FAILURE;
     m_Kerning.clear();
     m_Kerning.reserve(static_cast<std::size_t>(uiCount));
@@ -110,17 +110,17 @@ plUiResult plUiFontResourceDescriptor::Load(plUiByteReader& inout_stream)
     {
       std::uint64_t uiKey = 0;
       float fValue = 0.0f;
-      inout_stream >> uiKey >> fValue;
+      ref_stream >> uiKey >> fValue;
       m_Kerning.insert_or_assign(uiKey, fValue);
     }
-    if (inout_stream.Failed())
+    if (ref_stream.Failed())
       return PLUI_FAILURE;
   }
 
   // fonts baked before version 2 used the bake's spread of 16 px
   m_fSdfSpread = 16.0f;
   if (uiVersion >= 2)
-    PLUI_SUCCEED_OR_RETURN(inout_stream.Read(m_fSdfSpread));
+    PLUI_SUCCEED_OR_RETURN(ref_stream.Read(m_fSdfSpread));
 
   return PLUI_SUCCESS;
 }
@@ -178,9 +178,9 @@ namespace
   }
 } // namespace
 
-std::uint32_t plUiFontAtlasPacker::AddGlyphs(plUiFontResourceDescriptor& inout_descriptor, plUiSpan<const plUiFontGlyphBitmap> newGlyphs, std::uint32_t uiPadding, std::uint32_t uiMaxAtlasSize)
+std::uint32_t plUiFontAtlasPacker::AddGlyphs(plUiFontResourceDescriptor& ref_descriptor, plUiSpan<const plUiFontGlyphBitmap> newGlyphs, std::uint32_t uiPadding, std::uint32_t uiMaxAtlasSize)
 {
-  plUiFontResourceDescriptor& desc = inout_descriptor;
+  plUiFontResourceDescriptor& desc = ref_descriptor;
 
   // the old glyphs' pixels are copied out of the old atlas, since the new atlas replaces it
   plUiArray<std::uint8_t> oldPixels;

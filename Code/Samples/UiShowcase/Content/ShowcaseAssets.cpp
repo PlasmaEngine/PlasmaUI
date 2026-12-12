@@ -23,10 +23,13 @@ namespace ShowcaseAssets
     static bool s_bMeasured = false;
     if (!s_bMeasured)
     {
-      plUiArray<plUiVec2> tris, points;
-      plUiArray<plUiPathContour> contours;
+      plUiPathMesh mesh;
       for (Pane& pane : s_Panes)
-        plUiPathGeometry::Tessellate(pane.m_szPath, plUiPathFillRule::EvenOdd, tris, points, contours, pane.m_vMin, pane.m_vMax);
+      {
+        plUiPathGeometry::Tessellate(pane.m_szPath, plUiPathFillRule::EvenOdd, mesh).IgnoreResult();
+        pane.m_vMin = mesh.m_vMin;
+        pane.m_vMax = mesh.m_vMax;
+      }
       s_bMeasured = true;
     }
 

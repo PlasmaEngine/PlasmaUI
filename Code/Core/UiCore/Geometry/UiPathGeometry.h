@@ -20,15 +20,34 @@ struct plUiPathContour
   bool m_bHole = false;
 };
 
+/// \brief The tessellated geometry of a vector path, in path units.
+struct plUiPathMesh
+{
+  plUiArray<plUiVec2> m_Triangles;        ///< the fill, consecutive triples
+  plUiArray<plUiVec2> m_ContourPoints;    ///< the points of every contour, one after another
+  plUiArray<plUiPathContour> m_Contours;  ///< the flattened subpaths, which the stroke follows
+  plUiVec2 m_vMin = plUiVec2::MakeZero(); ///< the bounds of every contour point
+  plUiVec2 m_vMax = plUiVec2::MakeZero();
+
+  void Clear()
+  {
+    m_Triangles.clear();
+    m_ContourPoints.clear();
+    m_Contours.clear();
+    m_vMin = plUiVec2::MakeZero();
+    m_vMax = plUiVec2::MakeZero();
+  }
+};
+
 /// \brief Parses SVG/XAML path mini-language data ("M 0,0 L 10,0 ... Z") into flattened
 /// stroke contours and ear-clipped triangles (including even-odd hole bridging).
 class PLUI_CORE_API plUiPathGeometry
 {
 public:
-  static void Tessellate(plUiStringView sPathData, plUiPathFillRule::Enum fillRule,
-    plUiArray<plUiVec2>& out_triangles,
-    plUiArray<plUiVec2>& out_contourPoints,
-    plUiArray<plUiPathContour>& out_contours,
-    plUiVec2& out_vMin,
-    plUiVec2& out_vMax);
+  /// Tessellates sPathData into out_mesh, which it clears first.
+  ///
+  /// Fails when the data is malformed (an unknown command, a missing or bad number, a number after Z) or holds more
+  /// points than a path may have. out_mesh then holds what parsed before the error, so a path with a typo near its end
+  /// still draws most of its shape.
+  static plUiResult Tessellate(plUiStringView sPathData, plUiPathFillRule fillRule, plUiPathMesh& out_mesh);
 };

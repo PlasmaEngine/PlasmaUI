@@ -95,7 +95,8 @@ namespace
     pb.AddRectOutline(panel, T.m_LineStrong, 1.0f, plUiTheme::Slant(22.0f));
 
     ShowcaseAssets::DrawLogo(pb, plUiRect(panel.x + 20.0f, panel.y + 13.0f, 28.0f, 28.0f), T.m_Text, T.m_Accent, T.m_TextDim);
-    pb.AddText(app.m_Semi.m_Font, app.m_Semi.m_uiTextureId, plUiRect(panel.x + 50.0f, panel.y + 14.0f, 200.0f, 26.0f), "Scope", 15.0f, T.m_Text, plUiTextHAlign::Left, plUiTextVAlign::Center);
+    pb.AddText(app.m_Semi.m_Font, app.m_Semi.m_uiTextureId, plUiRect(panel.x + 50.0f, panel.y + 14.0f, 200.0f, 26.0f), "Scope",
+      {.m_fFontSize = 15.0f, .m_Color = T.m_Text, .m_VAlign = plUiTextVAlign::Center});
 
     const plUiRect scope(panel.x + 22.0f, panel.y + 54.0f, panel.width - 44.0f, 206.0f);
     pb.AddRect(scope, T.m_Field, plUiTheme::Slant(12.0f));
@@ -116,7 +117,8 @@ namespace
     const float fLevel = -12.4f + 3.2f * ShowcaseAssets::Sin(app.m_fTime * 1.7f);
     plUiString s;
     s = plUiString8::Format("{:.1f} dB", fLevel);
-    ref_builder.AddText(app.m_Mono.m_Font, app.m_Mono.m_uiTextureId, plUiRect(panel.x + panel.width - 162.0f, panel.y + 14.0f, 140.0f, 26.0f), s, 13.0f, T.m_AccentInk, plUiTextHAlign::Right, plUiTextVAlign::Center);
+    ref_builder.AddText(app.m_Mono.m_Font, app.m_Mono.m_uiTextureId, plUiRect(panel.x + panel.width - 162.0f, panel.y + 14.0f, 140.0f, 26.0f), s,
+      {.m_fFontSize = 13.0f, .m_Color = T.m_AccentInk, .m_HAlign = plUiTextHAlign::Right, .m_VAlign = plUiTextVAlign::Center});
 
     const plUiRect scope(panel.x + 22.0f, panel.y + 54.0f, panel.width - 44.0f, 206.0f);
     AddScopeTraces(ref_builder, T, scope, app.m_fTime);

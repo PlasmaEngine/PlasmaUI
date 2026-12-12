@@ -3,6 +3,7 @@
 
 #include <UiWidgetsTest/UiWidgetsTestPCH.h>
 
+#include <UiCore/Geometry/UiPathGeometry.h>
 #include <UiWidgets/UiTheme.h>
 
 // Accent presets: names, lookup and contrast on both themes.
@@ -32,11 +33,11 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccentPresetsHaveNamesAndFind)
   for (std::uint32_t i = 0; i < plUiTheme::kAccentCount; ++i)
   {
     const plUiAccent accent = static_cast<plUiAccent>(i);
-    const char* szName = plUiTheme::GetAccentPreset(accent).m_szName;
-    PLUI_TEST_BOOL(szName != nullptr && szName[0] != '\0');
+    const plUiStringView sName = plUiTheme::GetAccentPreset(accent).m_sName;
+    PLUI_TEST_BOOL(!sName.empty());
 
     plUiAccent found = plUiAccent::Count;
-    PLUI_TEST_BOOL(plUiTheme::FindAccent(szName, found));
+    PLUI_TEST_BOOL(plUiTheme::FindAccent(sName, found));
     PLUI_TEST_BOOL(found == accent);
   }
 
@@ -59,15 +60,36 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccentPresetsAreReadable)
     // Accent ink is used for text and thin lines, so it keeps 4.5:1 against the window background on both themes.
     const plUiTheme dark = plUiTheme::Resolve(false, accent);
     const plUiTheme light = plUiTheme::Resolve(true, accent);
-    PLUI_TEST_BOOL_MSG(ContrastRatio(dark.m_AccentInk, dark.m_Field) >= 4.5f, "{} ink on dark", plUiTheme::GetAccentPreset(accent).m_szName);
-    PLUI_TEST_BOOL_MSG(ContrastRatio(light.m_AccentInk, light.m_Field) >= 4.5f, "{} ink on light", plUiTheme::GetAccentPreset(accent).m_szName);
+    PLUI_TEST_BOOL_MSG(ContrastRatio(dark.m_AccentInk, dark.m_Field) >= 4.5f, "{} ink on dark", plUiTheme::GetAccentPreset(accent).m_sName);
+    PLUI_TEST_BOOL_MSG(ContrastRatio(light.m_AccentInk, light.m_Field) >= 4.5f, "{} ink on light", plUiTheme::GetAccentPreset(accent).m_sName);
 
     // Text on an accent fill picks black or white, whichever reads.
-    PLUI_TEST_BOOL_MSG(ContrastRatio(dark.m_OnAccent, dark.m_Accent) >= 3.0f, "{} on-accent text, dark", plUiTheme::GetAccentPreset(accent).m_szName);
-    PLUI_TEST_BOOL_MSG(ContrastRatio(light.m_OnAccent, light.m_Accent) >= 3.0f, "{} on-accent text, light", plUiTheme::GetAccentPreset(accent).m_szName);
+    PLUI_TEST_BOOL_MSG(ContrastRatio(dark.m_OnAccent, dark.m_Accent) >= 3.0f, "{} on-accent text, dark", plUiTheme::GetAccentPreset(accent).m_sName);
+    PLUI_TEST_BOOL_MSG(ContrastRatio(light.m_OnAccent, light.m_Accent) >= 3.0f, "{} on-accent text, light", plUiTheme::GetAccentPreset(accent).m_sName);
   }
 
   // Plain has no colour: white on dark, near-black on light.
   PLUI_TEST_BOOL(plUiTheme::Resolve(false, plUiAccent::Plain).m_Accent == plUiColor8(255, 255, 255, 255));
   PLUI_TEST_BOOL(plUiTheme::Resolve(true, plUiAccent::Plain).m_Accent == plUiColor8(17, 17, 18, 255));
+}
+
+PLUI_CREATE_SIMPLE_TEST(UiWidgets, BuiltInIconsAreValidPaths)
+{
+  // Every icon parses without an error and has a fill.
+  const plUiStringView icons[] = {
+    plUiIcons::kPlay, plUiIcons::kCheck, plUiIcons::kChevronDown, plUiIcons::kChevronRight,
+    plUiIcons::kChevronLeft, plUiIcons::kSearch, plUiIcons::kClose, plUiIcons::kChevronUp,
+    plUiIcons::kSortDown, plUiIcons::kSortUp, plUiIcons::kStop, plUiIcons::kPlus,
+    plUiIcons::kHome, plUiIcons::kFolder, plUiIcons::kFile, plUiIcons::kBuild,
+    plUiIcons::kRefresh, plUiIcons::kTrash, plUiIcons::kNodes, plUiIcons::kWarning,
+    plUiIcons::kError, plUiIcons::kInfo, plUiIcons::kSuccess, plUiIcons::kCopy,
+    plUiIcons::kTail, plUiIcons::kUndo, plUiIcons::kRedo,
+  };
+
+  plUiPathMesh mesh;
+  for (std::uint32_t i = 0; i < PLUI_ARRAY_SIZE(icons); ++i)
+  {
+    PLUI_TEST_BOOL_MSG(plUiPathGeometry::Tessellate(icons[i], plUiPathFillRule::EvenOdd, mesh).Succeeded(), "icon {}", i);
+    PLUI_TEST_BOOL_MSG(!mesh.m_Triangles.empty(), "icon {} has a fill", i);
+  }
 }

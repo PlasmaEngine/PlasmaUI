@@ -93,7 +93,7 @@ void ToolsView::Draw(const plUiRect& area)
     const plUiId splitId = m_Ui.GetId("tools.build");
     if (m_Ui.SplitButton(splitId, split, m_bToolsBusy ? "Cancel" : "Build",
           {.m_Style = m_bToolsBusy ? plUiButtonStyle::Secondary : plUiButtonStyle::Primary,
-            .m_szIconPath = m_bToolsBusy ? plUiIcons::kStop : plUiIcons::kBuild,
+            .m_sIconPath = m_bToolsBusy ? plUiIcons::kStop : plUiIcons::kBuild,
             .m_sKeyHint = m_bToolsBusy ? "Shift+F5" : "F7"}) == plUiSplitButtonResult::Main)
     {
       if (m_bToolsBusy)
@@ -103,22 +103,22 @@ void ToolsView::Draw(const plUiRect& area)
     }
     if (m_Ui.BeginSplitButtonMenu(splitId, split))
     {
-      if (m_Ui.MenuItem("Build", {.m_sShortcut = "F7", .m_bEnabled = !m_bToolsBusy, .m_szIconPath = plUiIcons::kBuild}))
+      if (m_Ui.MenuItem("Build", {.m_sShortcut = "F7", .m_bEnabled = !m_bToolsBusy, .m_sIconPath = plUiIcons::kBuild}))
         StartToolsJob(false);
-      if (m_Ui.MenuItem("Rebuild from scratch", {.m_sShortcut = "Ctrl+Shift+B", .m_bEnabled = !m_bToolsBusy, .m_szIconPath = plUiIcons::kRefresh}))
+      if (m_Ui.MenuItem("Rebuild from scratch", {.m_sShortcut = "Ctrl+Shift+B", .m_bEnabled = !m_bToolsBusy, .m_sIconPath = plUiIcons::kRefresh}))
         StartToolsJob(true);
-      if (m_Ui.MenuItem("Clean", {.m_bEnabled = !m_bToolsBusy, .m_szIconPath = plUiIcons::kTrash}))
+      if (m_Ui.MenuItem("Clean", {.m_bEnabled = !m_bToolsBusy, .m_sIconPath = plUiIcons::kTrash}))
       {
         m_ToolsOutput.Clear();
         m_ToolsOutputState = plUiLogViewState();
       }
       m_Ui.MenuSeparator();
-      if (m_Ui.MenuItem("Cancel", {.m_sShortcut = "Shift+F5", .m_bEnabled = m_bToolsBusy, .m_szIconPath = plUiIcons::kStop}))
+      if (m_Ui.MenuItem("Cancel", {.m_sShortcut = "Shift+F5", .m_bEnabled = m_bToolsBusy, .m_sIconPath = plUiIcons::kStop}))
         CancelToolsJob();
       m_Ui.EndMenu();
     }
 
-    if (m_Ui.Button(m_Ui.GetId("tools.quiet"), plUiRect(split.Right() + 10.0f, y, 116.0f, 34.0f), "Open in IDE", {.m_Style = plUiButtonStyle::Quiet, .m_szIconPath = plUiIcons::kFile}))
+    if (m_Ui.Button(m_Ui.GetId("tools.quiet"), plUiRect(split.Right() + 10.0f, y, 116.0f, 34.0f), "Open in IDE", {.m_Style = plUiButtonStyle::Quiet, .m_sIconPath = plUiIcons::kFile}))
       m_ToolsToasts.Show("Quiet buttons have no fill until hovered.", plUiToastKind::Info, 3.0f);
     y += 34.0f + kSectionGap;
   }
@@ -198,7 +198,7 @@ void ToolsView::Draw(const plUiRect& area)
   {
     struct IconSample
     {
-      const char* m_szPath;
+      plUiStringView m_sPath;
       plUiColor8 m_Color;
       const char* m_szName;
     };
@@ -208,7 +208,7 @@ void ToolsView::Draw(const plUiRect& area)
     for (std::uint32_t i = 0; i < PLUI_ARRAY_SIZE(icons); ++i)
     {
       const float cx = x2 + i * fCell;
-      m_Ui.GetBuilder().AddPath(icons[i].m_szPath, plUiRect(cx + (fCell - 32.0f) * 0.5f, y, 32.0f, 32.0f), icons[i].m_Color);
+      m_Ui.GetBuilder().AddPath(icons[i].m_sPath, plUiRect(cx + (fCell - 32.0f) * 0.5f, y, 32.0f, 32.0f), icons[i].m_Color);
       m_Ui.Label(plUiFontSlot::Mono, plUiRect(cx, y + 38.0f, fCell, 16.0f), icons[i].m_szName, 11.0f, T.m_TextDim, plUiTextHAlign::Center);
     }
     y += 56.0f + kSectionGap;
@@ -273,10 +273,10 @@ void ToolsView::Draw(const plUiRect& area)
   m_Ui.SectionHeader(x3, y, fColumnW, "OVERLAYS");
   y += 34.0f;
   {
-    if (m_Ui.Button(m_Ui.GetId("tools.sheet"), plUiRect(x3, y, fColumnW, 34.0f), "Open a side sheet", {.m_szIconPath = plUiIcons::kPlus}))
+    if (m_Ui.Button(m_Ui.GetId("tools.sheet"), plUiRect(x3, y, fColumnW, 34.0f), "Open a side sheet", {.m_sIconPath = plUiIcons::kPlus}))
       m_bToolsSheetOpen = true;
     y += 42.0f;
-    if (m_Ui.Button(m_Ui.GetId("tools.palette"), plUiRect(x3, y, fColumnW, 34.0f), "Command palette", {.m_szIconPath = plUiIcons::kSearch}))
+    if (m_Ui.Button(m_Ui.GetId("tools.palette"), plUiRect(x3, y, fColumnW, 34.0f), "Command palette", {.m_sIconPath = plUiIcons::kSearch}))
       m_ToolsPalette.Open();
     m_Ui.KeyHint(x3 + fColumnW - m_Ui.MeasureKeyHint("Ctrl+K") - 12.0f, y + 17.0f, "Ctrl+K");
     y += 42.0f;

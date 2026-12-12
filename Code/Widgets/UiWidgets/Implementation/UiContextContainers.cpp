@@ -889,7 +889,7 @@ std::uint32_t plUiContext::StatusBar(const plUiRect& rect, plUiSpan<const plUiSt
   for (std::uint32_t i = 0; i < segments.size(); ++i)
   {
     const plUiStatusSegment& seg = segments[i];
-    const float fIconW = seg.m_szIconPath != nullptr ? 18.0f : 0.0f;
+    const float fIconW = !seg.m_sIconPath.empty() ? 18.0f : 0.0f;
     const float fW = plUiMath::Max(seg.m_fMinWidth, plUiMath::Ceil(MeasureTextWidth(plUiFontSlot::Body, seg.m_sText, fSize)) + fIconW + 16.0f);
 
     plUiRect r;
@@ -921,8 +921,8 @@ std::uint32_t plUiContext::StatusBar(const plUiRect& rect, plUiSpan<const plUiSt
     }
 
     const plUiColor8 ink = seg.m_bAccent ? m_Theme.m_AccentInk : (bHot ? m_Theme.m_Text : m_Theme.m_TextDim);
-    if (seg.m_szIconPath != nullptr)
-      m_pBuilder->AddPath(seg.m_szIconPath, plUiRect(r.x + 8.0f, r.y + r.height * 0.5f - 6.0f, 12.0f, 12.0f), ink);
+    if (!seg.m_sIconPath.empty())
+      m_pBuilder->AddPath(seg.m_sIconPath, plUiRect(r.x + 8.0f, r.y + r.height * 0.5f - 6.0f, 12.0f, 12.0f), ink);
     Label(plUiFontSlot::Body, plUiRect(r.x + 8.0f + fIconW, r.y, r.width - 16.0f - fIconW, r.height), seg.m_sText, fSize, ink);
 
     if (!seg.m_sTooltip.empty())

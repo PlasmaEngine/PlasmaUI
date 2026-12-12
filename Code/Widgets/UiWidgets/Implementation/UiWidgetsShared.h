@@ -34,10 +34,10 @@ namespace plUiWidgetsShared
   float Measure(const TextFont& f, plUiStringView sText);
 
   /// Draws sText as one line with its top-left at vTopLeft. Returns the pen x after it.
-  float DrawRun(plUiContext& ui, const TextFont& f, const plUiVec2& vTopLeft, plUiStringView sText, const plUiColor8& color, std::uint32_t* inout_pPrevCodepoint = nullptr);
+  float DrawRun(plUiContext& ui, const TextFont& f, const plUiVec2& vTopLeft, plUiStringView sText, const plUiColor8& color, std::uint32_t* ref_pPrevCodepoint = nullptr);
 
   /// Draws sText vertically centred in rect, aligned by hAlign, cut with an ellipsis when it is wider than rect.
-  void DrawTextFitted(plUiContext& ui, const TextFont& f, const plUiRect& rect, plUiStringView sText, const plUiColor8& color, plUiTextHAlign::Enum hAlign = plUiTextHAlign::Left);
+  void DrawTextFitted(plUiContext& ui, const TextFont& f, const plUiRect& rect, plUiStringView sText, const plUiColor8& color, plUiTextHAlign hAlign = plUiTextHAlign::Left);
 
   /// \name UTF-8 navigation on byte offsets. Offsets are clamped to the text and land on character boundaries.
   ///@{

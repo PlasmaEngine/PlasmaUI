@@ -473,25 +473,25 @@ plUiResult plUiBackendVulkan::EndSwapChainAndPresent(plUiSwapChainId uiSwapChain
   return PLUI_SUCCESS;
 }
 
-bool plUiBackendVulkan::ReadbackSwapChain(plUiSwapChainId uiSwapChain, plUiReadbackImage& out_image)
+plUiResult plUiBackendVulkan::ReadbackSwapChain(plUiSwapChainId uiSwapChain, plUiReadbackImage& out_image)
 {
   Impl& impl = *m_pImpl;
   out_image = plUiReadbackImage();
 
   SwapChainEntry* pEntry = nullptr;
   if (!impl.m_bInitialized || (pEntry = plUiFind(impl.m_SwapChains, uiSwapChain)) == nullptr || pEntry->m_Images.empty())
-    return false;
+    return PLUI_FAILURE;
 
   const bool bActive = impl.m_uiActiveSwapChain == uiSwapChain;
   if (!pEntry->m_bOffscreen && !bActive)
   {
     plUiLog::Warning("UiBackendVulkan: A window's image can only be read back while its frame is open.");
-    return false;
+    return PLUI_FAILURE;
   }
   if (!pEntry->m_bCanReadBack)
   {
     plUiLog::Warning("UiBackendVulkan: The window's swap chain images cannot be copied from on this driver.");
-    return false;
+    return PLUI_FAILURE;
   }
 
   // The draws so far, including a pending clear, are submitted first so the copy sees them.
@@ -500,7 +500,7 @@ bool plUiBackendVulkan::ReadbackSwapChain(plUiSwapChainId uiSwapChain, plUiReadb
 
   SwapChainImage& image = pEntry->m_Images[pEntry->m_uiCurrentImage];
   if (image.m_Layout == VK_IMAGE_LAYOUT_UNDEFINED)
-    return false; // never drawn
+    return PLUI_FAILURE; // never drawn
 
   const std::uint32_t uiWidth = pEntry->m_Size.width;
   const std::uint32_t uiHeight = pEntry->m_Size.height;
@@ -508,7 +508,7 @@ bool plUiBackendVulkan::ReadbackSwapChain(plUiSwapChainId uiSwapChain, plUiReadb
 
   Buffer staging;
   if (impl.CreateBuffer(uiBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true, staging, true).Failed())
-    return false;
+    return PLUI_FAILURE;
 
   VkBufferImageCopy region = {};
   region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
@@ -538,5 +538,5 @@ bool plUiBackendVulkan::ReadbackSwapChain(plUiSwapChainId uiSwapChain, plUiReadb
   }
 
   impl.DestroyBuffer(staging);
-  return true;
+  return PLUI_SUCCESS;
 }

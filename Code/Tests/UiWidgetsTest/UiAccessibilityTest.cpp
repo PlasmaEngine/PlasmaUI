@@ -220,7 +220,8 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessTreeDuplicateIdsAndStrings)
   PLUI_TEST_STRING(f.Find(100)->m_sDescription, "Item number 0 with a long enough name to fill the arena");
 
   PLUI_TEST_STRING(plUiAccessState::GetName(plUiAccessState::Checked), "checked");
-  PLUI_TEST_BOOL(plUiAccessState::GetName(plUiAccessState::Checked | plUiAccessState::Focused) == nullptr);
+  PLUI_TEST_BOOL(plUiAccessState::GetName(plUiAccessState::Checked | plUiAccessState::Focused).empty());
+  PLUI_TEST_BOOL(plUiAccessAction::GetName(0).empty());
   PLUI_TEST_STRING(plUiAccessAction::GetName(plUiAccessAction::Dismiss), "dismiss");
 }
 

@@ -11,18 +11,11 @@
 #include <UiCore/UiCoreDLL.h>
 
 /// \brief How a visual UI element fills its rect.
-struct PLUI_CORE_API plUiBrushMode
+enum class plUiBrushMode : std::uint8_t
 {
-  using StorageType = std::uint8_t;
-
-  enum Enum
-  {
-    Solid,     ///< Fill with the color only.
-    Image,     ///< Stretch the texture over the rect, tinted by the color.
-    NineSlice, ///< Split the texture by the slice margins; corners stay fixed, edges/center stretch.
-
-    Default = Solid
-  };
+  Solid, ///< Fill with the color only (the default).
+  Image,     ///< Stretch the texture over the rect, tinted by the color.
+  NineSlice, ///< Split the texture by the slice margins; corners stay fixed, edges/center stretch.
 };
 
 
@@ -30,20 +23,13 @@ struct PLUI_CORE_API plUiBrushMode
 ///
 /// Horizontal and Vertical blend Color into GradientColor and work with every brush mode. Angled and Radial
 /// fill Solid brushes with the Gradient Stops (Color to GradientColor when there are none).
-struct PLUI_CORE_API plUiGradientMode
+enum class plUiGradientMode : std::uint8_t
 {
-  using StorageType = std::uint8_t;
-
-  enum Enum
-  {
-    None,       ///< flat Color
-    Horizontal, ///< Color (left) -> GradientColor (right)
-    Vertical,   ///< Color (top) -> GradientColor (bottom)
-    Angled,     ///< the stops along GradientAngle (0 = left to right, 90 = top to bottom)
-    Radial,     ///< the stops from the rect's centre (0) to its edge (1), as an ellipse
-
-    Default = None
-  };
+  None, ///< flat Color (the default)
+  Horizontal, ///< Color (left) -> GradientColor (right)
+  Vertical,   ///< Color (top) -> GradientColor (bottom)
+  Angled,     ///< the stops along GradientAngle (0 = left to right, 90 = top to bottom)
+  Radial,     ///< the stops from the rect's centre (0) to its edge (1), as an ellipse
 };
 
 
@@ -58,158 +44,95 @@ struct PLUI_CORE_API plUiGradientStop
 
 
 /// \brief How an element's size is decided on the axes where it is not stretched by its anchors.
-struct PLUI_CORE_API plUiSizeMode
+enum class plUiSizeMode : std::uint8_t
 {
-  using StorageType = std::uint8_t;
-
-  enum Enum
-  {
-    Fixed,      ///< the authored size (Offsets z/w, or a spacer's Width/Height)
-    FitContent, ///< the size its content needs (text, children), clamped to MinSize and MaxSize
-
-    Default = Fixed
-  };
+  Fixed, ///< the authored size (Offsets z/w, or a spacer's Width/Height) (the default)
+  FitContent, ///< the size its content needs (text, children), clamped to MinSize and MaxSize
 };
 
 
-struct PLUI_CORE_API plUiTextHAlign
+enum class plUiTextHAlign : std::uint8_t
 {
-  using StorageType = std::uint8_t;
-
-  enum Enum
-  {
-    Left,
-    Center,
-    Right,
-
-    Default = Left
-  };
+  Left, ///< the default
+  Center,
+  Right,
 };
 
 
-struct PLUI_CORE_API plUiTextVAlign
+enum class plUiTextVAlign : std::uint8_t
 {
-  using StorageType = std::uint8_t;
-
-  enum Enum
-  {
-    Top,
-    Center,
-    Bottom,
-
-    Default = Top
-  };
+  Top, ///< the default
+  Center,
+  Bottom,
 };
 
 
 /// \brief What happens to text that doesn't fit its element rect.
-struct PLUI_CORE_API plUiTextOverflow
+enum class plUiTextOverflow : std::uint8_t
 {
-  using StorageType = std::uint8_t;
-
-  enum Enum
-  {
-    Overflow, ///< draw past the rect
-    Clip,     ///< scissor glyphs to the rect
-    Ellipsis, ///< truncate the last fitting line with "..."
-    Shrink,   ///< step the font size down to MinFontSize until the text fits, then truncate like Ellipsis
-
-    Default = Overflow
-  };
+  Overflow, ///< draw past the rect (the default)
+  Clip,     ///< scissor glyphs to the rect
+  Ellipsis, ///< truncate the last fitting line with "..."
+  Shrink,   ///< step the font size down to MinFontSize until the text fits, then truncate like Ellipsis
 };
 
 
 /// \brief How a plUiAnimationClip's blackboard entry drives its playback.
-struct PLUI_CORE_API plUiAnimationMode
+enum class plUiAnimationMode : std::uint8_t
 {
-  using StorageType = std::uint8_t;
-
-  enum Enum
-  {
-    Trigger, ///< bool entry: plays forward while true, backward while false
-    Value,   ///< numeric entry: the clamped 0..1 value IS the playback position (0.5 = halfway)
-
-    Default = Trigger
-  };
+  Trigger, ///< bool entry: plays forward while true, backward while false (the default)
+  Value,   ///< numeric entry: the clamped 0..1 value IS the playback position (0.5 = halfway)
 };
 
 
-struct PLUI_CORE_API plUiAnimEasing
+enum class plUiAnimEasing : std::uint8_t
 {
-  using StorageType = std::uint8_t;
-
-  enum Enum
-  {
-    Linear,
-    EaseIn,
-    EaseOut,
-    EaseInOut,
-
-    Default = EaseInOut
-  };
+  Linear,
+  EaseIn,
+  EaseOut,
+  EaseInOut, ///< the default
 };
 
 
 /// \brief How a plUiElementState compares its blackboard entry.
-struct PLUI_CORE_API plUiStateCondition
+enum class plUiStateCondition : std::uint8_t
 {
-  using StorageType = std::uint8_t;
-
-  enum Enum
-  {
-    IsTrue,  ///< entry converts to true
-    IsFalse, ///< entry converts to false
-    Equal,   ///< entry == Value
-    NotEqual,
-    Less, ///< entry < Value
-    LessEqual,
-    Greater, ///< entry > Value
-    GreaterEqual,
-
-    Default = IsTrue
-  };
+  IsTrue, ///< entry converts to true (the default)
+  IsFalse, ///< entry converts to false
+  Equal,   ///< entry == Value
+  NotEqual,
+  Less, ///< entry < Value
+  LessEqual,
+  Greater, ///< entry > Value
+  GreaterEqual,
 };
 
 
 /// \brief What an active plUiElementState does to its element's visibility.
-struct PLUI_CORE_API plUiStateVisibility
+enum class plUiStateVisibility : std::uint8_t
 {
-  using StorageType = std::uint8_t;
-
-  enum Enum
-  {
-    NoChange, ///< visibility stays authored / binding-driven
-    Show,     ///< element is visible while the state is active (even when authored invisible)
-    Hide,     ///< element is hidden while the state is active
-
-    Default = NoChange
-  };
+  NoChange, ///< visibility stays authored / binding-driven (the default)
+  Show,     ///< element is visible while the state is active (even when authored invisible)
+  Hide,     ///< element is hidden while the state is active
 };
 
 
 /// \brief An action executed by a parent document when an event is raised inside one of
 /// its sub-document placements.
-struct PLUI_CORE_API plUiEventActionType
+enum class plUiEventActionType : std::uint8_t
 {
-  using StorageType = std::uint8_t;
-
-  enum Enum
-  {
-    SetState,         ///< Set Entry to Value on the canvas blackboard stack.
-    Show,             ///< Force the named parent-document element visible.
-    Hide,             ///< Force the named parent-document element hidden.
-    ToggleVisibility, ///< Toggle the named parent-document element's runtime visibility.
-    PlayClip,         ///< Play the named clip in the parent document instance.
-
-    Default = SetState
-  };
+  SetState, ///< Set Entry to Value on the canvas blackboard stack (the default).
+  Show,             ///< Force the named parent-document element visible.
+  Hide,             ///< Force the named parent-document element hidden.
+  ToggleVisibility, ///< Toggle the named parent-document element's runtime visibility.
+  PlayClip,         ///< Play the named clip in the parent document instance.
 };
 
 
 /// \brief One action in a plUiEventReaction.
 struct plUiEventAction
 {
-  plUiEventActionType::Enum m_Type = plUiEventActionType::Default;
+  plUiEventActionType m_Type = plUiEventActionType::SetState;
   plUiString m_sEntry;       ///< SetState target entry.
   plUiJsonValue m_Value = 0; ///< SetState value.
   plUiString m_sTarget;      ///< Show/Hide/Toggle parent element name.
@@ -224,65 +147,37 @@ struct plUiEventReaction
 };
 
 /// \brief How a vector path maps its path-space geometry into the element rect.
-struct PLUI_CORE_API plUiPathStretch
+enum class plUiPathStretch : std::uint8_t
 {
-  using StorageType = std::uint8_t;
-
-  enum Enum
-  {
-    Uniform, ///< fit inside the rect preserving aspect ratio, centered
-    Fill,    ///< stretch to the rect (aspect may distort)
-    None,    ///< path units are canvas px, anchored at the rect's top-left
-
-    Default = Uniform
-  };
+  Uniform, ///< fit inside the rect preserving aspect ratio, centered (the default)
+  Fill,    ///< stretch to the rect (aspect may distort)
+  None,    ///< path units are canvas px, anchored at the rect's top-left
 };
 
 
 /// \brief How the subpaths of a vector path combine into the filled area.
-struct PLUI_CORE_API plUiPathFillRule
+enum class plUiPathFillRule : std::uint8_t
 {
-  using StorageType = std::uint8_t;
-
-  enum Enum
-  {
-    Separate, ///< every closed subpath fills on its own (a ring draws as a disc)
-    EvenOdd,  ///< a subpath inside another cuts a hole into it (SVG / XAML evenodd)
-
-    Default = Separate
-  };
+  Separate, ///< every closed subpath fills on its own (a ring draws as a disc)
+  EvenOdd,  ///< a subpath inside another cuts a hole into it (SVG / XAML evenodd); the default, as in plUiDrawBuilder::AddPath()
 };
 
 
 /// \brief When a touch control shows.
-struct PLUI_CORE_API plUiTouchControlVisibility
+enum class plUiTouchControlVisibility : std::uint8_t
 {
-  using StorageType = std::uint8_t;
-
-  enum Enum
-  {
-    Always,
-    TouchDevices, ///< only where the device has a touch screen, and while the canvas is edited (not simulated)
-    Never,
-
-    Default = TouchDevices
-  };
+  Always,
+  TouchDevices, ///< only where the device has a touch screen, and while the canvas is edited (not simulated) (the default)
+  Never,
 };
 
 
 /// \brief The input slots a touch joystick drives.
-struct PLUI_CORE_API plUiTouchStickOutput
+enum class plUiTouchStickOutput : std::uint8_t
 {
-  using StorageType = std::uint8_t;
-
-  enum Enum
-  {
-    TouchStickLeft,    ///< touch_stick_left_negx / posx / negy / posy
-    TouchStickRight,   ///< touch_stick_right_negx / posx / negy / posy
-    GamepadLeftStick,  ///< the left stick of controller 0, so gamepad bindings work as they are
-    GamepadRightStick, ///< the right stick of controller 0
-
-    Default = TouchStickLeft
-  };
+  TouchStickLeft, ///< touch_stick_left_negx / posx / negy / posy (the default)
+  TouchStickRight,   ///< touch_stick_right_negx / posx / negy / posy
+  GamepadLeftStick,  ///< the left stick of controller 0, so gamepad bindings work as they are
+  GamepadRightStick, ///< the right stick of controller 0
 };
 

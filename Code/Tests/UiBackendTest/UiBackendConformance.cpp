@@ -44,7 +44,7 @@ namespace
     PLUI_TEST_BOOL(ref_backend.BeginSwapChain(sc, true, clearColor).Succeeded());
     ref_backend.SubmitCanvas(drawData, vp);
     PLUI_TEST_BOOL(ref_backend.EndSwapChainAndPresent(sc).Succeeded());
-    PLUI_TEST_BOOL(ref_backend.ReadbackSwapChain(sc, out_img));
+    PLUI_TEST_RESULT(ref_backend.ReadbackSwapChain(sc, out_img));
   }
 } // namespace
 
@@ -439,9 +439,7 @@ void plUiBackendConformance::SdfTextRendering(plUiSwapChainBackend& ref_backend)
   plUiDrawOutput drawData;
   plUiDrawBuilder builder;
   builder.Begin(drawData, plUiRectU32(0, 0, W, H));
-  builder.AddText(font, fontTex, plUiRect(32.0f, 32.0f, 64.0f, 64.0f), "O", 64.0f, fill,
-    plUiTextHAlign::Left, plUiTextVAlign::Top, false,
-    4.0f, outline);
+  builder.AddText(font, fontTex, plUiRect(32.0f, 32.0f, 64.0f, 64.0f), "O", {.m_fFontSize = 64.0f, .m_Color = fill, .m_fOutlineWidthPx = 4.0f, .m_OutlineColor = outline});
 
   plUiReadbackImage img;
   RenderOffscreen(ref_backend, sc, drawData, Make2DView(W, H), plUiColor(bg), img);
@@ -521,7 +519,7 @@ void plUiBackendConformance::ViewportAndScissorClipping(plUiSwapChainBackend& re
   PLUI_TEST_BOOL(ref_backend.EndSwapChainAndPresent(sc).Succeeded());
 
   plUiReadbackImage img;
-  PLUI_TEST_BOOL(ref_backend.ReadbackSwapChain(sc, img));
+  PLUI_TEST_RESULT(ref_backend.ReadbackSwapChain(sc, img));
 
   PLUI_TEST_BOOL(ColorNear(img.GetPixel(64, 64), leftBlue, 2));
   PLUI_TEST_BOOL(ColorNear(img.GetPixel(128 + 48, 48), rightYellow, 2));
@@ -582,9 +580,9 @@ void plUiBackendConformance::BufferGrowthAndDrawListReplay(plUiSwapChainBackend&
   const plUiColor8 lineColor(245, 225, 65, 255);
 
   plUiDrawListWriter dl;
-  dl.HorizontalGradient(plUiRect(0, 0, 256, 64), gradLeft, gradRight);
+  dl.AddHorizontalGradient(plUiRect(0, 0, 256, 64), gradLeft, gradRight);
   const plUiVec2 linePts[2] = {plUiVec2(16, 96), plUiVec2(240, 96)};
-  dl.Polyline(linePts, lineColor, 8.0f);
+  dl.AddPolyline(linePts, lineColor, 8.0f);
 
   plUiDrawOutput drawData;
   plUiDrawBuilder builder;
@@ -637,7 +635,7 @@ void plUiBackendConformance::ManyFramesAndClearOnly(plUiSwapChainBackend& ref_ba
     PLUI_TEST_BOOL(ref_backend.EndSwapChainAndPresent(sc).Succeeded());
 
     plUiReadbackImage img;
-    PLUI_TEST_BOOL(ref_backend.ReadbackSwapChain(sc, img));
+    PLUI_TEST_RESULT(ref_backend.ReadbackSwapChain(sc, img));
     PLUI_TEST_BOOL(ColorNear(img.GetPixel(10, 50), clearColor, 1));
   }
 
@@ -652,7 +650,7 @@ void plUiBackendConformance::ManyFramesAndClearOnly(plUiSwapChainBackend& ref_ba
   PLUI_TEST_BOOL(ref_backend.EndSwapChainAndPresent(sc).Succeeded());
 
   plUiReadbackImage img;
-  PLUI_TEST_BOOL(ref_backend.ReadbackSwapChain(sc, img));
+  PLUI_TEST_RESULT(ref_backend.ReadbackSwapChain(sc, img));
   PLUI_TEST_BOOL(ColorNear(img.GetPixel(32, 32), square, 2));
   PLUI_TEST_BOOL(ColorNear(img.GetPixel(4, 4), clearColors[1], 1));
 
@@ -678,7 +676,7 @@ void plUiBackendConformance::WindowSwapChainLifecycle(plUiSwapChainBackend& ref_
 
   // Read back mid-frame: before Present() the back buffer pixels are guaranteed to be intact.
   plUiReadbackImage img1;
-  PLUI_TEST_BOOL(ref_backend.ReadbackSwapChain(sc, img1));
+  PLUI_TEST_RESULT(ref_backend.ReadbackSwapChain(sc, img1));
   PLUI_TEST_INT(img1.m_uiWidth, 160);
   PLUI_TEST_INT(img1.m_uiHeight, 120);
   PLUI_TEST_BOOL(ColorNear(img1.GetPixel(80, 60), purple, 2));
@@ -697,7 +695,7 @@ void plUiBackendConformance::WindowSwapChainLifecycle(plUiSwapChainBackend& ref_
   ref_backend.SubmitCanvas(drawData, Make2DView(200, 140));
 
   plUiReadbackImage img2;
-  PLUI_TEST_BOOL(ref_backend.ReadbackSwapChain(sc, img2));
+  PLUI_TEST_RESULT(ref_backend.ReadbackSwapChain(sc, img2));
   PLUI_TEST_INT(img2.m_uiWidth, 200);
   PLUI_TEST_INT(img2.m_uiHeight, 140);
   PLUI_TEST_BOOL(ColorNear(img2.GetPixel(100, 70), teal, 2));

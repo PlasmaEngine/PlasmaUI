@@ -70,7 +70,7 @@ namespace plUiTableShared
     std::uint32_t m_uiOffset = 0;
     std::uint32_t m_uiLength = 0;
     plUiColor8 m_Color;
-    plUiTextHAlign::Enum m_Align = plUiTextHAlign::Left;
+    plUiTextHAlign m_Align = plUiTextHAlign::Left;
   };
 
   struct DeferredTextBatch
@@ -81,7 +81,7 @@ namespace plUiTableShared
     bool m_bInUse = false;
 
     void Reset(const plUiRectU32& baseClip);
-    void Append(const plUiWidgetsShared::TextFont& font, const plUiRect& rect, plUiStringView sText, const plUiColor8& color, plUiTextHAlign::Enum align);
+    void Append(const plUiWidgetsShared::TextFont& font, const plUiRect& rect, plUiStringView sText, const plUiColor8& color, plUiTextHAlign align);
     void Flush(plUiContext& ref_ui);
   };
 

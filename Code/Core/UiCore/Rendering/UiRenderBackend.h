@@ -10,10 +10,8 @@
 #include <UiCore/Drawing/UiDrawData.h>
 #include <UiCore/UiCoreDLL.h>
 
-using plUiTextureId = std::uint64_t;
 using plUiSwapChainId = std::uint64_t;
 
-constexpr plUiTextureId plUiInvalidTextureId = 0;
 constexpr plUiSwapChainId plUiInvalidSwapChainId = 0;
 
 /// \brief Pixel format of a texture uploaded to a plUiDrawBackend.
@@ -48,7 +46,7 @@ struct plUiViewParams
   plUiRect m_Viewport = plUiRect(0.0f, 0.0f, 1.0f, 1.0f); ///< Output viewport in render-target pixels
   plUiSizeU32 m_TargetSize = plUiSizeU32(1, 1);                     ///< Full render-target dimensions in pixels
 
-  /// World-space canvas rendering (Product 2 / diegetic 3D UI): vertices stay in canvas px,
+  /// World-space canvas rendering (diegetic 3D UI): vertices stay in canvas px,
   /// placed via m_CanvasToWorld and projected by m_ViewProjection; batch scissor rects clip per pixel.
   bool m_bWorldSpace = false;
   bool m_bDepthTest = false;
@@ -91,7 +89,7 @@ struct plUiReadbackImage
   }
 };
 
-/// \brief Minimal engine-agnostic UI draw interface implemented by game engines (~200 LOC) and standalone backends.
+/// \brief Minimal engine-agnostic UI draw interface implemented by game engines and standalone backends.
 ///
 /// Covers texture lifecycle and submitting batched plUiVertex draws for both 2D screen-space and 3D world-space
 /// canvases. Game engines embed this directly inside their existing render pass without creating a second GPU device.
@@ -102,8 +100,8 @@ public:
   virtual ~plUiDrawBackend();
 
   virtual plUiTextureId CreateTexture(const plUiTextureDesc& desc, plUiSpan<const plUiTextureSubresource> initialData = {}) = 0;
-  virtual void UpdateTexture(plUiTextureId uiTexture, const plUiRectU32& rect, plUiSpan<const std::uint8_t> data, std::uint32_t uiRowPitch) = 0;
-  virtual void DestroyTexture(plUiTextureId uiTexture) = 0;
+  virtual void UpdateTexture(plUiTextureId uiTextureId, const plUiRectU32& rect, plUiSpan<const std::uint8_t> data, std::uint32_t uiRowPitch) = 0;
+  virtual void DestroyTexture(plUiTextureId uiTextureId) = 0;
 
   virtual void SubmitCanvas(const plUiDrawOutput& drawData, const plUiViewParams& viewParams) = 0;
 };
@@ -123,7 +121,9 @@ public:
   virtual void Shutdown() = 0;
   virtual bool IsInitialized() const = 0;
 
-  virtual plUiSwapChainId CreateSwapChain(void* pNativeWindowHandle, plUiSizeU32 size, bool bVSync = false) = 0;
+  /// Creates a swap chain for the window pNativeWindowHandle names (see plUiNativeWindow), or an offscreen target of
+  /// size when it is nullptr. bVSync waits for the display's refresh to present, as plUiAppDesc does by default.
+  virtual plUiSwapChainId CreateSwapChain(void* pNativeWindowHandle, plUiSizeU32 size, bool bVSync = true) = 0;
   virtual plUiResult ResizeSwapChain(plUiSwapChainId uiSwapChain, plUiSizeU32 size) = 0;
   virtual plUiSizeU32 GetSwapChainSize(plUiSwapChainId uiSwapChain) const = 0;
   virtual void DestroySwapChain(plUiSwapChainId uiSwapChain) = 0;
@@ -132,8 +132,9 @@ public:
   virtual plUiResult EndSwapChainAndPresent(plUiSwapChainId uiSwapChain) = 0;
 
   /// Copies the last rendered frame of uiSwapChain to CPU memory (RGBA8 sRGB). Call after SubmitCanvas and before
-  /// EndSwapChainAndPresent (or after EndSwapChainAndPresent for offscreen targets).
-  virtual bool ReadbackSwapChain(plUiSwapChainId uiSwapChain, plUiReadbackImage& out_image);
+  /// EndSwapChainAndPresent (or after EndSwapChainAndPresent for offscreen targets). Fails when the backend cannot read
+  /// back (the default implementation) or the swap chain is unknown or not rendered yet.
+  virtual plUiResult ReadbackSwapChain(plUiSwapChainId uiSwapChain, plUiReadbackImage& out_image);
 
   virtual void WaitIdle() = 0;
 };

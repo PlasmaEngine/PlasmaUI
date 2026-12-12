@@ -86,7 +86,7 @@ void ControlsView::DrawButtonsSection(plUiLayout::VStack& ref_column)
     ++m_uiButtonClicks;
 
   plUiLayout::HStack status(ref_column.Take(32.0f), 12.0f);
-  m_Ui.Button(status.Take(118.0f), "Disabled", false, nullptr, true);
+  m_Ui.Button(status.Take(118.0f), "Disabled", false, plUiStringView(), true);
 
   char szClicks[48];
   const plUiStringView sClicks = plUiString8::FormatTo(szClicks, "Activated {} {}", m_uiButtonClicks, m_uiButtonClicks == 1 ? "time" : "times");

@@ -163,9 +163,9 @@ std::uint32_t plUiCommandPalette::Draw(plUiContext& ref_ui, plUiId id, plUiComma
 
     const plUiColor8 ink = command.m_bEnabled ? theme.m_Text : theme.m_TextFaint;
     float x = row.x + 12.0f;
-    if (command.m_szIconPath != nullptr)
+    if (!command.m_sIconPath.empty())
     {
-      ref_ui.GetBuilder().AddPath(command.m_szIconPath, plUiRect(x, row.y + (kRowHeight - 14.0f) * 0.5f, 14.0f, 14.0f), command.m_bEnabled ? theme.m_TextDim : theme.m_TextFaint);
+      ref_ui.GetBuilder().AddPath(command.m_sIconPath, plUiRect(x, row.y + (kRowHeight - 14.0f) * 0.5f, 14.0f, 14.0f), command.m_bEnabled ? theme.m_TextDim : theme.m_TextFaint);
       x += 24.0f;
     }
 

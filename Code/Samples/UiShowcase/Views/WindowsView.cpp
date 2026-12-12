@@ -636,7 +636,7 @@ void WindowsView::DrawSampleMenus(const plUiRect& bar)
     m_Ui.OpenPopup(noteMenu);
   }
 
-  auto item = [this](const char* szAction, const char* szIcon = nullptr) { return m_Ui.MenuItem(*m_WinActions.Find(szAction), szIcon); };
+  auto item = [this](const char* szAction, plUiStringView sIcon = plUiStringView()) { return m_Ui.MenuItem(*m_WinActions.Find(szAction), sIcon); };
 
   m_Ui.BeginMenuBar(bar);
   if (m_Ui.BeginMenu("File"))
@@ -716,15 +716,15 @@ void WindowsView::DrawSampleToolbar(const plUiRect& bar)
   struct Tool
   {
     const char* m_szAction;
-    const char* m_szIcon;
+    plUiStringView m_sIcon;
   };
   const Tool tools[] = {
     {"note.new", plUiIcons::kPlus},
     {"edit.copy", plUiIcons::kCopy},
     {"note.delete", plUiIcons::kTrash},
-    {nullptr, nullptr},
+    {nullptr, plUiStringView()},
     {"edit.undo", plUiIcons::kUndo},
-    {nullptr, nullptr},
+    {nullptr, plUiStringView()},
     {"edit.find", plUiIcons::kSearch},
   };
 
@@ -746,7 +746,7 @@ void WindowsView::DrawSampleToolbar(const plUiRect& bar)
     if (!m_sWinScratchShortcut.empty())
       m_sWinScratchTooltip.append(" (").append(m_sWinScratchShortcut).append(")");
 
-    if (m_Ui.IconButton(m_Ui.GetId(tool.m_szAction), plUiRect(x, bar.y + 4.0f, 28.0f, 28.0f), {.m_szIconPath = tool.m_szIcon, .m_bDisabled = !action.m_bEnabled, .m_sTooltip = m_sWinScratchTooltip}))
+    if (m_Ui.IconButton(m_Ui.GetId(tool.m_szAction), plUiRect(x, bar.y + 4.0f, 28.0f, 28.0f), {.m_sIconPath = tool.m_sIcon, .m_bDisabled = !action.m_bEnabled, .m_sTooltip = m_sWinScratchTooltip}))
       action.Trigger();
     x += 30.0f;
   }
@@ -817,8 +817,8 @@ void WindowsView::DrawNoteList(const plUiRect& pane)
 
     // The icon tells the Inbox, a note and a note that is done apart.
     const bool bDone = m_bWinNoteDone[uiNote];
-    const char* szIcon = bDone ? plUiIcons::kCheck : (uiNote == kWinInboxNote ? plUiIcons::kHome : plUiIcons::kFile);
-    b.AddPath(szIcon, plUiRect(row.x + 10.0f, row.y + 7.0f, 12.0f, 12.0f), bSelected ? T.m_AccentInk : T.m_TextFaint);
+    const plUiStringView sIcon = bDone ? plUiIcons::kCheck : (uiNote == kWinInboxNote ? plUiIcons::kHome : plUiIcons::kFile);
+    b.AddPath(sIcon, plUiRect(row.x + 10.0f, row.y + 7.0f, 12.0f, 12.0f), bSelected ? T.m_AccentInk : T.m_TextFaint);
 
     const float fTextX = row.x + 31.0f;
     const float fTextW = plUiMath::Max(0.0f, row.Right() - 8.0f - fTextX);
@@ -838,12 +838,12 @@ void WindowsView::DrawNoteList(const plUiRect& pane)
   if (m_Showcase.m_Overlay == ShowcaseOverlay::Context && m_Showcase.m_uiOverlayFrame == 0)
     m_Ui.OpenPopup(contextId);
 
-  auto item = [this](const char* szAction, const char* szIcon = nullptr) { return m_Ui.MenuItem(*m_WinActions.Find(szAction), szIcon); };
+  auto item = [this](const char* szAction, plUiStringView sIcon = plUiStringView()) { return m_Ui.MenuItem(*m_WinActions.Find(szAction), sIcon); };
 
   m_Ui.SetNextMenuWidth(224.0f);
   if (m_Ui.BeginContextMenu(contextId, plUiRect(list.x, list.y, list.width, plUiMath::Min(list.height, fContent))))
   {
-    if (m_Ui.MenuItem("Open", {.m_sShortcut = "Enter", .m_szIconPath = plUiIcons::kFile}))
+    if (m_Ui.MenuItem("Open", {.m_sShortcut = "Enter", .m_sIconPath = plUiIcons::kFile}))
       OpenNote(m_uiWinListNote);
     m_Ui.MenuItem("Open in a new window", {.m_bEnabled = false});
     m_Ui.MenuSeparator();
@@ -1024,14 +1024,14 @@ void WindowsView::DrawSampleStatusBar(const plUiRect& bar)
   plUiStatusSegment segments[] = {
     {plUiStringView()},
     {sInbox, plUiIcons::kHome, "Open the Inbox", true, true, true},
-    {sCards, nullptr, plUiStringView(), true},
-    {sZoom, nullptr, "The board's zoom. Click to fit the cards in view.", true, true, false, 52.0f},
+    {sCards, plUiStringView(), plUiStringView(), true},
+    {sZoom, plUiStringView(), "The board's zoom. Click to fit the cards in view.", true, true, false, 52.0f},
   };
 
   float fRightW = 8.0f;
   for (std::uint32_t i = 1; i < PLUI_ARRAY_SIZE(segments); ++i)
   {
-    const float fIconW = segments[i].m_szIconPath != nullptr ? 18.0f : 0.0f;
+    const float fIconW = !segments[i].m_sIconPath.empty() ? 18.0f : 0.0f;
     fRightW += plUiMath::Max(segments[i].m_fMinWidth, plUiMath::Ceil(m_Ui.MeasureTextWidth(plUiFontSlot::Body, segments[i].m_sText, fSize)) + fIconW + 16.0f);
   }
 
@@ -1096,7 +1096,7 @@ float WindowsView::DrawTooltipSamples(float x, float y, float w)
   // An icon button names itself, a plain tooltip is one line, and a rich one has a title over wrapped text.
   const float fTop = y + kWinSectionBody;
   const float fButtonW = plUiMath::Floor((w - kWinButtonHeight - 16.0f) * 0.5f);
-  m_Ui.IconButton(m_Ui.GetId("TipIcon"), plUiRect(x, fTop, kWinButtonHeight, kWinButtonHeight), {.m_szIconPath = plUiIcons::kSearch, .m_sTooltip = "Find in notes (Ctrl+F)"});
+  m_Ui.IconButton(m_Ui.GetId("TipIcon"), plUiRect(x, fTop, kWinButtonHeight, kWinButtonHeight), {.m_sIconPath = plUiIcons::kSearch, .m_sTooltip = "Find in notes (Ctrl+F)"});
 
   const plUiRect plain(x + kWinButtonHeight + 8.0f, fTop, fButtonW, kWinButtonHeight);
   m_Ui.Button(m_Ui.GetId("TipPlain"), plain, "Plain tooltip", {.m_sTooltip = "One line that names the control"});
@@ -1271,7 +1271,7 @@ void WindowsView::DrawDialogs()
   {
     const plUiRect c = m_Ui.GetPopupContentRect();
     m_Ui.Label(plUiFontSlot::SemiBold, plUiRect(c.x + 20.0f, c.y, 300.0f, 44.0f), "Preferences", 15.0f, T.m_Text);
-    if (m_Ui.IconButton(m_Ui.GetId("ModalClose"), plUiRect(c.x + 404.0f, c.y + 10.0f, 24.0f, 24.0f), {.m_szIconPath = plUiIcons::kClose, .m_sTooltip = "Close (Esc)"}))
+    if (m_Ui.IconButton(m_Ui.GetId("ModalClose"), plUiRect(c.x + 404.0f, c.y + 10.0f, 24.0f, 24.0f), {.m_sIconPath = plUiIcons::kClose, .m_sTooltip = "Close (Esc)"}))
       m_bModalOpen = false;
     m_Ui.HLine(c.x, c.y + 44.0f, c.width, T.m_Line);
 

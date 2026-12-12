@@ -21,8 +21,8 @@ struct plUiTreeModel
   /// Text of the first column. Without it, m_DrawCell draws the first column too.
   plUiFunction<void(std::uint64_t uiItem, plUiString& out_sLabel)> m_GetLabel;
 
-  /// Optional SVG path icon in front of the label (nullptr for none).
-  plUiFunction<const char*(std::uint64_t uiItem)> m_GetIcon;
+  /// Optional SVG path icon (see plUiIcons) in front of the label; an empty view for none.
+  plUiFunction<plUiStringView(std::uint64_t uiItem)> m_GetIcon;
 
   /// Draws the other columns (and the first one without m_GetLabel). For the first column, the cell starts after the
   /// indentation and the chevron.
@@ -35,11 +35,10 @@ struct PLUI_WIDGETS_API plUiTreeState
   /// One visible row of the flattened tree, rebuilt by every Draw().
   struct Row
   {
-
-    std::uint64_t m_uiItem;
-    std::uint32_t m_uiParentRow; ///< plUiInvalidIndex at the top level
-    std::uint16_t m_uiDepth;
-    bool m_bHasChildren;
+    std::uint64_t m_uiItem = plUiTreeRoot;
+    std::uint32_t m_uiParentRow = plUiInvalidIndex; ///< plUiInvalidIndex at the top level
+    std::uint16_t m_uiDepth = 0;
+    bool m_bHasChildren = false;
   };
 
   plUiTableHeaderState m_Header;

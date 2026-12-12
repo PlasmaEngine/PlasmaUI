@@ -18,11 +18,11 @@ namespace
 
 namespace
 {
-  plUiButtonOptions MakeButtonOptions(plUiButtonStyle style, const char* szIconPath, bool bDisabled, const plUiColor8* pIconColor = nullptr)
+  plUiButtonOptions MakeButtonOptions(plUiButtonStyle style, plUiStringView sIconPath, bool bDisabled, const plUiColor8* pIconColor = nullptr)
   {
     plUiButtonOptions options;
     options.m_Style = style;
-    options.m_szIconPath = szIconPath;
+    options.m_sIconPath = sIconPath;
     options.m_bDisabled = bDisabled;
     if (pIconColor != nullptr)
       options.m_IconColor = *pIconColor;
@@ -30,25 +30,25 @@ namespace
   }
 } // namespace
 
-bool plUiContext::Button(const plUiRect& rect, plUiStringView sLabel, bool bPrimary, const char* szIconPath, bool bDisabled)
+bool plUiContext::Button(const plUiRect& rect, plUiStringView sLabel, bool bPrimary, plUiStringView sIconPath, bool bDisabled)
 {
-  return Button(GetId(sLabel), rect, sLabel, MakeButtonOptions(bPrimary ? plUiButtonStyle::Primary : plUiButtonStyle::Secondary, szIconPath, bDisabled));
+  return Button(GetId(sLabel), rect, sLabel, MakeButtonOptions(bPrimary ? plUiButtonStyle::Primary : plUiButtonStyle::Secondary, sIconPath, bDisabled));
 }
 
-bool plUiContext::Button(plUiId id, const plUiRect& rect, plUiStringView sLabel, bool bPrimary, const char* szIconPath, bool bDisabled)
+bool plUiContext::Button(plUiId id, const plUiRect& rect, plUiStringView sLabel, bool bPrimary, plUiStringView sIconPath, bool bDisabled)
 {
-  return Button(id, rect, sLabel, MakeButtonOptions(bPrimary ? plUiButtonStyle::Primary : plUiButtonStyle::Secondary, szIconPath, bDisabled));
+  return Button(id, rect, sLabel, MakeButtonOptions(bPrimary ? plUiButtonStyle::Primary : plUiButtonStyle::Secondary, sIconPath, bDisabled));
 }
 
-bool plUiContext::Button(plUiId id, const plUiRect& rect, plUiStringView sLabel, plUiButtonStyle style, const char* szIconPath, bool bDisabled, const plUiColor8* pIconColor)
+bool plUiContext::Button(plUiId id, const plUiRect& rect, plUiStringView sLabel, plUiButtonStyle style, plUiStringView sIconPath, bool bDisabled, const plUiColor8* pIconColor)
 {
-  return Button(id, rect, sLabel, MakeButtonOptions(style, szIconPath, bDisabled, pIconColor));
+  return Button(id, rect, sLabel, MakeButtonOptions(style, sIconPath, bDisabled, pIconColor));
 }
 
 bool plUiContext::Button(plUiId id, const plUiRect& rect, plUiStringView sLabel, const plUiButtonOptions& options)
 {
   const plUiButtonStyle style = options.m_Style;
-  const char* szIconPath = options.m_szIconPath;
+  plUiStringView sIconPath = options.m_sIconPath;
   const bool bDisabled = options.m_bDisabled;
   const plUiColor8* pIconColor = options.m_IconColor.has_value() ? &*options.m_IconColor : nullptr;
 
@@ -72,11 +72,11 @@ bool plUiContext::Button(plUiId id, const plUiRect& rect, plUiStringView sLabel,
     const plUiColor8 quietInk = bDisabled ? m_Theme.m_TextFaint : (bHot ? m_Theme.m_Text : m_Theme.m_TextDim);
     float fQuietX = r.x;
     float fQuietW = r.width;
-    if (szIconPath != nullptr)
+    if (!sIconPath.empty())
     {
       // An icon without a label sits in the middle of the button.
       const float fIconX = sLabel.empty() ? r.x + (r.width - 11.0f) * 0.5f : r.x + 12.0f;
-      m_pBuilder->AddPath(szIconPath, plUiRect(fIconX, r.y + r.height * 0.5f - 5.5f, 11.0f, 11.0f), (pIconColor != nullptr && !bDisabled) ? *pIconColor : quietInk);
+      m_pBuilder->AddPath(sIconPath, plUiRect(fIconX, r.y + r.height * 0.5f - 5.5f, 11.0f, 11.0f), (pIconColor != nullptr && !bDisabled) ? *pIconColor : quietInk);
       fQuietX += 20.0f;
       fQuietW -= 20.0f;
     }
@@ -106,11 +106,11 @@ bool plUiContext::Button(plUiId id, const plUiRect& rect, plUiStringView sLabel,
 
   float fTextX = r.x;
   float fTextW = r.width;
-  if (szIconPath != nullptr)
+  if (!sIconPath.empty())
   {
     const plUiColor8 iconInk = (pIconColor != nullptr && !bDisabled) ? *pIconColor : ink;
     const float fIconX = sLabel.empty() ? r.x + (r.width - 11.0f) * 0.5f : r.x + 14.0f;
-    m_pBuilder->AddPath(szIconPath, plUiRect(fIconX, r.y + r.height * 0.5f - 5.5f, 11.0f, 11.0f), iconInk);
+    m_pBuilder->AddPath(sIconPath, plUiRect(fIconX, r.y + r.height * 0.5f - 5.5f, 11.0f, 11.0f), iconInk);
     fTextX += 20.0f;
     fTextW -= 20.0f;
   }
@@ -895,10 +895,10 @@ bool plUiContext::Dropdown(plUiId id, const plUiRect& rect, plUiSpan<const char*
   return ref_uiSelected != uiBefore;
 }
 
-bool plUiContext::IconButton(plUiId id, const plUiRect& rect, const char* szIconPath, plUiStringView sTooltip, bool bToggled, bool bDisabled)
+bool plUiContext::IconButton(plUiId id, const plUiRect& rect, plUiStringView sIconPath, plUiStringView sTooltip, bool bToggled, bool bDisabled)
 {
   plUiButtonOptions options;
-  options.m_szIconPath = szIconPath;
+  options.m_sIconPath = sIconPath;
   options.m_sTooltip = sTooltip;
   options.m_bToggled = bToggled;
   options.m_bDisabled = bDisabled;
@@ -907,7 +907,7 @@ bool plUiContext::IconButton(plUiId id, const plUiRect& rect, const char* szIcon
 
 bool plUiContext::IconButton(plUiId id, const plUiRect& rect, const plUiButtonOptions& options)
 {
-  const char* szIconPath = options.m_szIconPath;
+  plUiStringView sIconPath = options.m_sIconPath;
   const plUiStringView sTooltip = options.m_sTooltip;
   const bool bToggled = options.m_bToggled;
   const bool bDisabled = options.m_bDisabled;
@@ -932,11 +932,11 @@ bool plUiContext::IconButton(plUiId id, const plUiRect& rect, const plUiButtonOp
   if (bFocused)
     DrawFocusRing(rect, vRadii);
 
-  if (szIconPath != nullptr)
+  if (!sIconPath.empty())
   {
     const float fIcon = plUiMath::Min(rect.width, rect.height) >= 28.0f ? 14.0f : 12.0f;
     const plUiColor8 ink = bDisabled ? m_Theme.m_TextFaint : (bToggled ? m_Theme.m_AccentInk : (bHot ? m_Theme.m_Text : m_Theme.m_TextDim));
-    m_pBuilder->AddPath(szIconPath, plUiRect(rect.x + (rect.width - fIcon) * 0.5f, rect.y + (rect.height - fIcon) * 0.5f, fIcon, fIcon), ink);
+    m_pBuilder->AddPath(sIconPath, plUiRect(rect.x + (rect.width - fIcon) * 0.5f, rect.y + (rect.height - fIcon) * 0.5f, fIcon, fIcon), ink);
   }
 
   if (!bDisabled)

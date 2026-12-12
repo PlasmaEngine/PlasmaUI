@@ -16,6 +16,7 @@
 #include <UiCore/Text/UiTextLayout.h>
 #include <UiCore/Types/UiTypes.h>
 
+#include <algorithm>
 #include <cstring>
 
 namespace
@@ -116,11 +117,23 @@ PLUI_CREATE_SIMPLE_TEST(UiCore, FontDataAndTextLayout)
   PLUI_TEST_BOOL(missing.contains(0x2603));
 
   // Shrink sizing
-  bool bFits = false;
   opts.m_fFontSize = 48.0f;
-  const float fShrunk = plUiTextLayout::ComputeShrinkSize(&font, "HelloWorld", opts, false, plUiVec2(120.0f, 60.0f), 8.0f, &bFits);
-  PLUI_TEST_BOOL(bFits);
-  PLUI_TEST_FLOAT(fShrunk, 24.0f, 0.01f);
+  opts.m_fWrapWidth = 0.0f;
+  const plUiShrinkResult shrunk = plUiTextLayout::ComputeShrinkSize(&font, "HelloWorld", opts, plUiVec2(120.0f, 60.0f), 8.0f);
+  PLUI_TEST_BOOL(shrunk.m_bFits);
+  PLUI_TEST_FLOAT(shrunk.m_fFontSize, 24.0f, 0.01f);
+
+  // Wrapping comes from the options: wrapped at 120 px, "Hello World" fits two lines at a larger size than on one.
+  opts.m_fWrapWidth = 120.0f;
+  const plUiShrinkResult wrapped = plUiTextLayout::ComputeShrinkSize(&font, "Hello World", opts, plUiVec2(120.0f, 60.0f), 8.0f);
+  PLUI_TEST_BOOL(wrapped.m_bFits);
+  PLUI_TEST_BOOL(wrapped.m_fFontSize > shrunk.m_fFontSize);
+
+  // Text that fits at no size reports so, at the minimum size.
+  opts.m_fWrapWidth = 0.0f;
+  const plUiShrinkResult tooLong = plUiTextLayout::ComputeShrinkSize(&font, "HelloWorldHelloWorldHelloWorld", opts, plUiVec2(20.0f, 60.0f), 8.0f);
+  PLUI_TEST_BOOL(!tooLong.m_bFits);
+  PLUI_TEST_FLOAT(tooLong.m_fFontSize, 8.0f, 0.01f);
 
   // Pseudo-localization
   plUiString sPseudo;
@@ -132,32 +145,34 @@ PLUI_CREATE_SIMPLE_TEST(UiCore, FontDataAndTextLayout)
 PLUI_CREATE_SIMPLE_TEST(UiCore, DrawListRoundTrip)
 {
   plUiDrawListWriter writer;
-  writer.Rect(plUiRect(10, 20, 100, 50), plUiColor8(24, 26, 31, 255), 6.0f);
-  writer.RectOutline(plUiRect(15, 25, 90, 40), plUiColor8(120, 130, 140, 200), 2.5f, 4.0f);
+  writer.AddRect(plUiRect(10, 20, 100, 50), plUiColor8(24, 26, 31, 255), 6.0f);
+  writer.AddRectOutline(plUiRect(15, 25, 90, 40), plUiColor8(120, 130, 140, 200), 2.5f, 4.0f);
   const plUiVec2 polyPoints[] = {plUiVec2(1, 2), plUiVec2(3, 4), plUiVec2(5.5f, 6.5f)};
-  writer.Polyline(std::span(polyPoints), plUiColor8(10, 20, 30, 255), 1.5f, 4.0f, 2.0f);
+  writer.AddPolyline(std::span(polyPoints), plUiColor8(10, 20, 30, 255), 1.5f, 4.0f, 2.0f);
   const plUiVec2 triPoints[] = {plUiVec2(0, 0), plUiVec2(10, 0), plUiVec2(5, 10)};
-  writer.Triangles(std::span(triPoints), plUiColor8(255, 128, 64, 192));
-  writer.HorizontalGradient(plUiRect(2, 4, 80, 16), plUiColor8(1, 2, 3, 255), plUiColor8(4, 5, 6, 128));
+  writer.AddTriangles(std::span(triPoints), plUiColor8(255, 128, 64, 192));
+  writer.AddHorizontalGradient(plUiRect(2, 4, 80, 16), plUiColor8(1, 2, 3, 255), plUiColor8(4, 5, 6, 128));
   writer.PushClip(plUiRect(0, 0, 200, 100));
-  writer.Text(plUiRect(12, 22, 80, 20), "UiCore", plUiColor8(230, 235, 240, 255), 14, plUiTextHAlign::Center, plUiTextVAlign::Center, true);
-  writer.Image(plUiRect(30, 40, 64, 32), "Icons/Logo", plUiColor8(255, 250, 245, 255));
+  writer.AddText(plUiRect(12, 22, 80, 20), "UiCore", plUiColor8(230, 235, 240, 255), 14.0f, plUiTextHAlign::Center, plUiTextVAlign::Center, true);
+  writer.AddImage(plUiRect(30, 40, 64, 32), "Icons/Logo", plUiColor8(255, 250, 245, 255));
   writer.PopClip();
 
   // Degenerate commands must emit nothing.
   const std::size_t uiSizeBeforeNoOps = writer.GetData().size();
-  writer.Rect(plUiRect(0, 0, 10, 10), plUiColor8(255, 255, 255, 0));
-  writer.Rect(plUiRect(0, 0, 0, 10), plUiColor8(255, 255, 255, 255));
-  writer.RectOutline(plUiRect(0, 0, 10, 10), plUiColor8(255, 255, 255, 255), 0.0f);
-  writer.Polyline(plUiSpan<const plUiVec2>(polyPoints, 1), plUiColor8(255, 255, 255, 255), 1.0f);
-  writer.Triangles(plUiSpan<const plUiVec2>(triPoints, 2), plUiColor8(255, 255, 255, 255));
-  writer.HorizontalGradient(plUiRect(0, 0, 10, 10), plUiColor8(0, 0, 0, 0), plUiColor8(0, 0, 0, 0));
-  writer.Text(plUiRect(0, 0, 10, 10), "", plUiColor8(255, 255, 255, 255), 12);
-  writer.Image(plUiRect(0, 0, 10, 10), "", plUiColor8(255, 255, 255, 255));
+  writer.AddRect(plUiRect(0, 0, 10, 10), plUiColor8(255, 255, 255, 0));
+  writer.AddRect(plUiRect(0, 0, 0, 10), plUiColor8(255, 255, 255, 255));
+  writer.AddRectOutline(plUiRect(0, 0, 10, 10), plUiColor8(255, 255, 255, 255), 0.0f);
+  writer.AddPolyline(plUiSpan<const plUiVec2>(polyPoints, 1), plUiColor8(255, 255, 255, 255), 1.0f);
+  writer.AddTriangles(plUiSpan<const plUiVec2>(triPoints, 2), plUiColor8(255, 255, 255, 255));
+  writer.AddHorizontalGradient(plUiRect(0, 0, 10, 10), plUiColor8(0, 0, 0, 0), plUiColor8(0, 0, 0, 0));
+  writer.AddText(plUiRect(0, 0, 10, 10), "", plUiColor8(255, 255, 255, 255), 12.0f);
+  writer.AddText(plUiRect(0, 0, 10, 10), "x", plUiColor8(255, 255, 255, 255), 0.0f);
+  writer.AddImage(plUiRect(0, 0, 10, 10), "", plUiColor8(255, 255, 255, 255));
   PLUI_TEST_INT(writer.GetData().size(), uiSizeBeforeNoOps);
 
   // Exact byte layout size across every command type.
   const std::size_t uiExpectedBytes =
+    1 +                    // version
     25 +                   // Rect
     29 +                   // RectOutline
     (21 + 3 * 8) +         // Polyline (3 points)
@@ -187,9 +202,10 @@ PLUI_CREATE_SIMPLE_TEST(UiCore, DrawListRoundTrip)
   writer.Publish(store, sKey);
 
   PLUI_TEST_BOOL(store.m_sName == sKey);
-  if (!PLUI_TEST_BOOL(store.m_Value == writer.GetData()))
+  if (!PLUI_TEST_BOOL(std::ranges::equal(store.m_Value, writer.GetData())))
     return;
 
+  PLUI_TEST_INT(store.m_Value[0], plUiDrawListWriter::kVersion);
   plUiDrawListReader reader(store.m_Value);
   PLUI_TEST_INT(reader.ReadCommand(), plUiDrawCommand::Rect);
   const plUiRect rect = reader.ReadRect();
@@ -238,7 +254,7 @@ PLUI_CREATE_SIMPLE_TEST(UiCore, DrawListRoundTrip)
     PLUI_TEST_FLOAT(reader.ReadFloat(), expected.y, 0.001f);
   }
 
-  PLUI_TEST_INT(reader.ReadCommand(), plUiDrawCommand::HGradient);
+  PLUI_TEST_INT(reader.ReadCommand(), plUiDrawCommand::HorizontalGradient);
   PLUI_TEST_FLOAT(reader.ReadRect().width, 80.0f, 0.001f);
   PLUI_TEST_INT(reader.ReadColor().b, 3);
   PLUI_TEST_INT(reader.ReadColor().a, 128);
@@ -249,7 +265,7 @@ PLUI_CREATE_SIMPLE_TEST(UiCore, DrawListRoundTrip)
   PLUI_TEST_INT(reader.ReadCommand(), plUiDrawCommand::Text);
   PLUI_IGNORE_UNUSED(reader.ReadRect());
   PLUI_TEST_INT(reader.ReadColor().r, 230);
-  PLUI_TEST_INT(reader.ReadU32(), 14u);
+  PLUI_TEST_FLOAT(reader.ReadFloat(), 14.0f, 0.001f);
   PLUI_TEST_INT(reader.ReadU8(), plUiTextHAlign::Center);
   PLUI_TEST_INT(reader.ReadU8(), plUiTextVAlign::Center);
   PLUI_TEST_INT(reader.ReadU8(), 1);
@@ -266,12 +282,50 @@ PLUI_CREATE_SIMPLE_TEST(UiCore, DrawListRoundTrip)
   PLUI_TEST_BOOL(reader.IsAtEnd());
 
   // Clear and reuse keeps the same byte stream.
-  const plUiArray<std::uint8_t> firstBytes = writer.GetData();
+  const plUiArray<std::uint8_t> firstBytes(writer.GetData().begin(), writer.GetData().end());
   writer.Clear();
   PLUI_TEST_BOOL(writer.IsEmpty());
-  writer.Rect(plUiRect(10, 20, 100, 50), plUiColor8(24, 26, 31, 255), 6.0f);
-  PLUI_TEST_INT(writer.GetData().size(), 25u);
-  PLUI_TEST_BOOL(std::memcmp(writer.GetData().data(), firstBytes.data(), 25) == 0);
+  writer.AddRect(plUiRect(10, 20, 100, 50), plUiColor8(24, 26, 31, 255), 6.0f);
+  PLUI_TEST_INT(writer.GetData().size(), 26u);
+  PLUI_TEST_BOOL(std::memcmp(writer.GetData().data(), firstBytes.data(), 26) == 0);
+
+  // Data of another format version reads as empty.
+  plUiArray<std::uint8_t> otherVersion = firstBytes;
+  otherVersion[0] = plUiDrawListWriter::kVersion + 1;
+  PLUI_TEST_BOOL(plUiDrawListReader(otherVersion).IsAtEnd());
+  PLUI_TEST_BOOL(plUiDrawListReader(plUiSpan<const std::uint8_t>()).IsAtEnd());
+}
+
+PLUI_CREATE_SIMPLE_TEST(UiCore, DrawListReplayMatchesBuilder)
+{
+  // A replayed line keeps its dash pattern, as plUiDrawBuilder::AddDashedPolyline() draws it.
+  auto countReplayVertices = [](float fDashLength, float fGapLength)
+  {
+    plUiDrawListWriter writer;
+    writer.AddLine(plUiVec2(0.0f, 10.0f), plUiVec2(100.0f, 10.0f), plUiColor8(255, 255, 255, 255), 2.0f, fDashLength, fGapLength);
+
+    plUiDrawOutput output;
+    plUiDrawBuilder builder;
+    builder.Begin(output, plUiRectU32(0, 0, 200, 100));
+    builder.ReplayDrawList(writer.GetData(), plUiRect(0.0f, 0.0f, 200.0f, 100.0f));
+    return output.m_Vertices.size();
+  };
+
+  auto countBuilderVertices = [](float fDashLength, float fGapLength)
+  {
+    const plUiVec2 points[] = {plUiVec2(0.0f, 10.0f), plUiVec2(100.0f, 10.0f)};
+    plUiDrawOutput output;
+    plUiDrawBuilder builder;
+    builder.Begin(output, plUiRectU32(0, 0, 200, 100));
+    builder.PushClip(plUiRect(0.0f, 0.0f, 200.0f, 100.0f));
+    builder.AddDashedPolyline(points, plUiColor8(255, 255, 255, 255), 2.0f, fDashLength, fGapLength);
+    builder.PopClip();
+    return output.m_Vertices.size();
+  };
+
+  PLUI_TEST_INT(countReplayVertices(0.0f, 0.0f), countBuilderVertices(0.0f, 0.0f));
+  PLUI_TEST_INT(countReplayVertices(10.0f, 10.0f), countBuilderVertices(10.0f, 10.0f));
+  PLUI_TEST_BOOL(countReplayVertices(10.0f, 10.0f) > countReplayVertices(0.0f, 0.0f));
 }
 
 PLUI_CREATE_SIMPLE_TEST(UiCore, PathGeometryTessellation)
@@ -279,11 +333,12 @@ PLUI_CREATE_SIMPLE_TEST(UiCore, PathGeometryTessellation)
   // Outer square with an inner square hole
   const char* szDonut = "M 0 0 L 100 0 L 100 100 L 0 100 Z M 25 25 L 75 25 L 75 75 L 25 75 Z";
 
-  plUiArray<plUiVec2> triangles;
-  plUiArray<plUiVec2> contourPoints;
-  plUiArray<plUiPathContour> contours;
-  plUiVec2 vMin, vMax;
-  plUiPathGeometry::Tessellate(szDonut, plUiPathFillRule::EvenOdd, triangles, contourPoints, contours, vMin, vMax);
+  plUiPathMesh mesh;
+  PLUI_TEST_RESULT(plUiPathGeometry::Tessellate(szDonut, plUiPathFillRule::EvenOdd, mesh));
+  const plUiArray<plUiVec2>& triangles = mesh.m_Triangles;
+  const plUiArray<plUiPathContour>& contours = mesh.m_Contours;
+  const plUiVec2 vMin = mesh.m_vMin;
+  const plUiVec2 vMax = mesh.m_vMax;
 
   PLUI_TEST_INT(contours.size(), 2);
   PLUI_TEST_BOOL(contours[0].m_bClosed && contours[1].m_bClosed);
@@ -305,30 +360,46 @@ PLUI_CREATE_SIMPLE_TEST(UiCore, PathGeometryTessellation)
 
 PLUI_CREATE_SIMPLE_TEST(UiCore, PathGeometryNumberAfterClose)
 {
-  // Z takes no numbers. A number after it used to repeat Z forever; now parsing stops there and keeps what came before.
-  plUiArray<plUiVec2> triangles;
-  plUiArray<plUiVec2> contourPoints;
-  plUiArray<plUiPathContour> contours;
-  plUiVec2 vMin, vMax;
-  plUiPathGeometry::Tessellate("M 0 0 L 10 0 L 10 10 Z 5 5 L 20 20", plUiPathFillRule::EvenOdd, triangles, contourPoints, contours, vMin, vMax);
+  // Z takes no numbers. A number after it used to repeat Z forever; now parsing stops there, reports the error and
+  // keeps what came before.
+  plUiPathMesh mesh;
+  PLUI_TEST_BOOL(plUiPathGeometry::Tessellate("M 0 0 L 10 0 L 10 10 Z 5 5 L 20 20", plUiPathFillRule::EvenOdd, mesh).Failed());
 
-  PLUI_TEST_INT(contours.size(), 1);
-  PLUI_TEST_INT(triangles.size(), 3);
-  PLUI_TEST_VEC2(vMax, plUiVec2(10.0f, 10.0f), 0.01f);
+  PLUI_TEST_INT(mesh.m_Contours.size(), 1);
+  PLUI_TEST_INT(mesh.m_Triangles.size(), 3);
+  PLUI_TEST_VEC2(mesh.m_vMax, plUiVec2(10.0f, 10.0f), 0.01f);
 
-  plUiPathGeometry::Tessellate("z-1e39", plUiPathFillRule::Separate, triangles, contourPoints, contours, vMin, vMax);
-  PLUI_TEST_INT(contours.size(), 0);
+  PLUI_TEST_BOOL(plUiPathGeometry::Tessellate("z-1e39", plUiPathFillRule::Separate, mesh).Failed());
+  PLUI_TEST_INT(mesh.m_Contours.size(), 0);
+}
+
+PLUI_CREATE_SIMPLE_TEST(UiCore, PathGeometryReportsBadData)
+{
+  plUiPathMesh mesh;
+
+  // well-formed paths succeed, including an empty one and a XAML fill-rule prefix
+  PLUI_TEST_RESULT(plUiPathGeometry::Tessellate("", plUiPathFillRule::EvenOdd, mesh));
+  PLUI_TEST_RESULT(plUiPathGeometry::Tessellate("F1 M 0 0 L 10 0 L 10 10 Z", plUiPathFillRule::EvenOdd, mesh));
+  PLUI_TEST_INT(mesh.m_Triangles.size(), 3);
+  PLUI_TEST_RESULT(plUiPathGeometry::Tessellate("M0,0 h10 v10 c 0 5 -5 5 -10 0 q -2 -2 0 -5 a 2 2 0 0 1 1 1 z", plUiPathFillRule::Separate, mesh));
+
+  // an unknown command fails but keeps the shape before it
+  PLUI_TEST_BOOL(plUiPathGeometry::Tessellate("M 0 0 L 10 0 L 10 10 Z K 4", plUiPathFillRule::EvenOdd, mesh).Failed());
+  PLUI_TEST_INT(mesh.m_Triangles.size(), 3);
+
+  // a missing number, and a number before any command
+  PLUI_TEST_BOOL(plUiPathGeometry::Tessellate("M 0 0 L 10", plUiPathFillRule::EvenOdd, mesh).Failed());
+  PLUI_TEST_BOOL(plUiPathGeometry::Tessellate("5 5 L 10 10", plUiPathFillRule::EvenOdd, mesh).Failed());
+  PLUI_TEST_INT(mesh.m_Contours.size(), 0);
 }
 
 namespace
 {
   float TessellatedArea(const char* szPath)
   {
-    plUiArray<plUiVec2> triangles;
-    plUiArray<plUiVec2> contourPoints;
-    plUiArray<plUiPathContour> contours;
-    plUiVec2 vMin, vMax;
-    plUiPathGeometry::Tessellate(szPath, plUiPathFillRule::EvenOdd, triangles, contourPoints, contours, vMin, vMax);
+    plUiPathMesh mesh;
+    PLUI_TEST_RESULT(plUiPathGeometry::Tessellate(szPath, plUiPathFillRule::EvenOdd, mesh));
+    const plUiArray<plUiVec2>& triangles = mesh.m_Triangles;
 
     float fArea = 0.0f;
     for (std::uint32_t i = 0; i + 2 < triangles.size(); i += 3)
@@ -350,9 +421,9 @@ namespace
       const plUiVertex& a = output.m_Vertices[output.m_Indices[i]];
       const plUiVertex& b = output.m_Vertices[output.m_Indices[i + 1]];
       const plUiVertex& c = output.m_Vertices[output.m_Indices[i + 2]];
-      const plUiVec2 va = a.m_Position.GetAsVec2();
-      const plUiVec2 vb = b.m_Position.GetAsVec2();
-      const plUiVec2 vc = c.m_Position.GetAsVec2();
+      const plUiVec2 va = a.m_vPosition.GetAsVec2();
+      const plUiVec2 vb = b.m_vPosition.GetAsVec2();
+      const plUiVec2 vc = c.m_vPosition.GetAsVec2();
 
       const float fArea = (vb.x - va.x) * (vc.y - va.y) - (vb.y - va.y) * (vc.x - va.x);
       if (plUiMath::Abs(fArea) < 1e-6f)
@@ -379,9 +450,9 @@ namespace
       const plUiVertex& a = output.m_Vertices[output.m_Indices[i]];
       const plUiVertex& b = output.m_Vertices[output.m_Indices[i + 1]];
       const plUiVertex& c = output.m_Vertices[output.m_Indices[i + 2]];
-      const plUiVec2 va = a.m_Position.GetAsVec2();
-      const plUiVec2 vb = b.m_Position.GetAsVec2();
-      const plUiVec2 vc = c.m_Position.GetAsVec2();
+      const plUiVec2 va = a.m_vPosition.GetAsVec2();
+      const plUiVec2 vb = b.m_vPosition.GetAsVec2();
+      const plUiVec2 vc = c.m_vPosition.GetAsVec2();
       const float fTriangle = 0.5f * plUiMath::Abs((vb.x - va.x) * (vc.y - va.y) - (vb.y - va.y) * (vc.x - va.x));
       fArea += fTriangle * (a.m_Color.a + b.m_Color.a + c.m_Color.a) / (3.0f * 255.0f);
     }
@@ -455,8 +526,8 @@ PLUI_CREATE_SIMPLE_TEST(UiCore, CurvesDashesAndArrows)
   builder.Begin(output, plUiRectU32(0, 0, 256, 256));
   builder.AddArrowhead(plUiVec2(50, 50), plUiVec2(1, 0), 8.0f, plUiColor8(255, 255, 255, 255));
   PLUI_TEST_INT(output.m_Vertices.size(), 3);
-  PLUI_TEST_VEC2(output.m_Vertices[0].m_Position.GetAsVec2(), plUiVec2(50, 50), 0.001f);
-  PLUI_TEST_FLOAT(output.m_Vertices[1].m_Position.x, 42.0f, 0.001f);
+  PLUI_TEST_VEC2(output.m_Vertices[0].m_vPosition.GetAsVec2(), plUiVec2(50, 50), 0.001f);
+  PLUI_TEST_FLOAT(output.m_Vertices[1].m_vPosition.x, 42.0f, 0.001f);
 
   // A connector with an arrow ends the stroke before the tip and adds the arrowhead after it. Curves antialias even
   // without a geometry feather, and leave the builder's feather as it was.
@@ -478,7 +549,7 @@ PLUI_CREATE_SIMPLE_TEST(UiCore, FeatheredPathKeepsItsShape)
   plUiDrawBuilder builder;
   const plUiColor8 white(255, 255, 255, 255);
 
-  auto drawPath = [&](const char* szPath, const plUiRect& rect, float fFeather, plUiPathFillRule::Enum fillRule)
+  auto drawPath = [&](const char* szPath, const plUiRect& rect, float fFeather, plUiPathFillRule fillRule)
   {
     output.Clear();
     builder.Begin(output, plUiRectU32(0, 0, 256, 256));
@@ -489,10 +560,10 @@ PLUI_CREATE_SIMPLE_TEST(UiCore, FeatheredPathKeepsItsShape)
   // A 40 x 40 square covers its area whatever the feather, and either way round for both fill rules: the edge
   // straddles the outline instead of growing the shape.
   const char* szSquares[] = {"M 0 0 L 10 0 L 10 10 L 0 10 Z", "M 0 0 L 0 10 L 10 10 L 10 0 Z"};
-  const plUiPathFillRule::Enum fillRules[] = {plUiPathFillRule::EvenOdd, plUiPathFillRule::Separate};
+  const plUiPathFillRule fillRules[] = {plUiPathFillRule::EvenOdd, plUiPathFillRule::Separate};
   for (const char* szSquare : szSquares)
   {
-    for (plUiPathFillRule::Enum fillRule : fillRules)
+    for (plUiPathFillRule fillRule : fillRules)
     {
       drawPath(szSquare, plUiRect(20, 20, 40, 40), 0.0f, fillRule);
       const float fHardArea = DrawnArea(output);
@@ -590,11 +661,11 @@ PLUI_CREATE_SIMPLE_TEST(UiCore, DrawListNonNullTerminatedText)
   PLUI_TEST_INT(lines[0].m_Glyphs[0].m_uiCodepoint, 'A');
   PLUI_TEST_INT(lines[0].m_Glyphs[2].m_uiCodepoint, 'C');
 
-  // Same scenario through plUiDrawListWriter::Text -> ReplayDrawList, where the serialized string
+  // Same scenario through plUiDrawListWriter::AddText -> ReplayDrawList, where the serialized string
   // bytes sit directly against uninitialized buffer tail memory.
   plUiDrawListWriter writer;
-  writer.Text(plUiRect(0.0f, 0.0f, 200.0f, 24.0f), "48 kHz", plUiColor8(255, 255, 255, 255), 14);
-  plUiArray<std::uint8_t> buf = writer.GetData();
+  writer.AddText(plUiRect(0.0f, 0.0f, 200.0f, 24.0f), "48 kHz", plUiColor8(255, 255, 255, 255), 14.0f);
+  plUiArray<std::uint8_t> buf(writer.GetData().begin(), writer.GetData().end());
   const std::uint32_t uiOrigSize = buf.size();
   buf.reserve(uiOrigSize + 4);
   buf.data()[uiOrigSize] = 0x80;
@@ -639,11 +710,11 @@ PLUI_CREATE_SIMPLE_TEST(UiCore, DrawBuilderDotGrid)
   for (std::uint32_t i = 0; i < 4; ++i)
   {
     const plUiVertex& v = output.m_Vertices[i];
-    PLUI_TEST_FLOAT(v.m_SdfCoord.z, 4.0f, 0.0001f);
-    PLUI_TEST_FLOAT(v.m_SdfParams.x, 90.0f, 0.001f);
-    PLUI_TEST_FLOAT(v.m_SdfParams.y, 140.0f, 0.001f);
-    PLUI_TEST_FLOAT(v.m_SdfParams.z, 40.0f, 0.001f);
-    PLUI_TEST_FLOAT(v.m_SdfParams.w, 3.0f, 0.001f);
+    PLUI_TEST_FLOAT(v.m_vSdfCoord.z, 4.0f, 0.0001f);
+    PLUI_TEST_FLOAT(v.m_vSdfParams.x, 90.0f, 0.001f);
+    PLUI_TEST_FLOAT(v.m_vSdfParams.y, 140.0f, 0.001f);
+    PLUI_TEST_FLOAT(v.m_vSdfParams.z, 40.0f, 0.001f);
+    PLUI_TEST_FLOAT(v.m_vSdfParams.w, 3.0f, 0.001f);
     PLUI_TEST_BOOL(v.m_Color == dotColor);
   }
 }
@@ -699,8 +770,8 @@ PLUI_CREATE_SIMPLE_TEST(UiCore, DrawBuilderBeginResetsPerFrameState)
   // Reusing the same builder for a new frame must reset feather, clip stack, transform and output.
   builder.Begin(output, plUiRectU32(0, 0, 320, 240));
   PLUI_TEST_FLOAT(builder.GetGeometryFeather(), 0.0f, 0.0f);
-  PLUI_TEST_BOOL(builder.GetCurrentClip() == plUiRectU32(0, 0, 320, 240));
-  const plUiRect clipLogical = builder.GetCurrentClipLogical();
+  PLUI_TEST_BOOL(builder.GetCurrentClipPixels() == plUiRectU32(0, 0, 320, 240));
+  const plUiRect clipLogical = builder.GetCurrentClip();
   PLUI_TEST_FLOAT(clipLogical.x, 0.0f, 0.001f);
   PLUI_TEST_FLOAT(clipLogical.y, 0.0f, 0.001f);
   PLUI_TEST_FLOAT(clipLogical.width, 320.0f, 0.001f);

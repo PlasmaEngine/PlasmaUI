@@ -91,14 +91,16 @@ namespace
   }
 } // namespace
 
-const char* plUiAccessState::GetName(std::uint32_t uiBit)
+plUiStringView plUiAccessState::GetName(std::uint32_t uiBit)
 {
-  return BitName(uiBit, kStateNames, Count);
+  const char* szName = BitName(uiBit, kStateNames, Count);
+  return szName != nullptr ? plUiStringView(szName) : plUiStringView();
 }
 
-const char* plUiAccessAction::GetName(std::uint32_t uiBit)
+plUiStringView plUiAccessAction::GetName(std::uint32_t uiBit)
 {
-  return BitName(uiBit, kActionNames, Count);
+  const char* szName = BitName(uiBit, kActionNames, Count);
+  return szName != nullptr ? plUiStringView(szName) : plUiStringView();
 }
 
 // --- plUiAccessFrame ---

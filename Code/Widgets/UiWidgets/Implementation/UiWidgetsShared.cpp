@@ -24,15 +24,15 @@ namespace plUiWidgetsShared
     return plUiTextLayout::MeasureRun(f.m_pFont, sText, f.Options());
   }
 
-  float DrawRun(plUiContext& ui, const TextFont& f, const plUiVec2& vTopLeft, plUiStringView sText, const plUiColor8& color, std::uint32_t* inout_pPrevCodepoint)
+  float DrawRun(plUiContext& ui, const TextFont& f, const plUiVec2& vTopLeft, plUiStringView sText, const plUiColor8& color, std::uint32_t* ref_pPrevCodepoint)
   {
     if (!f.CanDraw())
       return vTopLeft.x + plUiTextLayout::MeasureRun(f.m_pFont, sText, f.Options());
 
-    return ui.GetBuilder().AddTextRun(*f.m_pFont, f.m_uiTexture, vTopLeft, sText, f.m_fSize, color, 0.0f, inout_pPrevCodepoint);
+    return ui.GetBuilder().AddTextRun(*f.m_pFont, f.m_uiTexture, vTopLeft, sText, f.m_fSize, color, 0.0f, ref_pPrevCodepoint);
   }
 
-  void DrawTextFitted(plUiContext& ui, const TextFont& f, const plUiRect& rect, plUiStringView sText, const plUiColor8& color, plUiTextHAlign::Enum hAlign)
+  void DrawTextFitted(plUiContext& ui, const TextFont& f, const plUiRect& rect, plUiStringView sText, const plUiColor8& color, plUiTextHAlign hAlign)
   {
     if (sText.empty() || rect.width <= 0.0f)
       return;

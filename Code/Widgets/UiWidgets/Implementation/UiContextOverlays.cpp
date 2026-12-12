@@ -501,7 +501,7 @@ std::uint32_t plUiContext::SideSheetButtons(plUiSpan<const plUiSheetButton> butt
   for (std::uint32_t i = buttons.size(); i-- > 0;)
   {
     const plUiSheetButton& button = buttons[i];
-    const float fWidth = MeasureTextWidth(plUiFontSlot::SemiBold, button.m_sLabel, 13.5f) + (button.m_szIconPath != nullptr ? 52.0f : 32.0f);
+    const float fWidth = MeasureTextWidth(plUiFontSlot::SemiBold, button.m_sLabel, 13.5f) + (!button.m_sIconPath.empty() ? 52.0f : 32.0f);
     x -= fWidth;
     rects[i] = plUiRect(x, y, fWidth, fButtonH);
     x -= m_Theme.m_fSpacing;
@@ -512,7 +512,7 @@ std::uint32_t plUiContext::SideSheetButtons(plUiSpan<const plUiSheetButton> butt
   for (std::uint32_t i = 0; i < buttons.size(); ++i)
   {
     const plUiSheetButton& button = buttons[i];
-    if (Button(MakeSubId(GetId("##sheetbuttons"), button.m_sLabel), rects[i], button.m_sLabel, {.m_Style = button.m_Style, .m_szIconPath = button.m_szIconPath, .m_bDisabled = button.m_bDisabled}))
+    if (Button(MakeSubId(GetId("##sheetbuttons"), button.m_sLabel), rects[i], button.m_sLabel, {.m_Style = button.m_Style, .m_sIconPath = button.m_sIconPath, .m_bDisabled = button.m_bDisabled}))
       uiClicked = i;
   }
 

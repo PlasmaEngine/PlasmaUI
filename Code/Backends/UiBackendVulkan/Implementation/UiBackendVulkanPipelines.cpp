@@ -130,13 +130,13 @@ std::uint32_t plUiBackendVulkan::Impl::GetPipelineSet(VkFormat format)
 
   const VkVertexInputBindingDescription vertexBinding = {0, sizeof(plUiVertex), VK_VERTEX_INPUT_RATE_VERTEX};
   const VkVertexInputAttributeDescription attributes[] = {
-    {0, 0, VK_FORMAT_R32G32B32_SFLOAT, static_cast<std::uint32_t>(offsetof(plUiVertex, m_Position))},
-    {1, 0, VK_FORMAT_R32G32_SFLOAT, static_cast<std::uint32_t>(offsetof(plUiVertex, m_TexCoord))},
+    {0, 0, VK_FORMAT_R32G32B32_SFLOAT, static_cast<std::uint32_t>(offsetof(plUiVertex, m_vPosition))},
+    {1, 0, VK_FORMAT_R32G32_SFLOAT, static_cast<std::uint32_t>(offsetof(plUiVertex, m_vTexCoord))},
     {2, 0, VK_FORMAT_R8G8B8A8_UNORM, static_cast<std::uint32_t>(offsetof(plUiVertex, m_Color))},
-    {3, 0, VK_FORMAT_R32G32B32A32_SFLOAT, static_cast<std::uint32_t>(offsetof(plUiVertex, m_SdfCoord))},
-    {4, 0, VK_FORMAT_R32G32B32A32_SFLOAT, static_cast<std::uint32_t>(offsetof(plUiVertex, m_SdfParams))},
-    {5, 0, VK_FORMAT_R32G32B32A32_SFLOAT, static_cast<std::uint32_t>(offsetof(plUiVertex, m_SdfRadii))},
-    {6, 0, VK_FORMAT_R8G8B8A8_UNORM, static_cast<std::uint32_t>(offsetof(plUiVertex, m_ColorB))},
+    {3, 0, VK_FORMAT_R32G32B32A32_SFLOAT, static_cast<std::uint32_t>(offsetof(plUiVertex, m_vSdfCoord))},
+    {4, 0, VK_FORMAT_R32G32B32A32_SFLOAT, static_cast<std::uint32_t>(offsetof(plUiVertex, m_vSdfParams))},
+    {5, 0, VK_FORMAT_R32G32B32A32_SFLOAT, static_cast<std::uint32_t>(offsetof(plUiVertex, m_vSdfRadii))},
+    {6, 0, VK_FORMAT_R8G8B8A8_UNORM, static_cast<std::uint32_t>(offsetof(plUiVertex, m_OutlineColor))},
   };
 
   VkPipelineVertexInputStateCreateInfo vertexInput = {VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO};

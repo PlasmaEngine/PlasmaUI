@@ -45,10 +45,10 @@ public:
   static plUiString GetUnavailableReason();
 
   plUiTextureId CreateTexture(const plUiTextureDesc& desc, plUiSpan<const plUiTextureSubresource> initialData = {}) override;
-  void UpdateTexture(plUiTextureId uiTexture, const plUiRectU32& rect, plUiSpan<const std::uint8_t> data, std::uint32_t uiRowPitch) override;
-  void DestroyTexture(plUiTextureId uiTexture) override;
+  void UpdateTexture(plUiTextureId uiTextureId, const plUiRectU32& rect, plUiSpan<const std::uint8_t> data, std::uint32_t uiRowPitch) override;
+  void DestroyTexture(plUiTextureId uiTextureId) override;
 
-  plUiSwapChainId CreateSwapChain(void* pNativeWindowHandle, plUiSizeU32 size, bool bVSync = false) override;
+  plUiSwapChainId CreateSwapChain(void* pNativeWindowHandle, plUiSizeU32 size, bool bVSync = true) override;
   plUiResult ResizeSwapChain(plUiSwapChainId uiSwapChain, plUiSizeU32 size) override;
   plUiSizeU32 GetSwapChainSize(plUiSwapChainId uiSwapChain) const override;
   void DestroySwapChain(plUiSwapChainId uiSwapChain) override;
@@ -57,7 +57,7 @@ public:
   void SubmitCanvas(const plUiDrawOutput& drawData, const plUiViewParams& viewParams) override;
   plUiResult EndSwapChainAndPresent(plUiSwapChainId uiSwapChain) override;
 
-  bool ReadbackSwapChain(plUiSwapChainId uiSwapChain, plUiReadbackImage& out_image) override;
+  plUiResult ReadbackSwapChain(plUiSwapChainId uiSwapChain, plUiReadbackImage& out_image) override;
   void WaitIdle() override;
 
 private:

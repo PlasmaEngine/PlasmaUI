@@ -178,8 +178,11 @@ namespace
 
   /// Flattens path data into subpaths; out_closed tells which ended with Z. Subpaths with fewer than two points are
   /// dropped.
-  void ParsePathData(plUiStringView sData, plUiArray<SubPath>& out_subPaths, plUiArray<bool>& out_closed)
+  /// Returns false when the data is malformed or too long; the subpaths then hold what parsed before that.
+  bool ParsePathData(plUiStringView sData, plUiArray<SubPath>& out_subPaths, plUiArray<bool>& out_closed)
   {
+    bool bValid = true;
+
     PathParser parser;
     parser.m_szCur = sData.data();
     parser.m_szEnd = sData.data() + sData.size();
@@ -217,7 +220,10 @@ namespace
         else if (cLastCommand == 'm')
           cCommand = 'l';
         else if (cLastCommand == 'Z' || cLastCommand == 'z')
-          break; // Z takes no numbers, so repeating it would never consume this one: an error, as in SVG
+        {
+          bValid = false; // Z takes no numbers, so repeating it would never consume this one: an error, as in SVG
+          break;
+        }
         else
           cCommand = cLastCommand;
       }
@@ -227,7 +233,10 @@ namespace
       }
 
       if (cCommand == 0)
+      {
+        bValid = false; // a number before any command
         break;
+      }
 
       const bool bRelative = cCommand >= 'a' && cCommand <= 'z';
       const char cUpper = bRelative ? static_cast<char>(cCommand - 'a' + 'A') : cCommand;
@@ -368,12 +377,18 @@ namespace
       }
 
       if (!bOk)
+      {
+        bValid = false;
         break;
+      }
 
       cLastCommand = cCommand;
 
       if (uiTotalPoints >= s_uiMaxPathPoints)
+      {
+        bValid = false;
         break;
+      }
     }
 
     // drop degenerate subpaths (in order: holes are matched to their outlines by position, not index)
@@ -393,6 +408,8 @@ namespace
         out_closed.erase(out_closed.begin() + i);
       }
     }
+
+    return bValid;
   }
 
   // ————— ear-clipping triangulation —————
@@ -701,22 +718,18 @@ namespace
   }
 } // namespace
 
-void plUiPathGeometry::Tessellate(plUiStringView sPathData, plUiPathFillRule::Enum fillRule,
-  plUiArray<plUiVec2>& out_triangles,
-  plUiArray<plUiVec2>& out_contourPoints,
-  plUiArray<plUiPathContour>& out_contours,
-  plUiVec2& out_vMin,
-  plUiVec2& out_vMax)
+plUiResult plUiPathGeometry::Tessellate(plUiStringView sPathData, plUiPathFillRule fillRule, plUiPathMesh& out_mesh)
 {
-  out_triangles.clear();
-  out_contourPoints.clear();
-  out_contours.clear();
-  out_vMin = plUiVec2::MakeZero();
-  out_vMax = plUiVec2::MakeZero();
+  out_mesh.Clear();
+  plUiArray<plUiVec2>& out_triangles = out_mesh.m_Triangles;
+  plUiArray<plUiVec2>& out_contourPoints = out_mesh.m_ContourPoints;
+  plUiArray<plUiPathContour>& out_contours = out_mesh.m_Contours;
+  plUiVec2& out_vMin = out_mesh.m_vMin;
+  plUiVec2& out_vMax = out_mesh.m_vMax;
 
   plUiArray<SubPath> subPaths;
   plUiArray<bool> closed;
-  ParsePathData(sPathData, subPaths, closed);
+  const bool bValid = ParsePathData(sPathData, subPaths, closed);
 
   // the stroke follows every subpath
   for (std::uint32_t i = 0; i < subPaths.size(); ++i)
@@ -776,4 +789,6 @@ void plUiPathGeometry::Tessellate(plUiStringView sPathData, plUiPathFillRule::En
       out_vMax = out_vMax.CompMax(p);
     }
   }
+
+  return bValid ? PLUI_SUCCESS : PLUI_FAILURE;
 }

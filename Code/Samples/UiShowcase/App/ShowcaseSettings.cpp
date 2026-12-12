@@ -55,7 +55,7 @@ void ShowcaseApp::SaveViewSettings()
   plUiAppSettings& settings = m_App.GetSettings();
   settings.SetInt("Showcase.Tab", m_uiTab);
   settings.SetBool("Showcase.Light", m_bLight);
-  settings.SetString("Showcase.Accent", plUiTheme::GetAccentPreset(m_Accent).m_szName);
+  settings.SetString("Showcase.Accent", plUiTheme::GetAccentPreset(m_Accent).m_sName);
   m_uiSavedTab = m_uiTab;
   m_bSavedLight = m_bLight;
   m_SavedAccent = m_Accent;
