@@ -194,7 +194,7 @@ void ControlsView::DrawSpinBoxSection(plUiLayout::VStack& ref_column)
 
   plUiLayout::HStack row(ref_column.Take(34.0f), 12.0f);
   m_Ui.Label(plUiFontSlot::Body, row.Take(ref_column.m_Bounds.width - 170.0f), "Target refresh rate", 13.0f, T.m_TextDim);
-  plUiSpinBox::DrawInt(m_Ui, m_Ui.GetId("ctrl.refresh"), row.TakeRemaining(), m_SpinRefresh, m_iSpinValue, {.m_fMin = 30.0, .m_fMax = 360.0, .m_fStep = 15.0, .m_sSuffix = "Hz"});
+  plUiSpinBox::Draw(m_Ui, m_Ui.GetId("ctrl.refresh"), row.TakeRemaining(), m_SpinRefresh, m_iSpinValue, {.m_fMin = 30.0, .m_fMax = 360.0, .m_fStep = 15.0, .m_sSuffix = "Hz"});
 }
 
 void ControlsView::DrawDropdownSection(plUiLayout::VStack& ref_column)

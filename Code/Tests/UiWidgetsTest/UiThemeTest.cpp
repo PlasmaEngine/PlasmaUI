@@ -90,7 +90,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, DefaultThemeIsDark)
   PLUI_TEST_BOOL_MSG(def.m_OnAccent == dark.m_OnAccent, "m_OnAccent");
   PLUI_TEST_BOOL_MSG(def.m_Shadow == dark.m_Shadow, "m_Shadow");
   PLUI_TEST_BOOL_MSG(def.m_FocusRing == dark.m_FocusRing, "m_FocusRing");
-  PLUI_TEST_BOOL_MSG(def.m_Backdrop == dark.m_Backdrop, "m_Backdrop");
+  PLUI_TEST_BOOL_MSG(def.m_Scrim == dark.m_Scrim, "m_Scrim");
   PLUI_TEST_BOOL_MSG(def.m_Success == dark.m_Success, "m_Success");
   PLUI_TEST_BOOL_MSG(def.m_Warning == dark.m_Warning, "m_Warning");
   PLUI_TEST_BOOL_MSG(def.m_Error == dark.m_Error, "m_Error");

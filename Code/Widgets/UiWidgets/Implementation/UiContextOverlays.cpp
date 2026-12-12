@@ -626,7 +626,6 @@ plUiMessageBoxResult plUiContext::ShowInputDialog(plUiInputDialog& ref_dialog)
   if (m_pInputDialogEdit == nullptr)
     m_pInputDialogEdit = std::make_unique<plUiTextEditState>();
   plUiTextEditState& edit = *m_pInputDialogEdit;
-  edit.m_uiMaxLength = ref_dialog.m_uiMaxLength;
   if (bJustOpened || m_uiInputDialogEdit != textId)
   {
     m_uiInputDialogEdit = textId;
@@ -644,7 +643,7 @@ plUiMessageBoxResult plUiContext::ShowInputDialog(plUiInputDialog& ref_dialog)
   const plUiRect content = GetPopupContentRect();
   Label(plUiFontSlot::Body, plUiRect(content.x, content.y, content.width, 20.0f), ref_dialog.m_sPrompt, m_Theme.m_fFontSize, m_Theme.m_TextDim);
   SetNextAccessName(ref_dialog.m_sPrompt);
-  plUiTextEdit::Draw(*this, textId, plUiRect(content.x, content.y + 28.0f, content.width, 34.0f), edit);
+  plUiTextEdit::Draw(*this, textId, plUiRect(content.x, content.y + 28.0f, content.width, 34.0f), edit, {.m_uiMaxLength = ref_dialog.m_uiMaxLength});
   ref_dialog.m_sText = edit.m_sText;
 
   plUiMessageBoxResult result = plUiMessageBoxResult::None;

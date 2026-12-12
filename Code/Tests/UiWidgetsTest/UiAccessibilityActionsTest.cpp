@@ -76,7 +76,6 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessActionsControls)
   std::int32_t iCount = 5;
   plUiSpinBoxState countState;
   plUiTextEditState search;
-  search.m_uiMaxLength = 8;
   std::uint32_t uiSegment = 0;
 
   auto frame = [&](plUiContext& c)
@@ -90,8 +89,8 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessActionsControls)
     c.Radio(c.GetId("low"), plUiRect(10, 110, 0, 20), "Low", 0, uiLevel);
     c.Radio(c.GetId("high"), plUiRect(100, 110, 0, 20), "High", 1, uiLevel);
     c.Slider(c.GetId("volume"), plUiRect(10, 140, 200, 44), "Volume", fVolume, 0.0f, 100.0f);
-    plUiSpinBox::DrawInt(c, c.GetId("count"), plUiRect(10, 190, 120, 30), countState, iCount, {.m_fMin = 0.0, .m_fMax = 10.0});
-    plUiTextEdit::Draw(c, 77, plUiRect(10, 230, 200, 30), search, {.m_sPlaceholder = "Search"});
+    plUiSpinBox::Draw(c, c.GetId("count"), plUiRect(10, 190, 120, 30), countState, iCount, {.m_fMin = 0.0, .m_fMax = 10.0});
+    plUiTextEdit::Draw(c, 77, plUiRect(10, 230, 200, 30), search, {.m_sPlaceholder = "Search", .m_uiMaxLength = 8});
     c.Segmented(c.GetId("seg"), plUiRect(10, 270, 200, 30), plUiSpan<const plUiStringView>(kActionConfigs, 2), uiSegment);
   };
   h.Frame(frame);
