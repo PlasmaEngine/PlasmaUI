@@ -283,15 +283,9 @@ struct plUiStatusSegment
   float m_fMinWidth = 0.0f;
 };
 
-/// \brief Where a canvas looks and how close, kept by the caller between frames. Canvas units are the units nodes are placed
-/// in; at zoom 1 one canvas unit is one logical pixel.
-struct plUiCanvasState
-{
-  plUiVec2 m_vPan = plUiVec2::MakeZero(); ///< the canvas point at the view's top-left
-  float m_fZoom = 1.0f;
-};
-
-/// How a canvas behaves.
+/// \brief How a canvas behaves.
+/// \experimental The canvas (plUiCanvasDesc, plUiCanvasState, plUiCanvas, BeginCanvas(), CanvasNode()) is outside the
+/// semantic versioning promise until the node editor settles: it may change in a minor version.
 struct plUiCanvasDesc
 {
   float m_fMinZoom = 0.25f;
@@ -300,7 +294,27 @@ struct plUiCanvasDesc
   bool m_bFrame = false;     ///< draw a surface and an outline around the view
 };
 
+/// \brief Where a canvas looks and how close, kept by the caller between frames. Canvas units are the units nodes are placed
+/// in; at zoom 1 one canvas unit is one logical pixel.
+/// \experimental See plUiCanvasDesc.
+struct PLUI_WIDGETS_API plUiCanvasState
+{
+  plUiVec2 m_vPan = plUiVec2::MakeZero(); ///< the canvas point at the view's top-left
+  float m_fZoom = 1.0f;
+
+  /// Zooms to fNewZoom (clamped to the desc's limits) keeping the canvas point under vViewPoint (relative to the view's
+  /// top-left) where it is.
+  void Zoom(float fNewZoom, const plUiVec2& vViewPoint, const plUiCanvasDesc& desc = {});
+
+  /// Zooms and pans so canvasRect plus fPadding (window pixels) fills a view of vViewSize, never zooming in past 1.
+  void Frame(const plUiRect& canvasRect, const plUiVec2& vViewSize, float fPadding = 32.0f, const plUiCanvasDesc& desc = {});
+
+  /// Pans the least so canvasRect is inside a view of vViewSize at the current zoom.
+  void PanToShow(const plUiRect& canvasRect, const plUiVec2& vViewSize);
+};
+
 /// One frame's mapping between canvas units and window coordinates, from plUiContext::BeginCanvas().
+/// \experimental See plUiCanvasDesc.
 struct plUiCanvas
 {
   plUiRect m_View = plUiRect(0, 0, 0, 0); ///< the visible part, in window coordinates
@@ -693,24 +707,16 @@ public:
   /// view, the left button from wherever no node or widget inside took the press, and a horizontal wheel or Shift+wheel
   /// pans sideways. The wheel zooms about the mouse, between the desc's limits. Draw the content through the returned
   /// mapping (ToScreen() and Scale()); it is clipped to the view. A grid of dots that thins out as it zooms out is drawn
-  /// when the desc asks for one.
+  /// when the desc asks for one. Zoom, frame and pan the canvas between frames through plUiCanvasState.
+  /// \experimental See plUiCanvasDesc.
   plUiCanvas BeginCanvas(plUiId id, const plUiRect& rect, plUiCanvasState& ref_state, const plUiCanvasDesc& desc = plUiCanvasDesc());
   void EndCanvas();
 
   /// A node on the innermost canvas at ref_vPos (canvas units) of vSize. Dragging it with the left button moves
   /// ref_vPos with the mouse. Returns true on the press, so the caller can select it. out_pDragging is true while it is
   /// held and has moved.
+  /// \experimental See plUiCanvasDesc.
   bool CanvasNode(plUiId id, plUiVec2& ref_vPos, const plUiVec2& vSize, bool* out_pHovered = nullptr, bool* out_pDragging = nullptr);
-
-  /// Zooms to fNewZoom (clamped to the desc's limits) keeping the canvas point under vViewPoint (relative to the view's
-  /// top-left) where it is.
-  static void ZoomCanvas(plUiCanvasState& ref_state, float fNewZoom, const plUiVec2& vViewPoint, const plUiCanvasDesc& desc = plUiCanvasDesc());
-
-  /// Zooms and pans so canvasRect plus fPadding (window pixels) fills a view of vViewSize, never zooming in past 1.
-  static void FrameCanvas(plUiCanvasState& ref_state, const plUiRect& canvasRect, const plUiVec2& vViewSize, float fPadding = 32.0f, const plUiCanvasDesc& desc = plUiCanvasDesc());
-
-  /// Pans the least so canvasRect is inside a view of vViewSize at the current zoom.
-  static void PanCanvasToShow(plUiCanvasState& ref_state, const plUiRect& canvasRect, const plUiVec2& vViewSize);
 
   /// The visible part of the innermost scroll area being drawn, in window coordinates.
   plUiRect GetScrollViewRect() const;

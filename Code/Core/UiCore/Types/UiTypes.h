@@ -255,6 +255,7 @@ struct PLUI_CORE_API plUiPathFillRule
 
 
 /// \brief When a touch control shows.
+/// \experimental Touch controls are outside the semantic versioning promise: they may change in a minor version.
 struct PLUI_CORE_API plUiTouchControlVisibility
 {
   using StorageType = std::uint8_t;
@@ -271,6 +272,7 @@ struct PLUI_CORE_API plUiTouchControlVisibility
 
 
 /// \brief The input slots a touch joystick drives.
+/// \experimental See plUiTouchControlVisibility.
 struct PLUI_CORE_API plUiTouchStickOutput
 {
   using StorageType = std::uint8_t;
