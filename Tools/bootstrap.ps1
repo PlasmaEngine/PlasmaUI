@@ -6,10 +6,10 @@
   Downloads PlasmaBuild, the build tool Plasma UI uses, and checks the other prerequisites.
 
 .DESCRIPTION
-  Fetches the latest Windows x64 build of PlasmaBuild from its public download (https://plasmabuild.com/), checks it
-  against the published SHA256SUMS.txt, unpacks it and sets PLASMA_BUILD_DIR for your user so Tools/verify.ps1 and
-  Tools/package.ps1 find it. It also reports whether the .NET 10 SDK and the Visual Studio 2022 C++ tools that
-  PlasmaBuild needs are installed; it doesn't install those.
+  Fetches the latest Windows x64 build of PlasmaBuild from its GitHub releases
+  (https://github.com/PlasmaEngine/PlasmaBuild/releases), checks it against the published SHA256SUMS.txt, unpacks it
+  and sets PLASMA_BUILD_DIR for your user so Tools/verify.ps1 and Tools/package.ps1 find it. It also reports whether
+  the .NET 10 SDK and the Visual Studio 2022 C++ tools that PlasmaBuild needs are installed; it doesn't install those.
 
 .PARAMETER Destination
   Where to unpack PlasmaBuild. %LOCALAPPDATA%\Programs\PlasmaBuild by default.
@@ -25,24 +25,25 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-$base = 'https://plasma-technology-555300500657-eu-north-1-an.s3.eu-north-1.amazonaws.com/latest'
-$package = 'PlasmaBuild-Windows-x64.zip'
+$base = 'https://github.com/PlasmaEngine/PlasmaBuild/releases/latest/download'
 
 $work = Join-Path ([System.IO.Path]::GetTempPath()) ("plasmabuild-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $work | Out-Null
 try {
-    Write-Host "Downloading $package from the PlasmaBuild site..."
-    $zip = Join-Path $work $package
-    Invoke-WebRequest -UseBasicParsing -Uri "$base/$package" -OutFile $zip
+    # SHA256SUMS.txt names the versioned file, such as PlasmaBuild-1.0.0-Windows-x64.zip.
     $sums = (Invoke-WebRequest -UseBasicParsing -Uri "$base/SHA256SUMS.txt").Content
-
-    # SHA256SUMS.txt names the versioned file, such as PlasmaBuild-0.1.0-preview.32-Windows-x64.zip.
+    if ($sums -is [byte[]]) { $sums = [System.Text.Encoding]::UTF8.GetString($sums) }
     $line = ($sums -split "`n" | Where-Object { $_ -match '\sPlasmaBuild-\S+-Windows-x64\.zip\s*$' } | Select-Object -First 1)
     if (-not $line) { throw 'SHA256SUMS.txt has no entry for the Windows x64 zip.' }
     $expected = ($line.Trim() -split '\s+')[0].ToLowerInvariant()
+    $package = ($line.Trim() -split '\s+')[1].TrimStart('*')
+    $version = $package -replace '^PlasmaBuild-', '' -replace '-Windows-x64\.zip$', ''
+
+    Write-Host "Downloading $package from the PlasmaBuild GitHub releases..."
+    $zip = Join-Path $work $package
+    Invoke-WebRequest -UseBasicParsing -Uri "$base/$package" -OutFile $zip
     $actual = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
     if ($actual -ne $expected) { throw "Checksum mismatch for $package (expected $expected, got $actual)." }
-    $version = ($line.Trim() -split '\s+')[1] -replace '^PlasmaBuild-', '' -replace '-Windows-x64\.zip$', ''
     Write-Host "Checksum OK, PlasmaBuild $version"
 
     if (Test-Path $Destination) { Remove-Item -Recurse -Force $Destination }

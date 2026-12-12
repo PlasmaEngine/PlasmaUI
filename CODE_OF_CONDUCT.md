@@ -22,7 +22,7 @@ This code applies in the repository's issues, pull requests, reviews and discuss
 
 ## Reporting
 
-If someone's behaviour worries you, email the maintainers privately at **CONTACT-ADDRESS-TO-CONFIRM**, and include links to what happened. We read every report, keep the reporter's identity confidential, and reply to say what we've done.
+If someone's behaviour worries you, report it privately through GitHub: open the **...** menu on the comment, issue or pull request and choose **Report content**, then pick the option that sends the report to the repository's maintainers. If what happened isn't tied to one comment, report the closest one and describe the rest in the report. We read every report, keep the reporter's identity confidential, and reply to say what we've done.
 
 ## What the maintainers do
 

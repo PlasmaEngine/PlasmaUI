@@ -157,18 +157,6 @@ bool plUiActionRegistry::Remove(plUiStringView sName)
   return false;
 }
 
-std::uint32_t plUiActionRegistry::ProcessShortcuts(const plUiInputState& input, bool bTextFieldFocused)
-{
-  std::uint32_t uiCount = 0;
-  for (const plUiKeyEvent& e : input.m_KeyEvents)
-  {
-    plUiAction* pAction = FindByShortcut(e);
-    if (pAction != nullptr && (!bTextFieldFocused || pAction->m_Shortcut.WorksWhileTyping()) && pAction->Trigger())
-      ++uiCount;
-  }
-  return uiCount;
-}
-
 std::uint32_t plUiContext::ProcessShortcuts(plUiActionRegistry& ref_actions)
 {
   if (GetTopModalLayer() >= 0)
@@ -189,10 +177,6 @@ std::uint32_t plUiContext::ProcessShortcuts(plUiActionRegistry& ref_actions)
     ++i;
   }
 
-  PLUI_SUPPRESS_DEPRECATED_BEGIN
-  if (uiCount > 0)
-    m_Input.UpdateShorthands();
-  PLUI_SUPPRESS_DEPRECATED_END
   return uiCount;
 }
 
@@ -456,11 +440,6 @@ bool plUiContext::MenuItemInternal(plUiStringView sLabel, plUiStringView sShortc
     m_pBuilder->AddPath(plUiIcons::kChevronRight, plUiRect(row.x + row.width - 16.0f, row.y + row.height * 0.5f - 4.0f, 8.0f, 8.0f), ink);
 
   return bActivated;
-}
-
-bool plUiContext::MenuItem(plUiStringView sLabel, plUiStringView sShortcut, bool bEnabled, bool bChecked)
-{
-  return MenuItem(sLabel, {.m_sShortcut = sShortcut, .m_bEnabled = bEnabled, .m_bChecked = bChecked, .m_sIconPath = m_sNextMenuIcon});
 }
 
 bool plUiContext::MenuItem(plUiStringView sLabel, const plUiMenuItemOptions& options)

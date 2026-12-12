@@ -91,10 +91,6 @@ void plUiContext::BeginFrame(plUiDrawBuilder& ref_builder, const plUiTheme& them
   m_Theme = theme;
   m_Input = input;
 
-  // Keeps the deprecated shorthands right for programs that still read them, whatever the host did.
-  PLUI_SUPPRESS_DEPRECATED_BEGIN
-  m_Input.UpdateShorthands();
-  PLUI_SUPPRESS_DEPRECATED_END
   m_fDeltaTime = m_uiFrame == 0 ? 0.0f : plUiMath::Clamp(fTimeSeconds - m_fTime, 0.0f, 0.25f);
   m_fTime = fTimeSeconds;
   ++m_uiFrame;
@@ -371,9 +367,6 @@ void plUiContext::ConsumeKey(plUiKey key)
     if (m_Input.m_KeyEvents[i].m_Key == key)
       m_Input.m_KeyEvents.erase(m_Input.m_KeyEvents.begin() + i);
   }
-  PLUI_SUPPRESS_DEPRECATED_BEGIN
-  m_Input.UpdateShorthands();
-  PLUI_SUPPRESS_DEPRECATED_END
 }
 
 void plUiContext::ConsumeMousePresses()
@@ -381,9 +374,6 @@ void plUiContext::ConsumeMousePresses()
   for (int i = 0; i < (int)plUiMouseButton::Count; ++i)
     m_Input.m_ButtonPressed[i] = false;
   m_Input.m_uiClickCount = 0;
-  PLUI_SUPPRESS_DEPRECATED_BEGIN
-  m_Input.UpdateShorthands();
-  PLUI_SUPPRESS_DEPRECATED_END
 }
 
 void plUiContext::PushHitClip(const plUiRect& rect)

@@ -11,10 +11,10 @@ By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Getting set up
 
-Plasma UI builds with [PlasmaBuild](https://plasmabuild.com/), which you download from its website.
+Plasma UI builds with [PlasmaBuild](https://plasmabuild.com/), which you download from its [GitHub releases](https://github.com/PlasmaEngine/PlasmaBuild/releases).
 
 - **Windows:** `./Tools/bootstrap.ps1` downloads PlasmaBuild, checks it against the published checksums, and sets `PLASMA_BUILD_DIR`. It also tells you whether the .NET SDK and the Visual Studio C++ tools PlasmaBuild needs are installed.
-- **Linux:** download `PlasmaBuild-Linux-x64.tar.gz` from the website, put `plasmabuild` on `PATH` or set `PLASMA_BUILD_DIR`, and install the packages listed in [Building on Linux](README.md#building-on-linux).
+- **Linux:** download `PlasmaBuild-<version>-Linux-x64.tar.gz` from the [releases](https://github.com/PlasmaEngine/PlasmaBuild/releases), put `plasmabuild` on `PATH` or set `PLASMA_BUILD_DIR`, and install the packages listed in [Building on Linux](README.md#building-on-linux).
 - **WSL:** from Windows, `Tools\plasmabuild-wsl.cmd` runs the Linux PlasmaBuild inside WSL2.
 
 Then build the showcase to check everything works: `plasmabuild build UiShowcase` (add `--platform Linux` on Linux).

@@ -266,13 +266,6 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ModifiersAndInputHelpers)
   PLUI_TEST_BOOL(input.IsButtonDown(plUiMouseButton::Right) && input.WasButtonPressed(plUiMouseButton::Right));
   PLUI_TEST_BOOL(!input.WasButtonReleased(plUiMouseButton::Right) && !input.IsButtonDown(plUiMouseButton::Left));
 
-  // The deprecated names still answer the same, for one release.
-  PLUI_SUPPRESS_DEPRECATED_BEGIN
-  PLUI_TEST_BOOL(input.IsDown(plUiMouseButton::Right) && input.WasPressed(plUiMouseButton::Right));
-  PLUI_TEST_BOOL(plUiShortcut(plUiKey::S, true, true).m_Modifiers == ctrlShift);
-  input.m_KeyEvents[0].m_bRepeat = false;
-  PLUI_TEST_BOOL(input.WasShortcutPressed(plUiKey::S, true, true));
-  PLUI_SUPPRESS_DEPRECATED_END
 }
 
 PLUI_CREATE_SIMPLE_TEST(UiWidgets, ActionTriggerAndRemove)
@@ -304,11 +297,8 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ActionTriggerAndRemove)
   PLUI_TEST_STRING(actions.GetAction(1).m_sName, "file.close");
   PLUI_TEST_BOOL(!actions.Trigger("file.save"));
 
-  // The deprecated static still works for one release.
-  PLUI_SUPPRESS_DEPRECATED_BEGIN
   actions.Find("view.toggle")->m_bEnabled = true;
-  PLUI_TEST_BOOL(plUiActionRegistry::Trigger(*actions.Find("view.toggle")));
-  PLUI_SUPPRESS_DEPRECATED_END
+  PLUI_TEST_BOOL(actions.Find("view.toggle")->Trigger());
   PLUI_TEST_INT(iRuns, 2);
 }
 
