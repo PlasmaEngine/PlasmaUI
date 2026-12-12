@@ -16,10 +16,21 @@ namespace plUiTableShared
   /// Draws the header row in rect with the columns moved left by fScrollX, and handles sorting clicks, separator drags
   /// and separator double-clicks. Returns whether the sort changed.
   bool DrawHeader(plUiContext& ref_ui, plUiId id, const plUiRect& rect, plUiSpan<const plUiTableColumn> columns, plUiTableHeaderState& ref_header,
-    plUiSpan<const float> widths, float fScrollX, const plUiTableStyle& style, const plUiTableMeasureColumn& measureColumn);
+    plUiSpan<const float> widths, float fScrollX, const plUiTableOptions& options, const plUiFunction<float(std::uint32_t)>& measureColumn);
 
   /// Draws the background of one row.
-  void DrawRowBackground(plUiContext& ref_ui, const plUiRect& row, std::uint32_t uiRow, bool bSelected, bool bHovered, bool bFocusRow, bool bWidgetFocused, const plUiTableStyle& style);
+  void DrawRowBackground(plUiContext& ref_ui, const plUiRect& row, std::uint32_t uiRow, bool bSelected, bool bHovered, bool bFocusRow, bool bWidgetFocused, const plUiTableOptions& options);
+
+  /// options with the defaults that come from the theme filled in (a font size of 0).
+  plUiTableOptions ResolveOptions(const plUiTheme& theme, const plUiTableOptions& options);
+
+  /// Reaches the header state's resize drag, which only the table and the tree use.
+  struct Access
+  {
+    static std::int32_t& Resizing(plUiTableHeaderState& ref_header) { return ref_header.m_iResizing; }
+    static float& ResizeStartWidth(plUiTableHeaderState& ref_header) { return ref_header.m_fResizeStartWidth; }
+    static float& ResizeStartX(plUiTableHeaderState& ref_header) { return ref_header.m_fResizeStartX; }
+  };
 
   /// Rows seen through their display index, so the table (a bitfield) and the tree (a set of item ids) share the
   /// mouse and keyboard selection rules.

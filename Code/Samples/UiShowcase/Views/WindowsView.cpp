@@ -1287,7 +1287,7 @@ void WindowsView::DrawDialogs()
     textSize.m_fMax = 18;
     textSize.m_sSuffix = "px";
     textSize.m_fFontSize = 12.5f;
-    plUiSpinBox::DrawInt(m_Ui, m_Ui.GetId("ModalTextSize"), row("Card text size"), m_WinPrefsTextSpin, m_iWinPrefsTextSize, textSize);
+    plUiSpinBox::Draw(m_Ui, m_Ui.GetId("ModalTextSize"), row("Card text size"), m_WinPrefsTextSpin, m_iWinPrefsTextSize, textSize);
     const plUiRect toggle = row("Dot grid");
     m_Ui.Toggle(m_Ui.GetId("ModalGrid"), plUiRect(toggle.x, toggle.y + 5.0f, 34.0f, 20.0f), "", m_bWinPrefsGrid);
 

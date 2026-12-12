@@ -123,7 +123,7 @@ void ToolsView::StartToolsJob(bool bRebuild)
 
   if (m_ToolsProcess.Start(options).Failed())
   {
-    m_ToolsToasts.Show("Could not start cmd.exe.", plUiToastKind::Error, 0.0f);
+    m_ToolsToasts.Show({.m_sText = "Could not start cmd.exe.", .m_Kind = plUiToastKind::Error, .m_fDuration = 0.0f});
     return;
   }
 #else
@@ -187,17 +187,17 @@ void ToolsView::FinishToolsJob(std::int32_t iExitCode, bool bCancelled)
   {
     m_ToolsOutput.AddLine("\x1b[2mCancelled.\x1b[0m");
     sResult = plUiString8::Format("Cancelled after {:.1f} s.", m_fToolsJobSeconds);
-    m_ToolsToasts.Show(sResult, plUiToastKind::Info, 4.0f);
+    m_ToolsToasts.Show({.m_sText = sResult, .m_fDuration = 4.0f});
   }
   else if (iExitCode == 0)
   {
     sResult = plUiString8::Format("Build succeeded in {:.1f} s.", m_fToolsJobSeconds);
-    m_ToolsToasts.Show(sResult, plUiToastKind::Success, 5.0f);
+    m_ToolsToasts.Show(sResult, plUiToastKind::Success);
   }
   else
   {
     sResult = plUiString8::Format("Build failed with exit code {}.", iExitCode);
-    m_ToolsToasts.Show(sResult, plUiToastKind::Error, 0.0f);
+    m_ToolsToasts.Show({.m_sText = sResult, .m_Kind = plUiToastKind::Error, .m_fDuration = 0.0f});
   }
 
   plUiString sLastBuild;

@@ -180,8 +180,8 @@ namespace
       const plUiTableColumn columns[] = {
         {"Id", 90.0f, 32.0f, plUiTextHAlign::Right}, {"Name", 260.0f}, {"State", 120.0f}, {"Path", 320.0f, 32.0f, plUiTextHAlign::Left, true, true}, {"Size", 100.0f, 32.0f, plUiTextHAlign::Right},
         {"Time", 100.0f, 32.0f, plUiTextHAlign::Right}};
-      plUiTable::Draw(m_Ui, m_Ui.GetId("BenchTable"), view, columns, kTableRows, m_Table,
-        [this](std::uint32_t uiRow, std::uint32_t uiColumn, const plUiRect&, plUiTableCellContext& ref_ctx)
+      plUiTableModel model;
+      model.m_DrawCell = [this](std::uint32_t uiRow, std::uint32_t uiColumn, const plUiRect&, plUiTableCellContext& ref_ctx)
         {
           switch (uiColumn)
           {
@@ -195,7 +195,8 @@ namespace
             case 4: ref_ctx.Text(plUiString8::Format("{:.1f} KB", (uiRow * 37 % 9000) / 10.0f)); break;
             default: ref_ctx.Text(plUiString8::Format("{:.2f} s", (uiRow * 13 % 700) / 100.0f)); break;
           }
-        });
+        };
+      plUiTable::Draw(m_Ui, m_Ui.GetId("BenchTable"), view, columns, kTableRows, model, m_Table);
     }
 
     void DrawLog(const plUiRect& view)

@@ -226,7 +226,7 @@ struct plUiAccessEvent
 class PLUI_WIDGETS_API plUiAccessFrame
 {
 public:
-  std::uint32_t GetCount() const { return m_Nodes.size(); }
+  std::uint32_t GetCount() const { return static_cast<std::uint32_t>(m_Nodes.size()); }
   bool IsEmpty() const { return m_Nodes.empty(); }
   const plUiAccessNode& GetNode(std::uint32_t uiIndex) const { return m_Nodes[uiIndex]; }
   plUiSpan<const plUiAccessNode> GetNodes() const { return m_Nodes; }

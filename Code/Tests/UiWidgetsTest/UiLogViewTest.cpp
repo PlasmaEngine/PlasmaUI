@@ -306,7 +306,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, LogViewSelectionAndFind)
   plUiLogView::GetSelectedText(f.buffer, f.state, sSelected);
   PLUI_TEST_STRING(sSelected, "alpha beta\ngamma foo\ndelta\nFOO end");
 
-  // Find walks the matches and wraps; case is ignored unless asked for
+  // Find walks the matches and wraps; case is ignored unless the state asks for it
   f.state.ClearSelection();
   f.state.m_SelCaret = plUiLogPosition();
   f.state.m_SelAnchor = plUiLogPosition();
@@ -321,8 +321,12 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, LogViewSelectionAndFind)
   PLUI_TEST_BOOL(plUiLogView::Find(f.buffer, f.state, "foo", false));
   PLUI_TEST_INT(f.state.GetSelectionStart().m_uiLine, 3);
   PLUI_TEST_BOOL(!f.state.m_bFollowTail);
-  PLUI_TEST_BOOL(plUiLogView::Find(f.buffer, f.state, "FOO", true, true));
+  f.state.m_bFindCaseSensitive = true;
+  PLUI_TEST_BOOL(plUiLogView::Find(f.buffer, f.state, "FOO"));
   PLUI_TEST_INT(f.state.GetSelectionStart().m_uiLine, 3);
+  PLUI_TEST_BOOL(!plUiLogView::Find(f.buffer, f.state, "Foo"));
+  f.state.m_bFindCaseSensitive = false;
+  PLUI_TEST_BOOL(plUiLogView::Find(f.buffer, f.state, "Foo"));
   PLUI_TEST_BOOL(!plUiLogView::Find(f.buffer, f.state, "missing"));
 
   // all matches are highlighted: one highlight per visible "foo" (any case), in the match colour

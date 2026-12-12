@@ -50,7 +50,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessTextEditAndSpinBox)
     spinOptions.m_fMax = 10.0;
     spinOptions.m_sSuffix = "jobs";
     ui.SetNextAccessName("Jobs");
-    plUiSpinBox::DrawInt(ui, ui.GetId("spin"), plUiRect(0, 120, 120, 28), spin, iCount, spinOptions);
+    plUiSpinBox::Draw(ui, ui.GetId("spin"), plUiRect(0, 120, 120, 28), spin, iCount, spinOptions);
   };
 
   h.Frame(frame);
@@ -94,11 +94,11 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessTableSnapshot)
 
   auto frame = [&](plUiContext& ui)
   {
-    plUiTableStyle style;
-    style.m_fRowHeight = 20.0f;
-    style.m_fHeaderHeight = 20.0f;
-    plUiTable::Draw(ui, ui.GetId("Table"), plUiRect(0, 0, 360, 80), plUiSpan<const plUiTableColumn>(columns, 3), 100, state,
-      [](std::uint32_t uiRow, std::uint32_t uiCol, const plUiRect&, plUiTableCellContext& ctx)
+    plUiTableOptions options;
+    options.m_fRowHeight = 20.0f;
+    options.m_fHeaderHeight = 20.0f;
+    plUiTable::Draw(ui, ui.GetId("Table"), plUiRect(0, 0, 360, 80), plUiSpan<const plUiTableColumn>(columns, 3), 100,
+      {.m_DrawCell = [](std::uint32_t uiRow, std::uint32_t uiCol, const plUiRect&, plUiTableCellContext& ctx)
       {
         plUiString s;
         if (uiCol == 0)
@@ -115,8 +115,8 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessTableSnapshot)
         {
           ctx.ProgressBar(uiRow == 1 ? -1.0f : 0.25f);
         }
-      },
-      style);
+      }},
+      state, options);
   };
 
   const char* szRows = "    Row row=0 {select,scrollintoview}\n"
@@ -300,7 +300,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessCommandPaletteAndCanvas)
     ui.CanvasNode(ui.GetId("node"), vNode, plUiVec2(120.0f, 60.0f));
     ui.EndCanvas();
 
-    plUiCommandPalette::Draw(ui, ui.GetId("palette"), palette, std::span(commands), "Type a command");
+    plUiCommandPalette::Draw(ui, ui.GetId("palette"), std::span(commands), palette);
   };
 
   h.Frame(frame);

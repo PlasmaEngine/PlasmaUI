@@ -196,8 +196,8 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ReducedMotionHoldsProgressStill)
     column.m_bStretch = true;
     auto draw = [&](plUiContext& ui)
     {
-      plUiTable::Draw(ui, ui.GetId("Table"), plUiRect(0, 0, 300, 100), plUiSpan<const plUiTableColumn>(&column, 1), 1, state,
-        [](std::uint32_t, std::uint32_t, const plUiRect&, plUiTableCellContext& ctx) { ctx.ProgressBar(-1.0f, plUiColor8(1, 2, 3, 255)); });
+      plUiTable::Draw(ui, ui.GetId("Table"), plUiRect(0, 0, 300, 100), plUiSpan<const plUiTableColumn>(&column, 1), 1,
+        {.m_DrawCell = [](std::uint32_t, std::uint32_t, const plUiRect&, plUiTableCellContext& ctx) { ctx.ProgressBar(-1.0f, plUiColor8(1, 2, 3, 255)); }}, state);
     };
 
     h.RedrawRequests = 0;
@@ -231,7 +231,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, FocusRingsOnDataWidgets)
     column.m_sLabel = "Name";
     column.m_bStretch = true;
     const std::uint32_t uiRing = TabAndCountFocusRing(h, [&](plUiContext& ui)
-      { plUiTable::Draw(ui, ui.GetId("Table"), plUiRect(10, 10, 300, 200), plUiSpan<const plUiTableColumn>(&column, 1), 0, state, {}); });
+      { plUiTable::Draw(ui, ui.GetId("Table"), plUiRect(10, 10, 300, 200), plUiSpan<const plUiTableColumn>(&column, 1), 0, {}, state); });
     PLUI_TEST_BOOL(h.Ui().HasFocus(h.Ui().GetId("Table")));
     PLUI_TEST_BOOL(uiRing > 0);
   }

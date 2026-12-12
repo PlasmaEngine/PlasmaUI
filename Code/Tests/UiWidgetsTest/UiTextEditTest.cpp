@@ -38,7 +38,11 @@ namespace
     void Frame()
     {
       h.Frame([&](plUiContext& ui)
-        { bChanged = plUiTextEdit::Draw(ui, ui.GetId("Edit"), rect, state, options, &bCommitted); });
+        {
+          const plUiTextEditResult result = plUiTextEdit::Draw(ui, ui.GetId("Edit"), rect, state, options);
+          bChanged = result.m_bChanged;
+          bCommitted = result.m_bCommitted;
+        });
     }
 
     /// x of the boundary before character uiChar (the text starts at 20, 8 px per character).
@@ -297,10 +301,10 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, TextEditUtf8FiltersAndFocus)
 
   // the maximum length counts code points
   f.state.SetText("");
-  f.state.m_uiMaxLength = 3;
+  f.options.m_uiMaxLength = 3;
   f.Type("\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9");
   PLUI_TEST_STRING(f.state.m_sText, "\xC3\xA9\xC3\xA9\xC3\xA9");
-  f.state.m_uiMaxLength = 0;
+  f.options.m_uiMaxLength = 0;
 
   // numeric filters
   f.state.SetText("");
@@ -345,7 +349,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, SpinBox)
   bool bChanged = false;
   const plUiRect rect(10, 10, 120, 30);
   auto draw = [&](plUiContext& ui)
-  { bChanged = plUiSpinBox::DrawInt(ui, ui.GetId("Spin"), rect, state, iValue, options); };
+  { bChanged = plUiSpinBox::Draw(ui, ui.GetId("Spin"), rect, state, iValue, options); };
 
   h.Frame(draw);
   PLUI_TEST_STRING(state.m_Edit.m_sText, "5");
@@ -397,8 +401,55 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, SpinBox)
   options.m_fStep = 0.25;
   options.m_uiDecimals = 2;
   h.Frame([&](plUiContext& ui)
-    { plUiSpinBox::DrawFloat(ui, ui.GetId("Float"), plUiRect(10, 60, 120, 30), floatState, fValue, options); });
+    { plUiSpinBox::Draw(ui, ui.GetId("Float"), plUiRect(10, 60, 120, 30), floatState, fValue, options); });
   PLUI_TEST_STRING(floatState.m_Edit.m_sText, "0.50");
+
+  // so does a double one; all three types go through the same Draw() name
+  plUiSpinBoxState doubleState;
+  double fDouble = 1.25;
+  h.Frame([&](plUiContext& ui)
+    { plUiSpinBox::Draw(ui, ui.GetId("Double"), plUiRect(10, 100, 120, 30), doubleState, fDouble, options); });
+  PLUI_TEST_STRING(doubleState.m_Edit.m_sText, "1.25");
+}
+
+PLUI_CREATE_SIMPLE_TEST(UiWidgets, TextEditOptionsLimitDirectEdits)
+{
+  // the app's own edits obey the same options as the drawn edit
+  plUiTextEditState state;
+  plUiTextEditOptions options;
+  options.m_uiMaxLength = 4;
+  options.m_Filter = plUiTextEditFilter::Integer;
+  PLUI_TEST_BOOL(state.InsertText("12a345", options));
+  PLUI_TEST_STRING(state.m_sText, "1234");
+  PLUI_TEST_BOOL(!state.InsertText("5", options));
+  PLUI_TEST_STRING(state.m_sText, "1234");
+
+  // without options there is no limit and no filter
+  PLUI_TEST_BOOL(state.InsertText("x5"));
+  PLUI_TEST_STRING(state.m_sText, "1234x5");
+
+  // m_uiMaxUndo caps the history of inserts and deletes
+  state.SetText("");
+  options = plUiTextEditOptions();
+  options.m_uiMaxUndo = 2;
+  for (const char* sz : {"a ", "b ", "c ", "d "})
+    state.InsertText(sz, options);
+  PLUI_TEST_INT(state.GetUndoCount(), 2);
+  PLUI_TEST_BOOL(state.Delete(false, true, options));
+  PLUI_TEST_INT(state.GetUndoCount(), 2);
+  PLUI_TEST_BOOL(state.Undo());
+  PLUI_TEST_INT(state.GetRedoCount(), 1);
+  PLUI_TEST_STRING(state.m_sText, "a b c d ");
+
+  // the result reports a change and a commit separately
+  EditFixture f;
+  f.ClickAt(EditFixture::CharX(0) + 1.0f);
+  f.Type("hi");
+  PLUI_TEST_BOOL(f.bChanged);
+  PLUI_TEST_BOOL(!f.bCommitted);
+  f.Key(plUiKey::Enter);
+  PLUI_TEST_BOOL(!f.bChanged);
+  PLUI_TEST_BOOL(f.bCommitted);
 }
 
 PLUI_CREATE_SIMPLE_TEST(UiWidgets, TextEditImeComposition)

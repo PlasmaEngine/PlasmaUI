@@ -42,12 +42,11 @@ namespace
 
       h.Frame([&](plUiContext& ui)
         {
-          plUiTableMeasureColumn measure;
+          plUiTableModel model;
           if (fMeasure > 0.0f)
-            measure = [this](std::uint32_t) { return fMeasure; };
+            model.m_MeasureColumn = [this](std::uint32_t) { return fMeasure; };
 
-          result = plUiTable::Draw(ui, ui.GetId("Table"), rect, plUiSpan<const plUiTableColumn>(columns, 3), uiRows, state,
-            [this](std::uint32_t uiRow, std::uint32_t uiCol, const plUiRect&, plUiTableCellContext& ctx)
+          model.m_DrawCell = [this](std::uint32_t uiRow, std::uint32_t uiCol, const plUiRect&, plUiTableCellContext& ctx)
             {
               ++uiCellCalls;
               uiMinRow = plUiMath::Min(uiMinRow, uiRow);
@@ -58,8 +57,9 @@ namespace
                 ctx.StatusDot(plUiColor8(0, 255, 0));
               else
                 ctx.ProgressBar(0.5f);
-            },
-            {}, measure);
+            };
+
+          result = plUiTable::Draw(ui, ui.GetId("Table"), rect, plUiSpan<const plUiTableColumn>(columns, 3), uiRows, model, state);
         });
     }
 
@@ -272,20 +272,20 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, ListViewWithoutHeader)
   plUiTableState state;
   plUiTableColumn column;
   column.m_bStretch = true;
-  plUiTableStyle style;
-  style.m_bShowHeader = false;
+  plUiTableOptions options;
+  options.m_bShowHeader = false;
 
   std::uint32_t uiCalls = 0;
   float fCellWidth = 0.0f;
   auto draw = [&](plUiContext& ui)
   {
-    plUiTable::Draw(ui, ui.GetId("List"), plUiRect(0, 0, 200, 104), plUiSpan<const plUiTableColumn>(&column, 1), 4, state,
-      [&](std::uint32_t, std::uint32_t, const plUiRect& cell, plUiTableCellContext&)
-      {
-        ++uiCalls;
-        fCellWidth = cell.width;
-      },
-      style);
+    plUiTable::Draw(ui, ui.GetId("List"), plUiRect(0, 0, 200, 104), plUiSpan<const plUiTableColumn>(&column, 1), 4,
+      {.m_DrawCell = [&](std::uint32_t, std::uint32_t, const plUiRect& cell, plUiTableCellContext&)
+        {
+          ++uiCalls;
+          fCellWidth = cell.width;
+        }},
+      state, options);
   };
 
   h.Frame(draw);

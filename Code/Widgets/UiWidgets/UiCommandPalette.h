@@ -23,13 +23,26 @@ struct PLUI_WIDGETS_API plUiCommandPaletteState
   bool m_bOpen = false;
   plUiTextEditState m_Query;
   std::uint32_t m_uiSelected = 0; ///< index into the filtered list
-  float m_fScroll = 0.0f;
-  bool m_bJustOpened = false;
-  plUiVec2 m_vLastMouse = plUiVec2::MakeZero();
 
   /// Opens the palette with an empty query and the first command selected.
   void Open();
   void Close() { m_bOpen = false; }
+
+private:
+  friend class plUiCommandPalette;
+
+  float m_fScroll = 0.0f;
+  bool m_bJustOpened = false;
+  plUiVec2 m_vLastMouse = plUiVec2::MakeZero();
+};
+
+/// \brief Options of plUiCommandPalette::Draw().
+struct plUiCommandPaletteOptions
+{
+  plUiStringView m_sPlaceholder = "Type a command"; ///< shown in the query field while it is empty
+  float m_fWidth = 620.0f;                          ///< of the palette card, in logical units
+  float m_fHeight = 420.0f;
+  float m_fRowHeight = 34.0f;                       ///< of one command in the list
 };
 
 /// \brief A modal command search: a text field over a filtered list of commands with their shortcuts.
@@ -40,24 +53,19 @@ struct PLUI_WIDGETS_API plUiCommandPaletteState
 class PLUI_WIDGETS_API plUiCommandPalette
 {
 public:
-  /// Draws the palette while ref_state.m_bOpen. Returns the index into commands of the command chosen this frame (the
-  /// palette closes then), or plUiInvalidIndex.
-  static std::uint32_t Draw(plUiContext& ref_ui, plUiId id, plUiCommandPaletteState& ref_state, plUiSpan<const plUiCommand> commands,
-    plUiStringView sPlaceholder = "Type a command");
+  /// Draws the palette while ref_state.m_bOpen, centred in the window. Returns the index into commands of the command
+  /// chosen this frame (the palette closes then), or plUiInvalidIndex.
+  static std::uint32_t Draw(plUiContext& ref_ui, plUiId id, plUiSpan<const plUiCommand> commands, plUiCommandPaletteState& ref_state,
+    const plUiCommandPaletteOptions& options = {});
 
   /// Lists every action of ref_actions with its shortcut (disabled ones faint) and triggers the chosen one. Returns
   /// whether an action ran.
-  static bool Draw(plUiContext& ref_ui, plUiId id, plUiCommandPaletteState& ref_state, plUiActionRegistry& ref_actions,
-    plUiStringView sPlaceholder = "Type a command");
+  static bool Draw(plUiContext& ref_ui, plUiId id, plUiActionRegistry& ref_actions, plUiCommandPaletteState& ref_state,
+    const plUiCommandPaletteOptions& options = {});
 
   /// Whether every space-separated word of sQuery appears in sText, ignoring case. An empty query matches.
   static bool Matches(plUiStringView sText, plUiStringView sQuery);
 
   /// The indices of the commands that match sQuery (in their label or detail), in order.
   static void Filter(plUiSpan<const plUiCommand> commands, plUiStringView sQuery, plUiArray<std::uint32_t>& out_matches);
-
-  /// The size of the palette card, in logical units.
-  static constexpr float kWidth = 620.0f;
-  static constexpr float kHeight = 420.0f;
-  static constexpr float kRowHeight = 34.0f;
 };

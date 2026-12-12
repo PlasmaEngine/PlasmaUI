@@ -126,7 +126,6 @@ struct PLUI_WIDGETS_API plUiTheme
   plUiColor8 m_OnAccent;   ///< text on an accent fill
   plUiColor8 m_Shadow;
   plUiColor8 m_FocusRing = plUiColor8(242, 56, 160, 255); ///< keyboard focus outline
-  plUiColor8 m_Backdrop = plUiColor8(0, 0, 0, 140);       ///< dims the window behind a modal dialog
   plUiColor8 m_Success = plUiColor8(76, 175, 122, 255);   ///< done and connected dots
   plUiColor8 m_Warning = plUiColor8(216, 162, 60, 255);   ///< warning text, icons and badges
   plUiColor8 m_Error = plUiColor8(226, 96, 92, 255);      ///< failed states, error text, danger button fill
@@ -224,7 +223,6 @@ struct PLUI_WIDGETS_API plUiTheme
       t.m_Accent = bPlain ? plUiColor8(17, 17, 18, 255) : accent.m_Fill;
       t.m_AccentInk = accent.m_InkOnLight;
       t.m_Shadow = plUiColor8(17, 17, 18, 46);
-      t.m_Backdrop = plUiColor8(17, 17, 18, 90);
       t.m_Success = plUiColor8(30, 138, 80, 255);
       t.m_Warning = plUiColor8(166, 106, 0, 255);
       t.m_Error = plUiColor8(200, 50, 44, 255);
@@ -249,7 +247,6 @@ struct PLUI_WIDGETS_API plUiTheme
       t.m_Accent = accent.m_Fill;
       t.m_AccentInk = accent.m_Fill;
       t.m_Shadow = plUiColor8(0, 0, 0, 150);
-      t.m_Backdrop = plUiColor8(0, 0, 0, 140);
       t.m_Success = plUiColor8(76, 175, 122, 255);
       t.m_Warning = plUiColor8(216, 162, 60, 255);
       t.m_Error = plUiColor8(226, 96, 92, 255);
@@ -291,7 +288,6 @@ struct PLUI_WIDGETS_API plUiTheme
     t.m_OnAccent = c.m_HighlightText;
     t.m_FocusRing = c.m_Highlight;
     t.m_Shadow = plUiColor8(0, 0, 0, 0);
-    t.m_Backdrop = Fade(c.m_Window, 0.75f);
     t.m_Scrim = Fade(c.m_Window, 0.75f);
     t.m_RowAlt = c.m_Window;
     t.m_RowHover = c.m_Window;

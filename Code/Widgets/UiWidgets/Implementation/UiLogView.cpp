@@ -661,8 +661,9 @@ namespace
 namespace
 {
   /// Adds the log's node, its visible lines and the jump button to the accessibility tree, and announces new lines.
-  void AccessLog(plUiContext& ref_ui, plUiId id, const plUiRect& rect, const plUiLogBuffer& buffer, plUiLogViewState& ref_state,
-    const plUiLogViewOptions& options, std::int64_t iFirst, std::int64_t iLast, float fTextY, float fLineH, const plUiRect* pJumpRect);
+  void AccessLog(plUiContext& ref_ui, plUiId id, const plUiRect& rect, const plUiLogBuffer& buffer, const plUiLogViewState& state,
+    const plUiLogViewOptions& options, std::int64_t iFirst, std::int64_t iLast, float fTextY, float fLineH, const plUiRect* pJumpRect,
+    std::uint64_t& ref_uiAnnouncedEnd, float& ref_fAnnounceTime);
 } // namespace
 
 void plUiLogView::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, const plUiLogBuffer& buffer, plUiLogViewState& ref_state, const plUiLogViewOptions& options)
@@ -671,7 +672,8 @@ void plUiLogView::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, con
   const plUiInputState& in = ref_ui.GetInput();
   const plUiTheme& theme = ref_ui.GetTheme();
   const plUiLogPalette palette = options.m_pPalette != nullptr ? *options.m_pPalette : plUiLogPalette::FromTheme(theme);
-  const TextFont font = GetTextFont(ref_ui, options.m_Font, options.m_fFontSize);
+  const float fFontSize = options.m_fFontSize > 0.0f ? options.m_fFontSize : theme.m_fFontSize;
+  const TextFont font = GetTextFont(ref_ui, options.m_Font, fFontSize);
   const plUiTextLayoutOptions layout = font.Options();
 
   const float fFontLineH = plUiMath::Max(GetLineHeight(font), 1.0f);
@@ -932,7 +934,7 @@ void plUiLogView::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, con
     b.AddRect(gutter, theme.m_Surface, plUiVec4(2.0f, 0.0f, 0.0f, options.m_bFrame ? 8.0f : 0.0f));
     b.AddRect(plUiRect(gutter.x + gutter.width - 1.0f, gutter.y, 1.0f, gutter.height), theme.m_Line);
 
-    const TextFont numberFont = GetTextFont(ref_ui, options.m_Font, options.m_fFontSize - 0.5f);
+    const TextFont numberFont = GetTextFont(ref_ui, options.m_Font, fFontSize - 0.5f);
     const std::uint32_t uiCaretIndex = s.m_SelCaret.m_uiLine >= buffer.GetFirstLineNumber() ? static_cast<std::uint32_t>(s.m_SelCaret.m_uiLine - buffer.GetFirstLineNumber()) : plUiInvalidIndex;
     b.PushClip(plUiRect(view.x, view.y + 1.0f, fGutterW, view.height - 2.0f));
     plUiString sNumber;
@@ -1068,15 +1070,16 @@ void plUiLogView::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, con
   }
 
   if (ref_ui.GetAccessTree().IsBuilding())
-    AccessLog(ref_ui, id, rect, buffer, s, options, iFirst, iLast, fTextY, fLineH, (bShowJump && !s.m_bFollowTail) ? &jumpRect : nullptr);
+    AccessLog(ref_ui, id, rect, buffer, s, options, iFirst, iLast, fTextY, fLineH, (bShowJump && !s.m_bFollowTail) ? &jumpRect : nullptr, s.m_uiAnnouncedEnd, s.m_fAnnounceTime);
 }
 
 namespace
 {
-  void AccessLog(plUiContext& ref_ui, plUiId id, const plUiRect& rect, const plUiLogBuffer& buffer, plUiLogViewState& ref_state,
-    const plUiLogViewOptions& options, std::int64_t iFirst, std::int64_t iLast, float fTextY, float fLineH, const plUiRect* pJumpRect)
+  void AccessLog(plUiContext& ref_ui, plUiId id, const plUiRect& rect, const plUiLogBuffer& buffer, const plUiLogViewState& state,
+    const plUiLogViewOptions& options, std::int64_t iFirst, std::int64_t iLast, float fTextY, float fLineH, const plUiRect* pJumpRect,
+    std::uint64_t& ref_uiAnnouncedEnd, float& ref_fAnnounceTime)
   {
-    plUiLogViewState& s = ref_state;
+    const plUiLogViewState& s = state;
     const std::uint32_t uiCount = buffer.GetLineCount();
     const std::uint64_t uiFirstNumber = buffer.GetFirstLineNumber();
 
@@ -1104,23 +1107,23 @@ namespace
 
     // New lines are announced politely, at most once a second, so a fast build does not drown the screen reader.
     const std::uint64_t uiEnd = uiFirstNumber + uiCount;
-    if (!options.m_bAnnounceNewLines || s.m_uiAnnouncedEnd == 0xFFFFFFFFFFFFFFFFull || uiEnd < s.m_uiAnnouncedEnd)
+    if (!options.m_bAnnounceNewLines || ref_uiAnnouncedEnd == 0xFFFFFFFFFFFFFFFFull || uiEnd < ref_uiAnnouncedEnd)
     {
-      s.m_uiAnnouncedEnd = uiEnd; // the lines there when the reader arrived, or after a clear, are not news
+      ref_uiAnnouncedEnd = uiEnd; // the lines there when the reader arrived, or after a clear, are not news
       return;
     }
 
-    if (uiEnd == s.m_uiAnnouncedEnd)
+    if (uiEnd == ref_uiAnnouncedEnd)
       return;
 
-    const float fSince = ref_ui.GetTime() - s.m_fAnnounceTime;
+    const float fSince = ref_ui.GetTime() - ref_fAnnounceTime;
     if (fSince < 1.0f)
     {
       ref_ui.RequestRedraw(1.0f - fSince);
       return;
     }
 
-    const std::uint64_t uiFrom = plUiMath::Max(s.m_uiAnnouncedEnd, uiFirstNumber);
+    const std::uint64_t uiFrom = plUiMath::Max(ref_uiAnnouncedEnd, uiFirstNumber);
     const std::uint64_t uiNew = uiEnd - uiFrom;
     plUiString sText;
     if (uiNew <= 3)
@@ -1142,8 +1145,8 @@ namespace
 
     if (!sText.empty())
       ref_ui.Announce(sText, plUiAccessLive::Polite);
-    s.m_uiAnnouncedEnd = uiEnd;
-    s.m_fAnnounceTime = ref_ui.GetTime();
+    ref_uiAnnouncedEnd = uiEnd;
+    ref_fAnnounceTime = ref_ui.GetTime();
   }
 } // namespace
 
@@ -1154,16 +1157,16 @@ void plUiLogView::SelectAll(const plUiLogBuffer& buffer, plUiLogViewState& ref_s
   ref_state.m_SelCaret = uiCount > 0 ? MakePosition(buffer, uiCount - 1, buffer.GetLineText(uiCount - 1).size()) : ref_state.m_SelAnchor;
 }
 
-void plUiLogView::GetSelectedText(const plUiLogBuffer& buffer, const plUiLogViewState& ref_state, plUiString& out_sText)
+void plUiLogView::GetSelectedText(const plUiLogBuffer& buffer, const plUiLogViewState& state, plUiString& out_sText)
 {
   out_sText.clear();
-  if (!ref_state.HasSelection() || buffer.GetLineCount() == 0)
+  if (!state.HasSelection() || buffer.GetLineCount() == 0)
     return;
 
   std::uint32_t uiStartByte = 0;
   std::uint32_t uiEndByte = 0;
-  const std::uint32_t uiStart = ToIndex(buffer, ref_state.GetSelectionStart(), uiStartByte);
-  const std::uint32_t uiEnd = ToIndex(buffer, ref_state.GetSelectionEnd(), uiEndByte);
+  const std::uint32_t uiStart = ToIndex(buffer, state.GetSelectionStart(), uiStartByte);
+  const std::uint32_t uiEnd = ToIndex(buffer, state.GetSelectionEnd(), uiEndByte);
 
   for (std::uint32_t i = uiStart; i <= uiEnd; ++i)
   {
@@ -1189,10 +1192,10 @@ void plUiLogView::ScrollToLine(const plUiLogBuffer& buffer, plUiLogViewState& re
   ref_state.m_bFollowTail = false;
 }
 
-bool plUiLogView::Find(const plUiLogBuffer& buffer, plUiLogViewState& ref_state, plUiStringView sText, bool bForward, bool bCaseSensitive)
+bool plUiLogView::Find(const plUiLogBuffer& buffer, plUiLogViewState& ref_state, plUiStringView sText, bool bForward)
 {
   ref_state.m_sFind = sText;
-  ref_state.m_bFindCaseSensitive = bCaseSensitive;
+  const bool bCaseSensitive = ref_state.m_bFindCaseSensitive;
 
   const std::uint32_t uiCount = buffer.GetLineCount();
   if (sText.empty() || uiCount == 0)

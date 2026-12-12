@@ -258,22 +258,21 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessActionsDataWidgets)
   {
     plUiTextEditOptions options;
     options.m_sPlaceholder = "Name";
-    bool bDone = false;
-    plUiTextEdit::Draw(c, c.GetId("name"), plUiRect(0, 0, 200, 28), name, options, &bDone);
-    bCommitted |= bDone;
+    bCommitted |= plUiTextEdit::Draw(c, c.GetId("name"), plUiRect(0, 0, 200, 28), name, options).m_bCommitted;
 
     plUiSpinBoxOptions spinOptions;
     spinOptions.m_fMin = 0.0;
     spinOptions.m_fMax = 10.0;
-    plUiSpinBox::DrawInt(c, c.GetId("jobs"), plUiRect(0, 40, 120, 28), spin, iJobs, spinOptions);
+    plUiSpinBox::Draw(c, c.GetId("jobs"), plUiRect(0, 40, 120, 28), spin, iJobs, spinOptions);
 
-    tableResult = plUiTable::Draw(c, c.GetId("table"), plUiRect(0, 80, 300, 100), plUiSpan<const plUiTableColumn>(&column, 1), 20, table,
-      [](std::uint32_t uiRow, std::uint32_t, const plUiRect&, plUiTableCellContext& ctx)
+    tableResult = plUiTable::Draw(c, c.GetId("table"), plUiRect(0, 80, 300, 100), plUiSpan<const plUiTableColumn>(&column, 1), 20,
+      {.m_DrawCell = [](std::uint32_t uiRow, std::uint32_t, const plUiRect&, plUiTableCellContext& ctx)
       {
         plUiString s;
         s = plUiString8::Format("Row {}", uiRow);
         ctx.Text(s);
-      });
+      }},
+      table);
 
     plUiTree::Draw(c, c.GetId("tree"), plUiRect(0, 200, 300, 100), {}, model, tree);
 

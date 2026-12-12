@@ -4,6 +4,8 @@
 #include <UiWidgets/Implementation/UiTableShared.h>
 #include <UiWidgets/UiTree.h>
 
+#include <algorithm>
+
 using namespace plUiWidgetsShared;
 using namespace plUiTableShared;
 
@@ -18,12 +20,29 @@ void plUiTreeState::SetExpanded(std::uint64_t uiItem, bool bExpanded)
     m_Expanded.erase(uiItem);
 }
 
+void plUiTreeState::SetSelected(std::uint64_t uiItem, bool bSelected)
+{
+  if (bSelected)
+    m_Selection.insert(uiItem);
+  else
+    m_Selection.erase(uiItem);
+}
+
 void plUiTreeState::SelectOnly(std::uint64_t uiItem)
 {
-  m_Selected.clear();
-  m_Selected.insert(uiItem);
-  m_uiAnchor = uiItem;
-  m_uiFocus = uiItem;
+  m_Selection.clear();
+  m_Selection.insert(uiItem);
+  m_uiAnchorItem = uiItem;
+  m_uiFocusItem = uiItem;
+}
+
+void plUiTreeState::GetSelectedItems(plUiArray<std::uint64_t>& out_items) const
+{
+  out_items.clear();
+  out_items.reserve(m_Selection.size());
+  for (std::uint64_t uiItem : m_Selection)
+    out_items.push_back(uiItem);
+  std::sort(out_items.begin(), out_items.end());
 }
 
 std::uint32_t plUiTreeState::FindRow(std::uint64_t uiItem) const
@@ -41,10 +60,10 @@ std::uint32_t plUiTreeState::FindRow(std::uint64_t uiItem) const
 
 namespace
 {
-  /// Walks the expanded part of the model depth first into ref_state.m_Rows.
-  void Flatten(const plUiTreeModel& model, plUiTreeState& ref_state)
+  /// Walks the expanded part of the model depth first into ref_rows.
+  void Flatten(const plUiTreeModel& model, const plUiTreeState& state, plUiArray<plUiTreeState::Row>& ref_rows)
   {
-    ref_state.m_Rows.clear();
+    ref_rows.clear();
     if (model.m_GetChildCount == nullptr || model.m_GetChild == nullptr)
       return;
 
@@ -72,14 +91,14 @@ namespace
       const std::uint64_t uiItem = model.m_GetChild(stack[uiTop].m_uiParent, stack[uiTop].m_uiNext++);
       const std::uint32_t uiChildren = model.m_GetChildCount(uiItem);
 
-      plUiTreeState::Row& row = ref_state.m_Rows.emplace_back();
+      plUiTreeState::Row& row = ref_rows.emplace_back();
       row.m_uiItem = uiItem;
       row.m_uiParentRow = stack[uiTop].m_uiParentRow;
       row.m_uiDepth = static_cast<std::uint16_t>(plUiMath::Min<std::uint32_t>(uiTop, 0xFFFF));
       row.m_bHasChildren = uiChildren > 0;
 
-      if (uiChildren > 0 && ref_state.IsExpanded(uiItem))
-        stack.push_back({uiItem, static_cast<std::uint32_t>(ref_state.m_Rows.size()) - 1, 0, uiChildren});
+      if (uiChildren > 0 && state.IsExpanded(uiItem))
+        stack.push_back({uiItem, static_cast<std::uint32_t>(ref_rows.size()) - 1, 0, uiChildren});
     }
   }
 
@@ -91,20 +110,20 @@ namespace
     {
     }
 
-    std::uint32_t GetRowCount() const override { return m_State.m_Rows.size(); }
-    bool IsSelected(std::uint32_t uiRow) const override { return m_State.IsSelected(m_State.m_Rows[uiRow].m_uiItem); }
+    std::uint32_t GetRowCount() const override { return static_cast<std::uint32_t>(m_State.GetRows().size()); }
+    bool IsSelected(std::uint32_t uiRow) const override { return m_State.IsSelected(m_State.GetRows()[uiRow].m_uiItem); }
     void SetSelected(std::uint32_t uiRow, bool bSelected) override
     {
       if (bSelected)
-        m_State.m_Selected.insert(m_State.m_Rows[uiRow].m_uiItem);
+        m_State.m_Selection.insert(m_State.GetRows()[uiRow].m_uiItem);
       else
-        m_State.m_Selected.erase(m_State.m_Rows[uiRow].m_uiItem);
+        m_State.m_Selection.erase(m_State.GetRows()[uiRow].m_uiItem);
     }
-    void Clear() override { m_State.m_Selected.clear(); }
-    std::uint32_t GetAnchor() const override { return m_State.FindRow(m_State.m_uiAnchor); }
-    void SetAnchor(std::uint32_t uiRow) override { m_State.m_uiAnchor = uiRow < GetRowCount() ? m_State.m_Rows[uiRow].m_uiItem : plUiTreeRoot; }
-    std::uint32_t GetFocus() const override { return m_State.FindRow(m_State.m_uiFocus); }
-    void SetFocus(std::uint32_t uiRow) override { m_State.m_uiFocus = uiRow < GetRowCount() ? m_State.m_Rows[uiRow].m_uiItem : plUiTreeRoot; }
+    void Clear() override { m_State.m_Selection.clear(); }
+    std::uint32_t GetAnchor() const override { return m_State.FindRow(m_State.m_uiAnchorItem); }
+    void SetAnchor(std::uint32_t uiRow) override { m_State.m_uiAnchorItem = uiRow < GetRowCount() ? m_State.GetRows()[uiRow].m_uiItem : plUiTreeNoItem; }
+    std::uint32_t GetFocus() const override { return m_State.FindRow(m_State.m_uiFocusItem); }
+    void SetFocus(std::uint32_t uiRow) override { m_State.m_uiFocusItem = uiRow < GetRowCount() ? m_State.GetRows()[uiRow].m_uiItem : plUiTreeNoItem; }
 
   private:
     plUiTreeState& m_State;
@@ -120,15 +139,15 @@ namespace
     if (!a.IsActive())
       return a;
 
-    const plUiTreeState::Row& row = s.m_Rows[uiRow];
+    const plUiTreeState::Row& row = s.GetRows()[uiRow];
     const std::uint32_t uiParentRow = row.m_uiParentRow;
     std::uint32_t uiPos = 1;
     for (std::uint32_t i = (uiParentRow == plUiInvalidIndex ? 0 : uiParentRow + 1); i < uiRow; ++i)
     {
-      if (s.m_Rows[i].m_uiParentRow == uiParentRow)
+      if (s.GetRows()[i].m_uiParentRow == uiParentRow)
         ++uiPos;
     }
-    const std::uint64_t uiParent = uiParentRow == plUiInvalidIndex ? plUiTreeRoot : s.m_Rows[uiParentRow].m_uiItem;
+    const std::uint64_t uiParent = uiParentRow == plUiInvalidIndex ? plUiTreeRoot : s.GetRows()[uiParentRow].m_uiItem;
 
     a.Level(row.m_uiDepth + 1u)
       .PosInSet(uiPos, plUiMath::Max(uiPos, model.m_GetChildCount(uiParent)))
@@ -142,7 +161,7 @@ namespace
 } // namespace
 
 plUiTreeResult plUiTree::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, plUiSpan<const plUiTableColumn> columns, const plUiTreeModel& model,
-  plUiTreeState& ref_state, const plUiTableStyle& styleIn)
+  plUiTreeState& ref_state, const plUiTableOptions& options)
 {
   plUiTreeResult result;
   plUiTreeState& s = ref_state;
@@ -151,7 +170,7 @@ plUiTreeResult plUiTree::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& re
   plUiDrawBuilder& b = ref_ui.GetBuilder();
 
   // without columns the tree is one stretching column and has no header
-  plUiTableStyle style = styleIn;
+  plUiTableOptions style = ResolveOptions(theme, options);
   plUiTableColumn implicitColumn;
   implicitColumn.m_bStretch = true;
   implicitColumn.m_bSortable = false;
@@ -162,7 +181,7 @@ plUiTreeResult plUiTree::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& re
     style.m_bShowHeader = false;
   }
 
-  Flatten(model, s);
+  Flatten(model, s, s.m_Rows);
   TreeSelection selection(s);
 
   // --- layout ---
@@ -262,7 +281,7 @@ plUiTreeResult plUiTree::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& re
 
         // later keys this frame see the new rows
         if (result.m_bExpansionChanged)
-          Flatten(model, s);
+          Flatten(model, s, s.m_Rows);
         continue;
       }
 
@@ -270,9 +289,9 @@ plUiTreeResult plUiTree::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& re
       if (NavigateKey(selection, e, uiPageRows, result.m_bSelectionChanged, bActivate))
       {
         if (bActivate)
-          result.m_uiActivated = s.m_uiFocus;
+          result.m_uiActivatedItem = s.m_uiFocusItem;
         else
-          s.m_uiScrollToItem = s.m_uiFocus;
+          s.m_uiScrollToItem = s.m_uiFocusItem;
       }
     }
   }
@@ -305,7 +324,7 @@ plUiTreeResult plUiTree::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& re
     const std::uint32_t uiRow = rowAt(in.m_vMousePos.y);
     if (uiRow == plUiInvalidIndex)
     {
-      if (!in.m_Modifiers.m_bCtrl && !in.m_Modifiers.m_bShift && s.m_Selected.size() != 0)
+      if (!in.m_Modifiers.m_bCtrl && !in.m_Modifiers.m_bShift && s.m_Selection.size() != 0)
       {
         s.ClearSelection();
         result.m_bSelectionChanged = true;
@@ -322,7 +341,7 @@ plUiTreeResult plUiTree::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& re
       }
       else if (in.m_uiClickCount == 2 && !in.m_Modifiers.m_bCtrl && !in.m_Modifiers.m_bShift)
       {
-        result.m_uiActivated = s.m_Rows[uiRow].m_uiItem;
+        result.m_uiActivatedItem = s.m_Rows[uiRow].m_uiItem;
         if (s.m_Rows[uiRow].m_bHasChildren)
           toggle(uiRow);
       }
@@ -371,7 +390,7 @@ plUiTreeResult plUiTree::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& re
   }
 
   if (result.m_bExpansionChanged)
-    Flatten(model, s);
+    Flatten(model, s, s.m_Rows);
 
   const std::uint32_t uiRowCount = s.m_Rows.size();
   std::uint32_t uiHoveredRow = plUiInvalidIndex;
@@ -379,16 +398,16 @@ plUiTreeResult plUiTree::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& re
   {
     uiHoveredRow = rowAt(in.m_vMousePos.y);
     if (uiHoveredRow != plUiInvalidIndex)
-      result.m_uiHovered = s.m_Rows[uiHoveredRow].m_uiItem;
+      result.m_uiHoveredItem = s.m_Rows[uiHoveredRow].m_uiItem;
   }
 
   // --- scroll ---
-  if (s.m_uiScrollToItem != plUiTreeRoot)
+  if (s.m_uiScrollToItem != plUiTreeNoItem)
   {
     const std::uint32_t uiRow = s.FindRow(s.m_uiScrollToItem);
     if (uiRow != plUiInvalidIndex)
       EnsureRowVisible(s.m_fScrollY, uiRow, fRowH, body.height);
-    s.m_uiScrollToItem = plUiTreeRoot;
+    s.m_uiScrollToItem = plUiTreeNoItem;
   }
   s.m_fScrollY = plUiMath::Clamp(s.m_fScrollY, 0.0, plUiMath::Max(0.0, contentHeight() - body.height));
   s.m_fScrollX = plUiMath::Clamp(s.m_fScrollX, 0.0, plUiMath::Max(0.0, static_cast<double>(fTotalW) - fViewW));
