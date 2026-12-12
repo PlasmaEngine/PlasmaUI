@@ -25,9 +25,6 @@ namespace
       *pX = plUiMath::Clamp(*pX + dx, 0.0f, vMax.x);
     }
     ref_input.m_vWheel = plUiVec2::MakeZero();
-    PLUI_SUPPRESS_DEPRECATED_BEGIN
-    ref_input.m_fWheelDelta = 0.0f; // the deprecated copy, until it goes
-    PLUI_SUPPRESS_DEPRECATED_END
   }
 
   /// The wheel over a canvas: vertical zooms about the mouse, horizontal (or Shift+vertical) pans sideways.
@@ -49,9 +46,6 @@ namespace
       }
     }
     ref_input.m_vWheel = plUiVec2::MakeZero();
-    PLUI_SUPPRESS_DEPRECATED_BEGIN
-    ref_input.m_fWheelDelta = 0.0f; // the deprecated copy, until it goes
-    PLUI_SUPPRESS_DEPRECATED_END
   }
 } // namespace
 
@@ -266,11 +260,6 @@ void plUiContext::EndScrollFrame()
   }
 }
 
-float plUiContext::BeginScrollArea(plUiId id, const plUiRect& rect, float fContentHeight, float& ref_fScrollY, bool bFrame)
-{
-  return BeginScrollArea(id, rect, fContentHeight, ref_fScrollY, {.m_bFrame = bFrame}).y;
-}
-
 plUiVec2 plUiContext::BeginScrollArea(plUiId id, const plUiRect& rect, float fContentHeight, float& ref_fScrollY, const plUiScrollAreaOptions& options)
 {
   plUiVec2 vOrigin;
@@ -281,19 +270,6 @@ plUiVec2 plUiContext::BeginScrollArea(plUiId id, const plUiRect& rect, float fCo
 void plUiContext::EndScrollArea()
 {
   EndScrollFrame();
-}
-
-void plUiContext::EndScrollArea(const plUiRect& rect, float fContentHeight, float fScrollY)
-{
-  PLUI_IGNORE_UNUSED(rect);
-  PLUI_IGNORE_UNUSED(fContentHeight);
-  PLUI_IGNORE_UNUSED(fScrollY);
-  EndScrollFrame();
-}
-
-plUiVec2 plUiContext::BeginScrollArea2D(plUiId id, const plUiRect& rect, const plUiVec2& vContentSize, plUiVec2& ref_vScroll, bool bFrame, bool bDragToPan)
-{
-  return BeginScrollArea2D(id, rect, vContentSize, ref_vScroll, {.m_bFrame = bFrame, .m_bDragToPan = bDragToPan});
 }
 
 plUiVec2 plUiContext::BeginScrollArea2D(plUiId id, const plUiRect& rect, const plUiVec2& vContentSize, plUiVec2& ref_vScroll, const plUiScrollAreaOptions& options)
@@ -588,15 +564,6 @@ bool plUiContext::Callout(plUiId id, const plUiRect& rect, plUiStringView sTitle
 }
 
 // --- Splitter ---
-
-bool plUiContext::Splitter(plUiId id, const plUiRect& rect, bool bVertical, float& ref_fSplit, float fMinA, float fMinB, plUiRect& out_rectA,
-  plUiRect& out_rectB, float fDefaultSplit)
-{
-  const plUiSplitterResult result = Splitter(id, rect, ref_fSplit, {.m_bVertical = bVertical, .m_fMinA = fMinA, .m_fMinB = fMinB, .m_fDefaultSplit = fDefaultSplit});
-  out_rectA = result.m_A;
-  out_rectB = result.m_B;
-  return result.m_bChanged;
-}
 
 plUiSplitterResult plUiContext::Splitter(plUiId id, const plUiRect& rect, float& ref_fSplit, const plUiSplitterOptions& options)
 {

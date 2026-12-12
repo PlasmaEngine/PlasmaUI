@@ -253,17 +253,6 @@ float plUiContext::Fact(const plUiRect& rect, plUiStringView sLabel, plUiStringV
 
 // --- Split and token buttons ---
 
-plUiSplitButtonResult plUiContext::SplitButton(plUiId id, const plUiRect& rect, plUiStringView sLabel, plUiButtonStyle style, plUiStringView sIconPath, bool bDisabled,
-  plUiStringView sKeyHint)
-{
-  plUiButtonOptions options;
-  options.m_Style = style;
-  options.m_sIconPath = sIconPath;
-  options.m_bDisabled = bDisabled;
-  options.m_sKeyHint = sKeyHint;
-  return SplitButton(id, rect, sLabel, options);
-}
-
 plUiSplitButtonResult plUiContext::SplitButton(plUiId id, const plUiRect& rect, plUiStringView sLabel, const plUiButtonOptions& options)
 {
   const plUiButtonStyle style = options.m_Style;

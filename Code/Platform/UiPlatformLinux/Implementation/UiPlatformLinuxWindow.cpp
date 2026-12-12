@@ -259,9 +259,6 @@ bool plUiPlatformLinuxWindow::DispatchMessages()
 void plUiPlatformLinuxWindow::CollectEvents(plUiWindowEvents& out_events)
 {
   m_Pending.m_Input.m_fDpiScale = m_fDpiScale;
-  PLUI_SUPPRESS_DEPRECATED_BEGIN
-  m_Pending.m_fDpiScale = m_fDpiScale; // the deprecated copy, until it goes
-  PLUI_SUPPRESS_DEPRECATED_END
   out_events = m_Pending;
 
   // Held state (buttons down, modifiers, position, focus) carries over; everything that happened is cleared.

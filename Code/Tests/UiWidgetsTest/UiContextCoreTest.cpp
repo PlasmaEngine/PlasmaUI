@@ -111,9 +111,6 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, CustomDragAndFocusQueries)
   PLUI_TEST_BOOL(!h.Ui().HasAnyFocus());
   h.Ui().SetFocus(kKnob);
   PLUI_TEST_BOOL(h.Ui().HasAnyFocus() && h.Ui().GetFocusId() == kKnob);
-  PLUI_SUPPRESS_DEPRECATED_BEGIN
-  PLUI_TEST_BOOL(h.Ui().HasFocusedInput() && h.Ui().GetFocusedInputId() == kKnob);
-  h.Ui().ClearFocusedInput();
-  PLUI_SUPPRESS_DEPRECATED_END
+  h.Ui().ClearFocus();
   PLUI_TEST_BOOL(!h.Ui().HasAnyFocus());
 }

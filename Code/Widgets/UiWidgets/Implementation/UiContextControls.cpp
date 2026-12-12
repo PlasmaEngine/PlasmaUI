@@ -16,30 +16,6 @@ namespace
   }
 } // namespace
 
-namespace
-{
-  plUiButtonOptions MakeButtonOptions(plUiButtonStyle style, plUiStringView sIconPath, bool bDisabled, const plUiColor8* pIconColor = nullptr)
-  {
-    plUiButtonOptions options;
-    options.m_Style = style;
-    options.m_sIconPath = sIconPath;
-    options.m_bDisabled = bDisabled;
-    if (pIconColor != nullptr)
-      options.m_IconColor = *pIconColor;
-    return options;
-  }
-} // namespace
-
-bool plUiContext::Button(plUiId id, const plUiRect& rect, plUiStringView sLabel, bool bPrimary, plUiStringView sIconPath, bool bDisabled)
-{
-  return Button(id, rect, sLabel, MakeButtonOptions(bPrimary ? plUiButtonStyle::Primary : plUiButtonStyle::Secondary, sIconPath, bDisabled));
-}
-
-bool plUiContext::Button(plUiId id, const plUiRect& rect, plUiStringView sLabel, plUiButtonStyle style, plUiStringView sIconPath, bool bDisabled, const plUiColor8* pIconColor)
-{
-  return Button(id, rect, sLabel, MakeButtonOptions(style, sIconPath, bDisabled, pIconColor));
-}
-
 bool plUiContext::Button(plUiId id, const plUiRect& rect, plUiStringView sLabel, const plUiButtonOptions& options)
 {
   const plUiButtonStyle style = options.m_Style;
@@ -227,11 +203,6 @@ namespace
   plUiRect ToggleRowAt(float x, float y) { return plUiRect(x, y, 0.0f, kToggleRowHeight); }
 } // namespace
 
-bool plUiContext::Toggle(plUiId id, float x, float y, plUiStringView sLabel, bool& ref_bValue)
-{
-  return Toggle(id, ToggleRowAt(x, y), sLabel, ref_bValue);
-}
-
 bool plUiContext::Toggle(plUiId id, const plUiRect& rect, plUiStringView sLabel, bool& ref_bValue, const plUiToggleOptions& options)
 {
   const plUiVec2 vOrigin = ToggleOrigin(rect);
@@ -329,11 +300,6 @@ bool plUiContext::Segmented(plUiId id, const plUiRect& rect, plUiSpan<const plUi
   return ref_uiIndex != uiBefore;
 }
 
-bool plUiContext::Checkbox(plUiId id, float x, float y, plUiStringView sLabel, bool& ref_bChecked, bool bDisabled)
-{
-  return Checkbox(id, ToggleRowAt(x, y), sLabel, ref_bChecked, {.m_bDisabled = bDisabled});
-}
-
 bool plUiContext::Checkbox(plUiId id, const plUiRect& rect, plUiStringView sLabel, bool& ref_bChecked, const plUiToggleOptions& options)
 {
   const plUiVec2 vOrigin = ToggleOrigin(rect);
@@ -367,11 +333,6 @@ bool plUiContext::Checkbox(plUiId id, const plUiRect& rect, plUiStringView sLabe
   const plUiColor8 ink = bDisabled ? m_Theme.m_TextFaint : (bHot ? m_Theme.m_Text : m_Theme.m_TextDim);
   Label(plUiFontSlot::Body, plUiRect(x + 28.0f, y, fLabelW + 6.0f, 20.0f), sLabel, 13.0f, ink);
   return bToggled;
-}
-
-bool plUiContext::Radio(plUiId id, float x, float y, plUiStringView sLabel, std::uint32_t uiOption, std::uint32_t& ref_uiSelected)
-{
-  return Radio(id, ToggleRowAt(x, y), sLabel, uiOption, ref_uiSelected);
 }
 
 bool plUiContext::Radio(plUiId id, const plUiRect& rect, plUiStringView sLabel, std::uint32_t uiOption, std::uint32_t& ref_uiSelected, const plUiToggleOptions& options)
@@ -647,16 +608,6 @@ bool plUiContext::Dropdown(plUiId id, const plUiRect& rect, plUiSpan<const plUiS
 
   EndPopup();
   return ref_uiSelected != uiBefore;
-}
-
-bool plUiContext::IconButton(plUiId id, const plUiRect& rect, plUiStringView sIconPath, plUiStringView sTooltip, bool bToggled, bool bDisabled)
-{
-  plUiButtonOptions options;
-  options.m_sIconPath = sIconPath;
-  options.m_sTooltip = sTooltip;
-  options.m_bToggled = bToggled;
-  options.m_bDisabled = bDisabled;
-  return IconButton(id, rect, options);
 }
 
 bool plUiContext::IconButton(plUiId id, const plUiRect& rect, const plUiButtonOptions& options)

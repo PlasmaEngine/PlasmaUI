@@ -134,9 +134,6 @@ struct plUiTextInputRequest
   bool operator==(const plUiTextInputRequest& rhs) const { return m_bActive == rhs.m_bActive && m_bAllowIme == rhs.m_bAllowIme && m_CaretRect == rhs.m_CaretRect; }
 };
 
-// The deprecated fields below would warn in the implicit constructors of every program that copies the struct.
-PLUI_SUPPRESS_DEPRECATED_BEGIN
-
 /// \brief Platform-agnostic per-frame input snapshot consumed by plUiContext.
 ///
 /// Positions are in logical (DPI-independent) units. The host divides physical pixels by m_fDpiScale before filling it.
@@ -176,22 +173,9 @@ struct plUiInputState
 
   bool m_bWindowFocused = true;
 
-  // Shorthands that copy the state above. Deprecated: a host that forgets UpdateShorthands() leaves them stale.
-  PLUI_DEPRECATED("Use IsButtonDown(plUiMouseButton::Left).") bool m_bMouseDown = false;
-  PLUI_DEPRECATED("Use WasButtonPressed(plUiMouseButton::Left).") bool m_bMousePressed = false;
-  PLUI_DEPRECATED("Use WasButtonReleased(plUiMouseButton::Left).") bool m_bMouseReleased = false;
-  PLUI_DEPRECATED("Use m_vWheel.y.") float m_fWheelDelta = 0.0f;
-  PLUI_DEPRECATED("Use WasKeyPressed(plUiKey::Backspace).") bool m_bBackspacePressed = false;
-  PLUI_DEPRECATED("Use WasKeyPressed(plUiKey::Enter).") bool m_bEnterPressed = false;
-  PLUI_DEPRECATED("Use WasKeyPressed(plUiKey::Escape).") bool m_bEscapePressed = false;
-
   bool IsButtonDown(plUiMouseButton button) const { return m_ButtonDown[(int)button]; }
   bool WasButtonPressed(plUiMouseButton button) const { return m_ButtonPressed[(int)button]; }
   bool WasButtonReleased(plUiMouseButton button) const { return m_ButtonReleased[(int)button]; }
-
-  PLUI_DEPRECATED("Use IsButtonDown().") bool IsDown(plUiMouseButton button) const { return IsButtonDown(button); }
-  PLUI_DEPRECATED("Use WasButtonPressed().") bool WasPressed(plUiMouseButton button) const { return WasButtonPressed(button); }
-  PLUI_DEPRECATED("Use WasButtonReleased().") bool WasReleased(plUiMouseButton button) const { return WasButtonReleased(button); }
 
   /// Whether key was pressed this frame. Repeats count unless bAllowRepeat is false.
   bool WasKeyPressed(plUiKey key, bool bAllowRepeat = true) const
@@ -213,22 +197,6 @@ struct plUiInputState
         return true;
     }
     return false;
-  }
-
-  PLUI_DEPRECATED("Use WasShortcutPressed(key, plUiModifiers).")
-  bool WasShortcutPressed(plUiKey key, bool bCtrl, bool bShift = false, bool bAlt = false) const { return WasShortcutPressed(key, plUiModifiers{bCtrl, bShift, bAlt}); }
-
-  /// Fills the deprecated shorthands from the full state. Hosts no longer need to call it.
-  PLUI_DEPRECATED("The shorthands it fills are deprecated; read the full state instead.")
-  void UpdateShorthands()
-  {
-    m_bMouseDown = m_ButtonDown[(int)plUiMouseButton::Left];
-    m_bMousePressed = m_ButtonPressed[(int)plUiMouseButton::Left];
-    m_bMouseReleased = m_ButtonReleased[(int)plUiMouseButton::Left];
-    m_fWheelDelta = m_vWheel.y;
-    m_bBackspacePressed = WasKeyPressed(plUiKey::Backspace);
-    m_bEnterPressed = WasKeyPressed(plUiKey::Enter);
-    m_bEscapePressed = WasKeyPressed(plUiKey::Escape);
   }
 
   /// Whether anything happened this frame that can change what the UI shows.
@@ -255,12 +223,10 @@ struct plUiInputState
     m_vWheel = plUiVec2::MakeZero();
     m_KeyEvents.clear();
     m_TypedChars.clear();
-    UpdateShorthands();
   }
 
 };
 
-PLUI_SUPPRESS_DEPRECATED_END
 
 /// \brief Services a widget needs from the host: clipboard and redraw requests. The IME position goes the other way,
 /// through plUiContext::GetTextInputRequest() after each frame.

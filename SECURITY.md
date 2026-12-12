@@ -31,4 +31,4 @@ Include what you can of:
 
 In scope: the code in this repository, which Plasma UI parses or runs on input it doesn't control. That means font files given to `UiFontFreeType`, SVG and XAML path data, text through the clipboard and the text edit, settings files, the output of child processes started with `plUiProcess`, and the web showcase build.
 
-Out of scope: bugs in third-party code listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) that our use doesn't make worse (report them to that project), the plasmagui.com website, and PlasmaBuild (report those through its website).
+Out of scope: bugs in third-party code listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) that our use doesn't make worse (report them to that project), the plasmagui.com website, and PlasmaBuild (report those to [its repository](https://github.com/PlasmaEngine/PlasmaBuild)).

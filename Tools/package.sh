@@ -56,7 +56,7 @@ if [ "$BUILD" = 1 ]; then
   elif command -v plasmabuild >/dev/null 2>&1; then
     PLASMABUILD="$(command -v plasmabuild)"
   else
-    echo "PlasmaBuild was not found. Install it from https://plasmabuild.com/ and set PLASMA_BUILD_DIR or PATH." >&2
+    echo "PlasmaBuild was not found. Install it from https://github.com/PlasmaEngine/PlasmaBuild/releases and set PLASMA_BUILD_DIR or PATH." >&2
     exit 2
   fi
 

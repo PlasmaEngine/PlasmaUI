@@ -36,9 +36,6 @@ struct plUiWindowPlacement
   bool m_bMaximized = false;
 };
 
-// The deprecated fields below would warn in the implicit constructors of every program that copies the struct.
-PLUI_SUPPRESS_DEPRECATED_BEGIN
-
 /// \brief Everything a window host collected since the last CollectEvents().
 ///
 /// m_Input holds the held buttons, modifiers and mouse position as they are now, and the presses, releases, wheel,
@@ -57,8 +54,6 @@ struct plUiWindowEvents
   /// scale.
   bool m_bDpiChanged = false;
 
-  PLUI_DEPRECATED("Use m_Input.m_fDpiScale.") float m_fDpiScale = 1.0f;
-
   /// The window gained or lost the keyboard focus. m_Input.m_bWindowFocused says which.
   bool m_bFocusChanged = false;
 
@@ -76,7 +71,6 @@ struct plUiWindowEvents
   }
 };
 
-PLUI_SUPPRESS_DEPRECATED_END
 
 /// \brief One entry of a file dialog's type list, such as {"Images", "*.png;*.jpg"}.
 struct plUiFileFilter
