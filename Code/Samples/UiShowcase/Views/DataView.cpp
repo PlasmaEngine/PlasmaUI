@@ -337,7 +337,7 @@ void DataView::Draw(const plUiRect& area)
 
   const plUiRect listRect(fRightX, fListY + 68.0f, fRightW, plUiMath::Max(56.0f, fBottom - 18.0f - (fListY + 68.0f)));
   const float fPitch = 28.0f;
-  const float fTop = m_Ui.BeginScrollArea(listRect, items.size() * fPitch + 6.0f, m_fListScrollKit);
+  const float fTop = m_Ui.BeginScrollArea(m_Ui.GetId("ListKit"), listRect, items.size() * fPitch + 6.0f, m_fListScrollKit).y;
   const float fRowW = listRect.width - 6.0f - 14.0f;
   plUiDrawBuilder& b = m_Ui.GetBuilder();
   for (std::uint32_t r = 0; r < items.size(); ++r)

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <memory>
 #include <optional>
 #include <UiBase/UiTypes.h>
 #include <UiBase/UiSmallArray.h>
@@ -15,6 +16,8 @@
 #include <UiWidgets/UiLayout.h>
 #include <UiWidgets/UiTheme.h>
 #include <UiWidgets/UiWidgetsDLL.h>
+
+struct plUiTextEditState;
 
 /// \brief Font role slots registered on plUiContext.
 enum class plUiFontSlot : std::uint8_t
@@ -249,8 +252,8 @@ struct plUiInputDialog
 {
   plUiString m_sTitle;
   plUiString m_sPrompt;
-  plUiString m_sText;
-  std::uint32_t m_uiMaxLength = 128;
+  plUiString m_sText;               ///< the initial text while open, then the text as edited
+  std::uint32_t m_uiMaxLength = 128; ///< maximum length of the text in code points; 0 means unlimited
   plUiVec2 m_vSize = plUiVec2(440.0f, 200.0f);
   bool m_bOpen = false;
 
@@ -498,9 +501,8 @@ public:
 
   // --- Interactive Controls ---
   // Every control is a Tab stop. Buttons, checkboxes and toggles activate with Space or Enter when focused; segmented
-  // controls, radios, sliders and steppers step with the arrow keys. The overloads without an id derive one from the
-  // label or from the address of the value they edit.
-  bool Button(const plUiRect& rect, plUiStringView sLabel, bool bPrimary = false, const char* szIconPath = nullptr, bool bDisabled = false);
+  // controls, radios and sliders step with the arrow keys. Every control takes a plUiId that stays the same from frame
+  // to frame (see GetId() and MakeSubId()). For a text field use plUiTextEdit, and for a number field plUiSpinBox.
 
   /// A push button. Returns true on the frame it is clicked (or activated with Enter or Space).
   bool Button(plUiId id, const plUiRect& rect, plUiStringView sLabel, const plUiButtonOptions& options = {});
@@ -513,42 +515,37 @@ public:
     const plUiColor8* pIconColor = nullptr);
   /// A slider for ref_fValue in [fMin, fMax]; id 0 derives the id from sLabel. sUnit follows the value in its read-out, such as "px" or "%".
   bool Slider(plUiId id, const plUiRect& rect, plUiStringView sLabel, float& ref_fValue, float fMin, float fMax, plUiStringView sUnit = {});
-  bool Toggle(float x, float y, plUiStringView sLabel, bool& ref_bValue);
   /// A switch with sLabel to its right, at the left of rect and centred in its height. Returns whether it flipped.
   bool Toggle(plUiId id, const plUiRect& rect, plUiStringView sLabel, bool& ref_bValue, const plUiToggleOptions& options = {});
 
   PLUI_DEPRECATED("Use Toggle(id, rect, sLabel, ref_bValue).")
   bool Toggle(plUiId id, float x, float y, plUiStringView sLabel, bool& ref_bValue);
-  bool Segmented(const plUiRect& rect, plUiSpan<const char* const> labels, std::uint32_t& ref_uiIndex);
-  bool Segmented(plUiId id, const plUiRect& rect, plUiSpan<const char* const> labels, std::uint32_t& ref_uiIndex);
-  bool Checkbox(float x, float y, plUiStringView sLabel, bool& ref_bChecked, bool bDisabled = false);
+
+  /// A row of segments, one per label, of which ref_uiIndex is selected. Left and Right step through them, wrapping;
+  /// Home and End jump to the first and the last. Returns whether the selection changed.
+  bool Segmented(plUiId id, const plUiRect& rect, plUiSpan<const plUiStringView> labels, std::uint32_t& ref_uiIndex);
+
   /// A checkbox with sLabel to its right, at the left of rect and centred in its height. Returns whether it flipped.
   bool Checkbox(plUiId id, const plUiRect& rect, plUiStringView sLabel, bool& ref_bChecked, const plUiToggleOptions& options = {});
 
   PLUI_DEPRECATED("Use Checkbox(id, rect, sLabel, ref_bChecked, {.m_bDisabled = ...}).")
   bool Checkbox(plUiId id, float x, float y, plUiStringView sLabel, bool& ref_bChecked, bool bDisabled = false);
 
-  /// Radios that share ref_uiSelected form a group; the arrow keys move the selection and focus through the group.
-  bool Radio(float x, float y, plUiStringView sLabel, std::uint32_t uiOption, std::uint32_t& ref_uiSelected);
   /// One radio button, at the left of rect and centred in its height. Choosing it sets ref_uiSelected to uiOption.
+  /// Radios that share ref_uiSelected form a group; the arrow keys move the selection and focus through the group.
   /// The arrow keys skip disabled radios. Returns whether the selection changed.
   bool Radio(plUiId id, const plUiRect& rect, plUiStringView sLabel, std::uint32_t uiOption, std::uint32_t& ref_uiSelected, const plUiToggleOptions& options = {});
 
   PLUI_DEPRECATED("Use Radio(id, rect, sLabel, uiOption, ref_uiSelected).")
   bool Radio(plUiId id, float x, float y, plUiStringView sLabel, std::uint32_t uiOption, std::uint32_t& ref_uiSelected);
-  bool TextInput(std::uint32_t uiInputId, const plUiRect& rect, plUiString& ref_sText, plUiStringView sPlaceholder, bool bSearch = false, std::uint32_t uiMaxLength = 48);
-  bool NumericStepper(const plUiRect& rect, std::int32_t& ref_iValue, std::int32_t iMin, std::int32_t iMax, std::int32_t iStep, plUiStringView sUnit = {});
-  bool NumericStepper(plUiId id, const plUiRect& rect, std::int32_t& ref_iValue, std::int32_t iMin, std::int32_t iMax, std::int32_t iStep, plUiStringView sUnit = {});
 
-  /// Draws the trigger and, while open, its list on the popup layer. ref_bOpen mirrors whether the list is open; setting
-  /// it opens the list. Returns whether the list is open.
-  bool Dropdown(const plUiRect& rect, plUiSpan<const char* const> items, std::uint32_t& ref_uiSelected, bool& ref_bOpen);
-
-  /// Dropdown whose open state lives in the popup stack. Space, Enter or Alt+Down open the list, Up and Down change
-  /// the selection while it is closed; in the open list Up, Down, Home, End, PageUp and PageDown move, Enter picks and a
-  /// typed letter jumps to the next item starting with it. The list scrolls past m_fDropdownMaxHeight and flips above the
-  /// trigger when there is no room below. Returns whether the selection changed.
-  bool Dropdown(plUiId id, const plUiRect& rect, plUiSpan<const char* const> items, std::uint32_t& ref_uiSelected);
+  /// A trigger showing items[ref_uiSelected] that opens a list of the items on the popup layer. The list is the popup
+  /// MakeSubId(id, "##list"), so IsPopupOpen() tells whether it is open and OpenPopup() opens it. Space, Enter or
+  /// Alt+Down open the list, Up and Down change the selection while it is closed; in the open list Up, Down, Home, End,
+  /// PageUp and PageDown move, Enter picks and a typed letter jumps to the next item starting with it. The list scrolls
+  /// past m_fDropdownMaxHeight and flips above the trigger when there is no room below. Returns whether the selection
+  /// changed.
+  bool Dropdown(plUiId id, const plUiRect& rect, plUiSpan<const plUiStringView> items, std::uint32_t& ref_uiSelected);
   void ProgressBar(const plUiRect& rect, float fFraction, bool bIndeterminate = false);
 
   /// A square toolbar button showing an icon, with a tooltip. bToggled draws it latched.
@@ -558,7 +555,6 @@ public:
   bool IconButton(plUiId id, const plUiRect& rect, const char* szIconPath, plUiStringView sTooltip = plUiStringView(), bool bToggled = false, bool bDisabled = false);
 
   /// Text in the accent ink that shows the Hand cursor and an underline on hover. Returns true when clicked.
-  bool Link(const plUiRect& rect, plUiStringView sText);
   bool Link(plUiId id, const plUiRect& rect, plUiStringView sText);
 
   // --- Popups ---
@@ -662,10 +658,6 @@ public:
   bool IsMenuBarFocused() const { return m_uiBarFocusId != 0; }
 
   // --- Containers & Feedback ---
-  /// Begins a clipped scrollable region. Returns the inner content top Y offset by ref_fScrollY. With bFrame false the
-  /// region draws no background or outline and its content starts at the region's top-left without padding.
-  float BeginScrollArea(const plUiRect& rect, float fContentHeight, float& ref_fScrollY, bool bFrame = true);
-
   /// Begins a clipped region that scrolls vertically. Returns the content origin: the region's top-left, padded when
   /// framed, moved up by ref_fScrollY.
   plUiVec2 BeginScrollArea(plUiId id, const plUiRect& rect, float fContentHeight, float& ref_fScrollY, const plUiScrollAreaOptions& options = {});
@@ -720,8 +712,6 @@ public:
   static void ScrollToMakeVisible(float& ref_fScroll, float fViewSize, float fItemStart, float fItemSize);
   static void ScrollToMakeVisible(plUiVec2& ref_vScroll, const plUiVec2& vViewSize, const plUiRect& itemInContent);
 
-  bool TreeNode(const plUiRect& rect, std::uint32_t uiDepth, plUiStringView sLabel, bool bSelected, bool* pExpanded = nullptr);
-
   /// Tree row. Click or Enter/Space selects (returns true) and flips *pExpanded; Right expands and Left collapses.
   bool TreeNode(plUiId id, const plUiRect& rect, std::uint32_t uiDepth, plUiStringView sLabel, bool bSelected, bool* pExpanded = nullptr);
   /// A pill with sLabel whose left edge is at x and top at y. Returns its width, so badges can be laid out in a row.
@@ -729,7 +719,6 @@ public:
 
   /// A box with a title and body text. With bDismissible it has a close button; returns true on the frame it was
   /// dismissed (the caller stops drawing it).
-  bool Callout(const plUiRect& rect, plUiStringView sTitle, plUiStringView sBody, bool bDismissible = true);
   bool Callout(plUiId id, const plUiRect& rect, plUiStringView sTitle, plUiStringView sBody, bool bDismissible = true);
 
   /// Splits rect into two panes with a draggable handle between them (see plUiSplitterOptions). ref_fSplit is pane A's
@@ -829,7 +818,7 @@ public:
 
   /// A TokenButton() showing items[ref_uiSelected] that opens a menu of all items below it. Returns whether the
   /// selection changed.
-  bool TokenDropdown(plUiId id, const plUiRect& rect, plUiSpan<const char* const> items, std::uint32_t& ref_uiSelected, bool bDisabled = false);
+  bool TokenDropdown(plUiId id, const plUiRect& rect, plUiSpan<const plUiStringView> items, std::uint32_t& ref_uiSelected, bool bDisabled = false);
 
   /// A form whose label column fits the widest of labels, with the theme's spacing.
   plUiLayout::Form BeginForm(const plUiRect& bounds, plUiSpan<const plUiStringView> labels, float fRowHeight = 28.0f);
@@ -1097,6 +1086,10 @@ private:
   plUiId m_uiDropdownPopup = 0;
   std::int32_t m_iDropdownHighlight = -1;
   float m_fDropdownScroll = 0.0f;
+
+  // The text field of the open input dialog (one is open at a time)
+  plUiId m_uiInputDialogEdit = 0;
+  std::unique_ptr<plUiTextEditState> m_pInputDialogEdit;
 
   // Tooltip
   plUiId m_uiTooltipOwner = 0;

@@ -4,15 +4,16 @@
 #include <UiWidgetsTest/UiWidgetsTestPCH.h>
 
 #include <UiWidgets/UiAccessibility.h>
+#include <UiWidgets/UiTextEdit.h>
 #include <UiWidgetsTest/UiWidgetsTestHarness.h>
 
 // Accessibility tree snapshots of the controls: buttons, toggles, checkboxes, radios, sliders, spin boxes, text
-// inputs, dropdowns, progress bars, segmented controls, chips, facts, split buttons and token dropdowns.
+// edits, dropdowns, progress bars, segmented controls, chips, facts, split buttons and token dropdowns.
 
 namespace
 {
-  const char* const kConfigs[] = {"Debug", "Release"};
-  const char* const kAB[] = {"A", "B"};
+  constexpr plUiStringView kConfigs[] = {"Debug", "Release"};
+  constexpr plUiStringView kAB[] = {"A", "B"};
 } // namespace
 
 PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessControlsSnapshot)
@@ -27,7 +28,8 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessControlsSnapshot)
   std::uint32_t uiLevel = 0;
   float fVolume = 40.0f;
   std::int32_t iCount = 5;
-  plUiString sSearch;
+  plUiSpinBoxState countState;
+  plUiTextEditState search;
   std::uint32_t uiSegment = 1;
   std::uint32_t uiConfig = 1;
   std::uint32_t uiToken = 0;
@@ -37,14 +39,14 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessControlsSnapshot)
     c.Button(c.GetId("build"), plUiRect(10, 10, 100, 30), "Build");
     c.Button(c.GetId("deploy"), plUiRect(120, 10, 100, 30), "Deploy", {.m_bDisabled = true});
     c.IconButton(c.GetId("run"), plUiRect(230, 10, 30, 30), {.m_szIconPath = plUiIcons::kPlay, .m_bToggled = true, .m_sTooltip = "Run"});
-    c.Link(plUiRect(270, 10, 60, 20), "Docs");
-    c.Toggle(10, 50, "Wrap", bWrap);
-    c.Checkbox(10, 80, "Verbose", bVerbose);
-    c.Radio(10, 110, "Low", 0, uiLevel);
-    c.Radio(100, 110, "High", 1, uiLevel);
+    c.Link(c.GetId("Docs"), plUiRect(270, 10, 60, 20), "Docs");
+    c.Toggle(c.GetId("Wrap"), plUiRect(10, 50, 0, 20), "Wrap", bWrap);
+    c.Checkbox(c.GetId("Verbose"), plUiRect(10, 80, 0, 20), "Verbose", bVerbose);
+    c.Radio(c.GetId("Low"), plUiRect(10, 110, 0, 20), "Low", 0, uiLevel);
+    c.Radio(c.GetId("High"), plUiRect(100, 110, 0, 20), "High", 1, uiLevel);
     c.Slider(c.GetId("volume"), plUiRect(10, 140, 200, 44), "Volume", fVolume, 0.0f, 100.0f, "%");
-    c.NumericStepper(c.GetId("count"), plUiRect(10, 190, 120, 30), iCount, 0, 10, 1);
-    c.TextInput(77, plUiRect(10, 230, 200, 30), sSearch, "Search");
+    plUiSpinBox::DrawInt(c, c.GetId("count"), plUiRect(10, 190, 120, 30), countState, iCount, {.m_fMin = 0.0, .m_fMax = 10.0});
+    plUiTextEdit::Draw(c, 77, plUiRect(10, 230, 200, 30), search, {.m_sPlaceholder = "Search"});
     c.ProgressBar(plUiRect(10, 270, 200, 8), 0.4f);
     c.Segmented(c.GetId("seg"), plUiRect(10, 290, 200, 30), kAB, uiSegment);
     c.Dropdown(c.GetId("config"), plUiRect(10, 330, 200, 30), kConfigs, uiConfig);
@@ -69,8 +71,8 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessControlsSnapshot)
                                "  RadioButton \"Low\" [focusable,checked,checkable] {focus,select}\n"
                                "  RadioButton \"High\" [focusable,checkable] {focus,select}\n"
                                "  Slider \"Volume\" value=\"40 %\" 40 [0..100 step 1] [focusable] {focus,increment,decrement,setvalue}\n"
-                               "  SpinButton value=\"5\" 5 [0..10 step 1] [focusable] {focus,increment,decrement,setvalue}\n"
-                               "  TextField \"Search\" value=\"\" caret=0 sel=0..0 [focusable,editable] {focus,setvalue}\n"
+                               "  SpinButton value=\"5\" 5 [0..10 step 1] caret=1 sel=1..1 [focusable,editable] {focus,increment,decrement,setvalue,settextselection}\n"
+                               "  TextField \"Search\" value=\"\" caret=0 sel=0..0 [focusable,editable] {focus,setvalue,settextselection}\n"
                                "  ProgressBar value=\"40 %\" 0.4 [0..1]\n"
                                "  RadioGroup [focusable] {focus}\n"
                                "    RadioButton \"A\" [checkable] 1/2 {select}\n"
@@ -105,25 +107,33 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, AccessDropdownListAndForms)
   std::uint32_t uiConfig = 1;
   bool bOpen = true;
   std::int32_t iJobs = 4;
+  plUiSpinBoxState jobsState;
 
   auto frame = [&](plUiContext& c)
   {
-    c.Dropdown(plUiRect(10, 10, 200, 30), kConfigs, uiConfig, bOpen);
+    // The app opens the list through the popup stack.
+    const plUiId configId = c.GetId("config");
+    if (bOpen)
+    {
+      c.OpenPopup(plUiContext::MakeSubId(configId, "##list"));
+      bOpen = false;
+    }
+    c.Dropdown(configId, plUiRect(10, 10, 200, 30), kConfigs, uiConfig);
 
     const plUiStringView labels[] = {"Jobs"};
     plUiLayout::Form form = c.BeginForm(plUiRect(10, 300, 300, 100), labels);
-    c.NumericStepper(c.GetId("jobs"), c.FormRow(form, "Jobs"), iJobs, 1, 16, 1);
+    plUiSpinBox::DrawInt(c, c.GetId("jobs"), c.FormRow(form, "Jobs"), jobsState, iJobs, {.m_fMin = 1.0, .m_fMax = 16.0});
   };
   h.Frame(frame);
   h.Frame(frame);
 
-  // The open list hangs under its combo box; the highlighted item has the focus; the form label names the stepper.
+  // The open list hangs under its combo box; the highlighted item has the focus; the form label names the spin box.
   PLUI_TEST_STRING(h.DumpAccessTree(), "Window\n"
                                "  ComboBox value=\"Release\" [focusable,expandable,expanded,haspopup] {focus,expand,collapse}\n"
                                "    ListBox rows=2\n"
                                "      ListItem \"Debug\" 1/2 {select}\n"
                                "      ListItem \"Release\" [focused,selected] 2/2 {select}\n"
-                               "  SpinButton \"Jobs\" value=\"4\" 4 [1..16 step 1] [focusable] {focus,increment,decrement,setvalue}\n");
+                               "  SpinButton \"Jobs\" value=\"4\" 4 [1..16 step 1] caret=1 sel=1..1 [focusable,editable] {focus,increment,decrement,setvalue,settextselection}\n");
 
   // Down moves the highlight, and with it the screen reader's focus.
   h.Key(plUiKey::Down);

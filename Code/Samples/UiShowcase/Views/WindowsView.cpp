@@ -83,7 +83,7 @@ namespace
   constexpr float kWinLayoutsHeight = kWinSectionBody + kWinLayoutCell * 5.0f + kWinLayoutGap * 2.0f + kWinLayoutBlockGap * 2.0f;
   constexpr float kWinLayoutsCaption = 26.0f;
 
-  const char* const kWinSorts[] = {"Recent first", "A to Z"};
+  constexpr plUiStringView kWinSorts[] = {"Recent first", "A to Z"};
 
   plUiStringView WinCardTitle(const WindowsView& view, std::uint32_t uiNote, std::uint32_t uiCard)
   {

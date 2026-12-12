@@ -120,14 +120,14 @@ void TypeView::DrawOutlineAndShadow(const plUiRect& well)
 
 void TypeView::DrawParagraphAlignment(plUiLayout::VStack& ref_column)
 {
-  static const char* const kAlignNames[3] = {"Left", "Centre", "Right"};
+  static constexpr plUiStringView kAlignNames[3] = {"Left", "Centre", "Right"};
   static const plUiTextHAlign::Enum kAligns[3] = {plUiTextHAlign::Left, plUiTextHAlign::Center, plUiTextHAlign::Right};
 
   const plUiTheme& T = m_Ui.GetTheme();
 
   const plUiRect row = ref_column.Take(26.0f);
   m_Ui.Label(plUiFontSlot::Body, plUiRect(row.x, row.y, 200.0f, row.height), "Paragraph alignment", 13.0f, T.m_TextDim);
-  m_Ui.Segmented(plUiRect(row.x + row.width - 192.0f, row.y, 192.0f, row.height), std::span(kAlignNames), m_uiParagraphAlign);
+  m_Ui.Segmented(m_Ui.GetId("type.align"), plUiRect(row.x + row.width - 192.0f, row.y, 192.0f, row.height), kAlignNames, m_uiParagraphAlign);
   ref_column.Space(14.0f);
 
   m_Ui.Label(plUiFontSlot::Body, ref_column.Take(80.0f),

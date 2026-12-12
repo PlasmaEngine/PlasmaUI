@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <UiBase/UiTypes.h>
+
 
 /// The sample data of the UiShowcase Data, Text and Windows pages. Everything here is made up.
 ///
@@ -12,7 +14,7 @@
 /// whose notes are at the end.
 namespace ShowcaseSampleData
 {
-  inline constexpr const char* kStateFilters[] = {"All states", "Running", "Pending", "Done", "Cached", "Failed", "Skipped"};
+  inline constexpr plUiStringView kStateFilters[] = {"All states", "Running", "Pending", "Done", "Cached", "Failed", "Skipped"};
 
   /// One row of the step list in the state it has while the import runs (at 01:48). A negative time means none yet.
   struct ActionRow
@@ -167,7 +169,7 @@ namespace ShowcaseSampleData
     const char* m_szTag;
   };
 
-  inline constexpr const char* kListGroups[] = {"All", "Weather", "Coast", "Reports"};
+  inline constexpr plUiStringView kListGroups[] = {"All", "Weather", "Coast", "Reports"};
   inline constexpr ListRow kList[18] = {
     {"Rainfall", "Weather"},
     {"Temperature", "Weather"},
@@ -223,7 +225,7 @@ namespace ShowcaseSampleData
   };
 
   /// The notebooks a note can be in.
-  inline constexpr const char* kNotebooks[] = {"Personal", "Work", "Shared"};
+  inline constexpr plUiStringView kNotebooks[] = {"Personal", "Work", "Shared"};
 
   /// The notes, in list and tab order. The first is the Inbox, which stays open and cannot be deleted.
   inline constexpr Note kNotes[6] = {

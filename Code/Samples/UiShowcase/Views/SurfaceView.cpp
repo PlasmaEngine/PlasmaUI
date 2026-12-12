@@ -128,7 +128,7 @@ void SurfaceView::DrawShapeControls(float fX, float fTop, float fWidth)
   m_Ui.Slider(WidgetBorder, column.Take(44.0f), "Border", m_fBorder, 0.0f, 14.0f, "px");
   m_Ui.Slider(WidgetShadow, column.Take(44.0f), "Shadow softness", m_fShadow, 0.0f, 60.0f, "px");
   column.Space(8.0f);
-  m_Ui.Toggle(fX, column.Take(20.0f).y, "Round two opposite corners only", m_bSlantOnly);
+  m_Ui.Toggle(m_Ui.GetId("surface.slant"), column.Take(20.0f), "Round two opposite corners only", m_bSlantOnly);
 }
 
 void SurfaceView::DrawAccentPresets(float fX, float fTop, float fWidth)

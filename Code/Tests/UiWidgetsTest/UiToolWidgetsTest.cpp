@@ -269,7 +269,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, SplitButtonAndTokenDropdown)
   PLUI_TEST_BOOL(result == plUiSplitButtonResult::None);
 
   // The token dropdown opens its menu below the token; Down, Down, Enter picks the second item.
-  const char* const items[] = {"Debug", "Development", "Shipping"};
+  const plUiStringView items[] = {"Debug", "Development", "Shipping"};
   std::uint32_t uiSelected = 0;
   bool bChanged = false;
   auto token = [&](plUiContext& ui) {
@@ -295,7 +295,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, DropdownTypeAhead)
 
   // A typed letter jumps to the next item starting with it: ASCII in either case, other characters as typed. The
   // first character of each item is decoded, so "\xC3\xA9" (e acute) does not match the lead byte of another item.
-  const char* const items[] = {"\xC3\x83" "pple", "\xC3\xA9" "clair", "beta", "Bravo"};
+  const plUiStringView items[] = {"\xC3\x83" "pple", "\xC3\xA9" "clair", "beta", "Bravo"};
   std::uint32_t uiSelected = 0;
   auto frame = [&](plUiContext& ui) { ui.Dropdown(ui.GetId("pick"), plUiRect(10, 10, 160, 32), std::span(items), uiSelected); };
 

@@ -207,9 +207,10 @@ void MotionView::DrawTransport(float fX, float fRight, float fTop, float fEased)
   const plUiTheme& T = m_Ui.GetTheme();
   plUiDrawBuilder& b = m_Ui.GetBuilder();
 
-  if (m_Ui.Button(plUiRect(fX, fTop, 104.0f, kTransportHeight), m_bPlaying ? "Pause" : "Play", true, m_bPlaying ? nullptr : plUiIcons::kPlay))
+  if (m_Ui.Button(m_Ui.GetId("motion.play"), plUiRect(fX, fTop, 104.0f, kTransportHeight), m_bPlaying ? "Pause" : "Play",
+        {.m_Style = plUiButtonStyle::Primary, .m_szIconPath = m_bPlaying ? nullptr : plUiIcons::kPlay}))
     m_bPlaying = !m_bPlaying;
-  m_Ui.Toggle(fX + 124.0f, fTop + 8.0f, "Loop", m_bLoop);
+  m_Ui.Toggle(m_Ui.GetId("motion.loop"), plUiRect(fX + 124.0f, fTop + 8.0f, 80.0f, 20.0f), "Loop", m_bLoop);
 
   // Playhead time followed by the fixed duration in a smaller size.
   char szTime[24];

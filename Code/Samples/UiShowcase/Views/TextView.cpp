@@ -229,7 +229,7 @@ void TextView::DrawTextEditor(float x, float y, float fBottom)
 
 void TextView::DrawSpinForm(float x, float y)
 {
-  static const char* const kExecutors[] = {"This computer", "Automatic", "Remote workers"};
+  static constexpr plUiStringView kExecutors[] = {"This computer", "Automatic", "Remote workers"};
 
   const plUiTheme& T = m_Ui.GetTheme();
   plUiDrawBuilder& b = m_Ui.GetBuilder();
@@ -417,7 +417,7 @@ void TextView::DrawLogSection(const plUiRect& rect)
   plUiString8::FormatTo(szAll, "All {}", PLUI_ARRAY_SIZE(ShowcaseSampleData::kLog));
   plUiString8::FormatTo(szErrors, "Errors {}", m_uiLogTotalErrors);
   plUiString8::FormatTo(szWarnings, "Warnings {}", m_uiLogTotalWarnings);
-  const char* const levels[] = {szAll, szErrors, szWarnings};
+  const plUiStringView levels[] = {szAll, szErrors, szWarnings};
   const float fSegW = plUiMath::Min(300.0f, rect.width - 396.0f - 200.0f);
   m_Ui.Segmented(m_Ui.GetId("LogLevel"), plUiRect(rect.x + 396.0f, y, fSegW, 28.0f), std::span(levels), m_uiLogLevel);
 

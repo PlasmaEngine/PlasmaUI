@@ -228,9 +228,9 @@ void StageView::DrawStageHeadline(float fX, float fTop)
   m_Ui.Label(plUiFontSlot::Body, plUiRect(fX, fTop + 240.0f, kTextColumnWidth, 100.0f), sIntro,
     15.0f, T.m_TextDim, plUiTextHAlign::Left, plUiTextVAlign::Top, true);
 
-  if (m_Ui.Button(plUiRect(fX, fTop + 344.0f, 196.0f, 40.0f), "See the type specimen", true))
+  if (m_Ui.Button(m_Ui.GetId("stage.specimen"), plUiRect(fX, fTop + 344.0f, 196.0f, 40.0f), "See the type specimen", {.m_Style = plUiButtonStyle::Primary}))
     m_Showcase.SelectTab(TabType);
-  if (m_Ui.Button(plUiRect(fX + 208.0f, fTop + 344.0f, 150.0f, 40.0f), m_Showcase.m_bMotion ? "Pause motion" : "Resume motion", false))
+  if (m_Ui.Button(m_Ui.GetId("stage.motion"), plUiRect(fX + 208.0f, fTop + 344.0f, 150.0f, 40.0f), m_Showcase.m_bMotion ? "Pause motion" : "Resume motion"))
     m_Showcase.m_bMotion = !m_Showcase.m_bMotion;
 }
 

@@ -71,7 +71,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, CustomDragAndFocusQueries)
   auto frame = [&](plUiContext& ui) {
     if (ui.IsHot(knobRect))
       bStarted |= ui.BeginDrag(kKnob);
-    if (ui.Button(plUiRect(100, 10, 80, 30), "Other"))
+    if (ui.Button(ui.GetId("Other"), plUiRect(100, 10, 80, 30), "Other"))
       bButtonClicked = true;
   };
 

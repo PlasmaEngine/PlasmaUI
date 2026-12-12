@@ -3,6 +3,7 @@
 
 #include <UiBase/UiMath.h>
 #include <UiWidgets/UiContext.h>
+#include <UiWidgets/UiTextEdit.h>
 
 // The popup stack (generic popups and modal dialogs), message boxes, input dialogs and tooltips.
 //
@@ -620,8 +621,22 @@ plUiMessageBoxResult plUiContext::ShowInputDialog(plUiInputDialog& ref_dialog)
   if (!BeginModal(id, ref_dialog.m_sTitle, ref_dialog.m_vSize, &ref_dialog.m_bOpen))
     return (bWasOpen && !ref_dialog.m_bOpen) ? plUiMessageBoxResult::Cancel : plUiMessageBoxResult::None;
 
-  if (bJustOpened)
+  // The text field edits its own state, which starts from m_sText cut to m_uiMaxLength code points and is copied back
+  // to m_sText every frame.
+  if (m_pInputDialogEdit == nullptr)
+    m_pInputDialogEdit = std::make_unique<plUiTextEditState>();
+  plUiTextEditState& edit = *m_pInputDialogEdit;
+  edit.m_uiMaxLength = ref_dialog.m_uiMaxLength;
+  if (bJustOpened || m_uiInputDialogEdit != textId)
+  {
+    m_uiInputDialogEdit = textId;
+    plUiString sInitial = ref_dialog.m_sText;
+    const std::size_t uiLength = plUiUtf8::CountCharacters(sInitial);
+    if (ref_dialog.m_uiMaxLength > 0 && uiLength > ref_dialog.m_uiMaxLength)
+      plUiUtf8::PopBack(sInitial, uiLength - ref_dialog.m_uiMaxLength);
+    edit.SetText(sInitial);
     SetFocus(textId);
+  }
 
   // Enter anywhere in the dialog confirms. Read it before the text field, which drops its focus on Enter.
   const bool bEnter = IsKeyboardLayer() && KeyPressed(plUiKey::Enter, false);
@@ -629,7 +644,8 @@ plUiMessageBoxResult plUiContext::ShowInputDialog(plUiInputDialog& ref_dialog)
   const plUiRect content = GetPopupContentRect();
   Label(plUiFontSlot::Body, plUiRect(content.x, content.y, content.width, 20.0f), ref_dialog.m_sPrompt, m_Theme.m_fFontSize, m_Theme.m_TextDim);
   SetNextAccessName(ref_dialog.m_sPrompt);
-  TextInput(textId, plUiRect(content.x, content.y + 28.0f, content.width, 34.0f), ref_dialog.m_sText, plUiStringView(), false, ref_dialog.m_uiMaxLength);
+  plUiTextEdit::Draw(*this, textId, plUiRect(content.x, content.y + 28.0f, content.width, 34.0f), edit);
+  ref_dialog.m_sText = edit.m_sText;
 
   plUiMessageBoxResult result = plUiMessageBoxResult::None;
   const float y = content.y + content.height - kModalButtonHeight;
@@ -645,6 +661,7 @@ plUiMessageBoxResult plUiContext::ShowInputDialog(plUiInputDialog& ref_dialog)
   {
     ref_dialog.m_bOpen = false;
     ClosePopup(id);
+    m_uiInputDialogEdit = 0;
   }
   return result;
 }
