@@ -129,13 +129,13 @@ float plUiLayout::Grid::GetRowTop(std::uint32_t uiRow) const
   return y;
 }
 
-plUiRect plUiLayout::Grid::Cell(std::uint32_t uiRow, std::uint32_t uiColumn, std::uint32_t uiColSpan, std::uint32_t uiRowSpan) const
+plUiRect plUiLayout::Grid::Cell(std::uint32_t uiRow, std::uint32_t uiColumn, std::uint32_t uiRowSpan, std::uint32_t uiColumnSpan) const
 {
   if (m_ColumnX.empty())
     return plUiRect(m_Bounds.x, GetRowTop(uiRow), 0.0f, GetRowHeight(uiRow));
 
   const std::uint32_t uiFirst = plUiMath::Min(uiColumn, static_cast<std::uint32_t>(m_ColumnX.size()) - 1);
-  const std::uint32_t uiLast = plUiMath::Min(uiFirst + plUiMath::Max(uiColSpan, 1u) - 1, static_cast<std::uint32_t>(m_ColumnX.size()) - 1);
+  const std::uint32_t uiLast = plUiMath::Min(uiFirst + plUiMath::Max(uiColumnSpan, 1u) - 1, static_cast<std::uint32_t>(m_ColumnX.size()) - 1);
   const float x = m_ColumnX[uiFirst];
   const float w = m_ColumnX[uiLast] + m_ColumnW[uiLast] - x;
 
