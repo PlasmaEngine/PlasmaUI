@@ -1222,8 +1222,8 @@ float WindowsView::DrawLayoutSamples(float x, float y, float w, bool bCaption)
     name("Grid");
     const plUiSize columns[] = {plUiSize::Weight(1.0f), plUiSize::Weight(1.0f), plUiSize::Weight(1.0f)};
     plUiLayout::Grid grid(plUiRect(fDemoX, fTop, fDemoW, kWinLayoutCell * 2.0f + kWinLayoutGap), std::span(columns), kWinLayoutCell, kWinLayoutGap, kWinLayoutGap);
-    DrawWinLayoutCell(m_Ui, grid.Cell(0, 0, 2, 1), "2 columns", true);
-    DrawWinLayoutCell(m_Ui, grid.Cell(0, 2, 1, 2), "2 rows", true);
+    DrawWinLayoutCell(m_Ui, grid.Cell(0, 0, 1, 2), "2 columns", true);
+    DrawWinLayoutCell(m_Ui, grid.Cell(0, 2, 2, 1), "2 rows", true);
     DrawWinLayoutCell(m_Ui, grid.Cell(1, 0), "1, 0", false);
     DrawWinLayoutCell(m_Ui, grid.Cell(1, 1), "1, 1", false);
     fTop += kWinLayoutCell * 2.0f + kWinLayoutGap + kWinLayoutBlockGap;

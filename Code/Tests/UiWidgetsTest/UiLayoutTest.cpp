@@ -421,7 +421,11 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, LayoutHelpers)
   const plUiRect cell = grid.Cell(2, 1);
   PLUI_TEST_FLOAT(cell.x, 140.0f, 0.001f);
   PLUI_TEST_FLOAT(cell.y, 80.0f, 0.001f);
-  PLUI_TEST_FLOAT(grid.Cell(0, 0, 2).width, 210.0f, 0.001f);
+  // Spans come in the same order as the position: rows, then columns.
+  PLUI_TEST_FLOAT(grid.Cell(0, 0, 1, 2).width, 210.0f, 0.001f);
+  PLUI_TEST_FLOAT(grid.Cell(0, 0, 1, 2).height, 30.0f, 0.001f);
+  PLUI_TEST_FLOAT(grid.Cell(0, 1, 2).width, 80.0f, 0.001f);
+  PLUI_TEST_FLOAT(grid.Cell(0, 1, 2).height, 65.0f, 0.001f);
 
   // The form's label column fits the widest label: "Output folder" is 13 glyphs of 6.5 px (one space of 3.25 px).
   plUiWidgetsTestHarness h;
