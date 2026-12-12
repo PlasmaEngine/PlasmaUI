@@ -92,7 +92,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, KeyboardRangesAndChoices)
     ui.Radio(ui.GetId("RadioA"), plUiRect(10, 100, 200, 20), "A", 0, uiRadio);
     ui.Radio(ui.GetId("RadioB"), plUiRect(10, 130, 200, 20), "B", 1, uiRadio);
     ui.Radio(ui.GetId("RadioC"), plUiRect(10, 160, 200, 20), "C", 2, uiRadio);
-    plUiSpinBox::DrawInt(ui, ui.GetId("Spin"), plUiRect(10, 200, 120, 30), spinState, iSpin, {.m_fMin = 0.0, .m_fMax = 10.0});
+    plUiSpinBox::Draw(ui, ui.GetId("Spin"), plUiRect(10, 200, 120, 30), spinState, iSpin, {.m_fMin = 0.0, .m_fMax = 10.0});
   };
 
   // Slider: arrows step, Home and End reach the limits.
