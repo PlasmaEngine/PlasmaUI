@@ -159,7 +159,10 @@ bool plUiDrawBuilder::BeginBatch(plUiTextureId uiTextureId, bool bSdfText)
   if (clip.width == 0 || clip.height == 0)
     return false;
 
+  // A batch is only extended while its indices end where the next ones go. Code that reorders batches, such as
+  // plUiContext moving popups after everything else, can leave a batch last whose indices lie earlier.
   if (m_pOutput->m_Batches.empty() ||
+      m_pOutput->m_Batches.back().m_uiFirstIndex + m_pOutput->m_Batches.back().m_uiIndexCount != m_pOutput->m_Indices.size() ||
       m_pOutput->m_Batches.back().m_uiTextureId != uiTextureId ||
       m_pOutput->m_Batches.back().m_bSdfText != bSdfText ||
       m_pOutput->m_Batches.back().m_ScissorRect != clip)
