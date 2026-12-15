@@ -100,6 +100,9 @@ public:
 
   plUiContext& Ui() { return m_Ui; }
   const plUiDrawOutput& Output() const { return m_Output; }
+
+  /// The builder the last frame drew into, for code that draws after plUiContext::EndFrame(), such as a debug overlay.
+  plUiDrawBuilder& Builder() { return m_Builder; }
   const plUiTheme& GetTheme() const { return m_Theme; }
   void SetTheme(const plUiTheme& theme) { m_Theme = theme; }
   const plUiFontData& Font() const { return m_Font; }

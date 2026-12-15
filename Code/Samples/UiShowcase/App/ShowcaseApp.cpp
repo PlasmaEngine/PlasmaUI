@@ -32,8 +32,6 @@ bool ShowcaseApp::InitializeResources()
   m_Data.Initialize();
   m_Text.Initialize();
   m_Windows.Initialize();
-  if (m_Chrome.m_bAccessOverlay)
-    m_Chrome.SetAccessOverlay(true);
   return m_Surface.Initialize(m_Backend);
 }
 
@@ -84,6 +82,9 @@ void ShowcaseApp::OnFrame(plUiContext& ref_ui, const plUiRect& client)
   // Views draw between the two bars and are clipped to that area.
   const plUiRect viewArea(0.0f, ShowcaseLayout::kTopBarHeight, fWidth, fHeight - ShowcaseLayout::kTopBarHeight - ShowcaseLayout::kBottomBarHeight);
   builder.PushClip(viewArea);
+
+  // The library's debug overlay (F12) keeps its panels between the two bars.
+  m_App.GetDebugOverlay().SetPanelArea(viewArea);
   switch (m_uiTab)
   {
     case TabStage: m_Stage.Draw(viewArea, fDeltaSeconds); break;
@@ -105,8 +106,6 @@ void ShowcaseApp::OnFrame(plUiContext& ref_ui, const plUiRect& client)
     m_Windows.DrawDialogs();
   if (m_uiTab == TabTools)
     m_Tools.DrawOverlays();
-  if (m_Chrome.m_bAccessOverlay)
-    m_Chrome.DrawAccessOverlay(fWidth, fHeight);
 
   // The chrome's theme and accent pickers take effect from the next frame.
   ApplyTheme();
@@ -138,13 +137,6 @@ void ShowcaseApp::HandleShortcuts()
     // never quits.
     if (e.m_Key == plUiKey::Escape)
       continue;
-
-    // F12 shows or hides the accessibility tree over the page, also while a text field has focus.
-    if (e.m_Key == plUiKey::F12 && !e.m_Modifiers.m_bCtrl && !e.m_Modifiers.m_bAlt && !e.m_Modifiers.m_bShift)
-    {
-      m_Chrome.SetAccessOverlay(!m_Chrome.m_bAccessOverlay);
-      continue;
-    }
 
     // Ctrl+K opens the command palette of the Tools page while no dialog is up.
     if (e.m_Key == plUiKey::K && e.m_Modifiers.m_bCtrl && !e.m_Modifiers.m_bAlt && m_uiTab == TabTools && !m_Ui.IsAnyPopupOpen())

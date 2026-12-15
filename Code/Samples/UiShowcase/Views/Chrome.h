@@ -13,8 +13,6 @@ public:
 
   void DrawTopBar(float fWidth);
   void DrawBottomBar(float fWidth, float fHeight);
-  void SetAccessOverlay(bool bOn);
-  void DrawAccessOverlay(float fWidth, float fHeight);
   plUiColor8 GetAccentSwatchColor(plUiAccent accent) const;
 
   // Cached chrome metrics and strings, rebuilt only when the font atlas, DPI or adapter changes.
@@ -30,7 +28,6 @@ public:
   float m_fAdapterStatusDpi = 0.0f;
   plUiString m_sAdapterStatus;
   float m_fAdapterStatusWidth = 0.0f;
-  bool m_bAccessOverlay = false; ///< F12 or --access-tree: outlines every accessibility node over the page
 
 private:
   void DrawTabStrip(float fStartX);

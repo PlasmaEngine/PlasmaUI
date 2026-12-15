@@ -780,3 +780,30 @@ PLUI_CREATE_SIMPLE_TEST(UiCore, DrawBuilderBeginResetsPerFrameState)
   PLUI_TEST_INT(output.m_Indices.size(), 0);
   PLUI_TEST_INT(output.m_Batches.size(), 0);
 }
+
+PLUI_CREATE_SIMPLE_TEST(UiCore, DrawBuilderNeverExtendsMovedBatch)
+{
+  // Code that reorders batches, such as plUiContext moving popups to the end, can leave a batch last whose indices lie
+  // earlier in the buffer. Drawing after that must start a new batch instead of growing that one over other indices.
+  plUiDrawOutput output;
+  plUiDrawBuilder builder;
+  builder.Begin(output, plUiRectU32(0, 0, 400, 300));
+  builder.AddRect(plUiRect(10, 10, 50, 50), plUiColor8(255, 0, 0, 255));
+  builder.PushClip(plUiRect(0, 0, 100, 100));
+  builder.AddRect(plUiRect(20, 20, 50, 50), plUiColor8(0, 255, 0, 255));
+  builder.PopClip();
+  PLUI_TEST_INT(output.m_Batches.size(), 2);
+
+  std::swap(output.m_Batches[0], output.m_Batches[1]);
+  builder.AddRect(plUiRect(30, 30, 50, 50), plUiColor8(0, 0, 255, 255));
+  PLUI_TEST_INT(output.m_Batches.size(), 3);
+  PLUI_TEST_INT(output.m_Batches[1].m_uiFirstIndex, 0);
+  PLUI_TEST_INT(output.m_Batches[1].m_uiIndexCount, 6);
+  PLUI_TEST_INT(output.m_Batches[2].m_uiFirstIndex, 12);
+  PLUI_TEST_INT(output.m_Batches[2].m_uiIndexCount, 6);
+
+  // A batch that does end at the buffer's end is still extended.
+  builder.AddRect(plUiRect(40, 40, 50, 50), plUiColor8(0, 0, 255, 255));
+  PLUI_TEST_INT(output.m_Batches.size(), 3);
+  PLUI_TEST_INT(output.m_Batches[2].m_uiIndexCount, 12);
+}

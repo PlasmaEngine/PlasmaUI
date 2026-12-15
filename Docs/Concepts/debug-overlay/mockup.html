@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plasma UI debug overlay: concept mockup</title>
+<!--
+  Concept mockup only. Nothing here is library code. Colours come from the default dark plUiTheme
+  (Code/Widgets/UiWidgets/UiTheme.h); the existing look is the showcase's access overlay
+  (Code/Samples/UiShowcase/Views/Chrome.cpp, DrawAccessOverlay) and frame figures (DrawFrameStats).
+  Widget positions are illustrative, and so are the IDs (real plUiId values are hashes).
+-->
+<style>
+  :root {
+    --field: #111112; --surface: #18181a; --raised: #222225; --line: #28282c; --line-strong: #44444a;
+    --text: #f3f3f5; --text-dim: #a6a6ad; --text-faint: #6c6c74;
+    --accent: #f238a0; --focus: #f238a0; --success: #4caf7a; --warning: #d8a23c; --error: #e2605c;
+    --cyan: #62b8b4; --blue: #7aa7d9; --shadow: rgba(0,0,0,.59);
+    --sans: "Segoe UI", "Inter", system-ui, sans-serif;
+    --mono: "Cascadia Mono", "Consolas", "SF Mono", monospace;
+    --slant: 2px 6px 2px 6px;   /* plUiTheme::Slant(6): small and large corners alternate */
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #0a0a0b; color: var(--text); font-family: var(--sans); }
+  body { width: 1760px; height: 1140px; position: relative; overflow: hidden; }
+
+  /* ---- page header (not part of the app) ---- */
+  .pagehead { position: absolute; left: 40px; top: 22px; right: 40px; display: flex; align-items: baseline; gap: 18px; }
+  .pagehead h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: .2px; }
+  .pagehead .sub { color: var(--text-dim); font-size: 13px; }
+  .pagehead .tag { margin-left: auto; font: 600 11px var(--mono); color: var(--warning); border: 1px solid var(--warning); padding: 3px 8px; border-radius: var(--slant); }
+
+  /* ---- the app window (1280 x 800 logical px, the showcase default size) ---- */
+  .win { position: absolute; left: 40px; top: 70px; width: 1280px; height: 800px; background: var(--field); overflow: hidden;
+         box-shadow: 0 0 0 1px #2c2c31, 0 20px 60px rgba(0,0,0,.6); border-radius: 6px; }
+  .abs { position: absolute; }
+  .topbar { left: 0; top: 0; width: 1280px; height: 48px; border-bottom: 1px solid var(--line); background: var(--field); }
+  .brand { left: 22px; top: 13px; display: flex; align-items: center; gap: 8px; font: italic 800 16px var(--sans); letter-spacing: .4px; }
+  .brand i { display: inline-block; width: 22px; height: 22px; background: linear-gradient(135deg, var(--accent) 55%, #ddd 55%); border-radius: 2px 7px 2px 7px; transform: skewX(-8deg); }
+  .tab { top: 0; height: 47px; line-height: 47px; font-size: 13px; color: var(--text-dim); }
+  .tab.on { color: var(--text); font-weight: 600; }
+  .tab.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--accent); }
+  .barstat { top: 0; height: 47px; line-height: 47px; font: 11px var(--mono); color: var(--text-faint); text-align: right; }
+  .bottombar { left: 0; top: 764px; width: 1280px; height: 36px; border-top: 1px solid var(--line); font-size: 12px; color: var(--text-dim); }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-right: 8px; }
+
+  h2.view { left: 56px; top: 70px; margin: 0; font: italic 800 28px var(--sans); letter-spacing: .3px; }
+  .list { left: 56px; top: 128px; width: 200px; height: 228px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--slant); }
+  .li { left: 6px; width: 188px; height: 34px; line-height: 34px; padding-left: 12px; font-size: 13px; color: var(--text-dim); border-radius: 2px 5px 2px 5px; }
+  .li.sel { background: var(--raised); color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
+  .panel { left: 280px; top: 128px; width: 600px; height: 560px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--slant); }
+  .ptab { top: 140px; height: 36px; line-height: 36px; text-align: center; font-size: 13px; color: var(--text-dim); }
+  .ptab.on { color: var(--text); font-weight: 600; }
+  .ptab.on::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; background: var(--accent); }
+  .tabline { left: 296px; top: 176px; width: 568px; height: 1px; background: var(--line); }
+  .flabel { left: 312px; width: 150px; font-size: 13px; color: var(--text-dim); height: 24px; line-height: 24px; }
+  .slider { height: 24px; }
+  .slider .track { position: absolute; left: 0; right: 0; top: 10px; height: 4px; background: var(--line-strong); border-radius: 2px; }
+  .slider .fill { position: absolute; left: 0; top: 10px; height: 4px; background: var(--accent); border-radius: 2px; }
+  .slider .thumb { position: absolute; top: 3px; width: 18px; height: 18px; background: var(--text); border-radius: 2px 6px 2px 6px; box-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  .sval { font: 12px var(--mono); color: var(--text-dim); height: 24px; line-height: 24px; }
+  .switch { width: 44px; height: 22px; background: var(--accent); border-radius: 2px 8px 2px 8px; }
+  .switch::after { content: ""; position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; background: var(--field); border-radius: 2px 5px 2px 5px; }
+  .field { background: var(--raised); border: 1px solid var(--line-strong); border-radius: var(--slant); font-size: 13px; color: var(--text); padding-left: 10px; line-height: 28px; }
+  .check { font-size: 13px; color: var(--text); line-height: 22px; padding-left: 30px; }
+  .check::before { content: "\2713"; position: absolute; left: 0; top: 0; width: 20px; height: 20px; line-height: 20px; text-align: center; font-size: 13px; color: var(--field); background: var(--accent); border-radius: 2px 5px 2px 5px; }
+  .btn { height: 36px; line-height: 34px; text-align: center; font-size: 13px; font-weight: 600; background: var(--raised); border: 1px solid var(--line-strong); border-radius: var(--slant); }
+  .btn.accent { background: var(--accent); border-color: var(--accent); color: var(--field); }
+  .meter { left: 904px; top: 428px; width: 320px; height: 160px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--slant); }
+  .meter b { position: absolute; bottom: 12px; width: 14px; background: var(--accent); opacity: .85; border-radius: 1px 3px 1px 3px; }
+  .caption { font-size: 12px; color: var(--text-dim); }
+
+  /* ---- overlay layer (what the library would draw) ---- */
+  #ov { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; pointer-events: none; }
+  .ob { position: absolute; border: 1px solid; }
+  .ob.container { border-style: dashed; }
+  .ob.text { border-style: dotted; }
+  .ob.focus { outline: 2px solid var(--focus); outline-offset: 0; }
+  .ob.active { outline: 2px solid var(--warning); outline-offset: 2px; }
+  .ob.hover { background: rgba(242,56,160,.12); border: 2px solid var(--accent) !important; }
+  .idl { position: absolute; font: 600 9.5px/13px var(--mono); padding: 0 4px; white-space: nowrap; color: var(--field); border-radius: 1px 3px 1px 3px; }
+  .idl.out { transform: translateY(-100%); }
+  .stag { position: absolute; font: 700 9px/13px var(--mono); padding: 0 4px; color: var(--field); border-radius: 1px 3px 1px 3px; letter-spacing: .3px; }
+
+  .opanel { position: absolute; background: var(--raised); border: 1px solid var(--line-strong); border-radius: var(--slant); box-shadow: 0 3px 10px var(--shadow); }
+  .opanel .hd { font: 600 12px var(--sans); color: var(--text); }
+  .mono { font-family: var(--mono); }
+  .stats { left: 980px; top: 60px; width: 284px; padding: 10px 12px 10px; font-size: 12px; }
+  .stats .hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .stats .hd .btns { font: 11px var(--mono); color: var(--text-faint); }
+  .row { display: flex; justify-content: space-between; font: 12px/18px var(--mono); color: var(--text-dim); }
+  .row .v { color: var(--text); }
+  .row.sub { padding-left: 14px; color: var(--text-faint); font-size: 11px; line-height: 16px; }
+  .row.sub .v { color: var(--text-dim); }
+  .sep { height: 1px; background: var(--line-strong); margin: 6px 0; opacity: .6; }
+  .spark { height: 34px; margin: 4px 0 2px; position: relative; border-bottom: 1px solid var(--line-strong); }
+  .spark i { position: absolute; bottom: 0; width: 4px; background: var(--accent); opacity: .7; }
+  .spark .budget { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--warning); opacity: .7; }
+  .spark .budget span { position: absolute; right: 0; top: -12px; font: 9px var(--mono); color: var(--warning); }
+  .stackbar { display: flex; height: 6px; border-radius: 2px; overflow: hidden; margin: 4px 0 6px; }
+  .stackbar span { display: block; height: 100%; }
+  .prop { font: 700 8.5px var(--mono); color: var(--warning); border: 1px solid var(--warning); border-radius: 2px; padding: 0 3px; margin-left: 6px; letter-spacing: .4px; vertical-align: 1px; }
+  .inspect { left: 16px; top: 676px; width: 640px; padding: 10px; }
+  .inspect .l2 { font: 12px/18px var(--mono); color: var(--text-dim); white-space: nowrap; overflow: hidden; }
+  .toggles { left: 676px; top: 712px; width: 588px; height: 38px; display: flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 11.5px; }
+  .key { font: 700 11px var(--mono); background: var(--field); border: 1px solid var(--line-strong); border-bottom-width: 2px; padding: 1px 6px; border-radius: 3px; color: var(--text); }
+  .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px; border-radius: 2px 5px 2px 5px; color: var(--text-dim); border: 1px solid var(--line-strong); white-space: nowrap; }
+  .chip::before { content: ""; width: 9px; height: 9px; border-radius: 1px 3px 1px 3px; border: 1px solid var(--text-faint); }
+  .chip.on { color: var(--text); background: rgba(242,56,160,.10); border-color: rgba(242,56,160,.5); }
+  .chip.on::before { background: var(--accent); border-color: var(--accent); }
+  .chip.p { border-style: dashed; }
+  .chip.na { opacity: .4; text-decoration: line-through; }
+  .cursor { position: absolute; width: 0; height: 0; }
+
+  /* numbered callouts (annotation for readers, not drawn by the overlay) */
+  .co { position: absolute; width: 20px; height: 20px; border-radius: 50%; background: #fff; color: #111; font: 700 11px/20px var(--sans); text-align: center; box-shadow: 0 0 0 3px rgba(255,255,255,.2); }
+
+  /* ---- side column (legend and notes, outside the window) ---- */
+  .side { position: absolute; left: 1350px; top: 70px; width: 370px; font-size: 12.5px; color: var(--text-dim); }
+  .card { background: #141416; border: 1px solid #26262b; border-radius: var(--slant); padding: 12px 14px; margin-bottom: 12px; }
+  .card h3 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--text); }
+  .lg { display: flex; align-items: center; gap: 10px; margin: 5px 0; line-height: 1.3; }
+  .sw { flex: none; width: 34px; height: 16px; border: 1px solid; }
+  .lg .t b { color: var(--text); font-weight: 600; }
+  .note { font-size: 11.5px; color: var(--text-faint); margin-top: 6px; line-height: 1.45; }
+  code { font: 11.5px var(--mono); color: var(--text); background: #1d1d20; padding: 1px 4px; border-radius: 3px; }
+  pre { margin: 6px 0 0; font: 11px/1.5 var(--mono); color: var(--text); background: #1b1b1e; padding: 8px 10px; border-radius: 4px; white-space: pre; }
+  .pill { display: inline-flex; gap: 10px; align-items: center; padding: 5px 10px; font: 11px var(--mono); color: var(--text); }
+  .pill .k { color: var(--text-faint); }
+  ol.co-list { margin: 0; padding-left: 0; list-style: none; }
+  ol.co-list li { display: flex; gap: 8px; margin: 5px 0; line-height: 1.35; }
+  ol.co-list li .n { flex: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; color: #111; font: 700 10px/18px var(--sans); text-align: center; }
+  .foot { position: absolute; left: 40px; top: 884px; width: 1280px; font-size: 12px; color: var(--text-faint); line-height: 1.5; }
+  .foot b { color: var(--text-dim); }
+</style>
+</head>
+<body>
+
+<div class="pagehead">
+  <h1>Debug overlay</h1>
+  <span class="sub">Widget bounds and IDs, frame statistics. The showcase's F12 access overlay and its top-bar frame figures, merged into one library overlay.</span>
+  <span class="tag">CONCEPT · NOT IMPLEMENTED</span>
+</div>
+
+<!-- ================= the app window ================= -->
+<div class="win" id="win">
+  <!-- top bar, as the showcase draws it -->
+  <div class="abs topbar"></div>
+  <div class="abs brand"><i></i>PLASMA UI</div>
+  <div class="abs tab"    style="left:196px">Stage</div>
+  <div class="abs tab"    style="left:252px">Type</div>
+  <div class="abs tab"    style="left:302px">Surface</div>
+  <div class="abs tab"    style="left:368px">Motion</div>
+  <div class="abs tab on" style="left:432px">Controls</div>
+  <div class="abs tab"    style="left:510px">Data</div>
+  <div class="abs tab"    style="left:558px">Text</div>
+  <div class="abs tab"    style="left:604px">Windows</div>
+  <div class="abs tab"    style="left:678px">Tools</div>
+
+  <!-- view content: a settings page -->
+  <h2 class="abs view">SETTINGS</h2>
+  <div class="abs list"></div>
+  <div class="abs li"     style="left:62px; top:134px">General</div>
+  <div class="abs li sel" style="left:62px; top:170px">Audio</div>
+  <div class="abs li"     style="left:62px; top:206px">Display</div>
+  <div class="abs li"     style="left:62px; top:242px">Input</div>
+  <div class="abs li"     style="left:62px; top:278px">Network</div>
+  <div class="abs li"     style="left:62px; top:314px">Accessibility</div>
+
+  <div class="abs panel"></div>
+  <div class="abs ptab on" style="left:296px; width:80px">Output</div>
+  <div class="abs ptab"    style="left:380px; width:70px">Mixer</div>
+  <div class="abs ptab"    style="left:454px; width:84px">Devices</div>
+  <div class="abs ptab"    style="left:542px; width:92px">Advanced</div>
+  <div class="abs tabline"></div>
+
+  <div class="abs flabel" style="top:204px">Master volume</div>
+  <div class="abs slider" style="left:470px; top:204px; width:300px"><div class="track"></div><div class="fill" style="width:216px"></div><div class="thumb" style="left:207px"></div></div>
+  <div class="abs sval"   style="left:786px; top:204px">72 %</div>
+
+  <div class="abs flabel" style="top:248px">Music</div>
+  <div class="abs slider" style="left:470px; top:248px; width:300px"><div class="track"></div><div class="fill" style="width:138px"></div><div class="thumb" style="left:129px"></div></div>
+  <div class="abs sval"   style="left:786px; top:248px">46 %</div>
+
+  <div class="abs flabel" style="top:292px">Effects</div>
+  <div class="abs slider" style="left:470px; top:292px; width:300px"><div class="track"></div><div class="fill" style="width:255px"></div><div class="thumb" style="left:246px"></div></div>
+  <div class="abs sval"   style="left:786px; top:292px">85 %</div>
+
+  <div class="abs flabel" style="top:337px">Mute when unfocused</div>
+  <div class="abs switch" style="left:470px; top:338px"></div>
+
+  <div class="abs flabel" style="top:381px">Output device</div>
+  <div class="abs field"  style="left:470px; top:378px; width:300px; height:30px">Speakers (USB Audio) <span style="position:absolute; right:10px; color:var(--text-dim)">&#9662;</span></div>
+
+  <div class="abs flabel" style="top:429px">Buffer size</div>
+  <div class="abs field mono" style="left:470px; top:426px; width:140px; height:30px; font-size:12px">512 <span style="position:absolute; right:8px; color:var(--text-dim)">&#8722; &#43;</span></div>
+
+  <div class="abs flabel" style="top:477px">Spatial audio</div>
+  <div class="abs check"  style="left:470px; top:478px; width:160px; height:22px">Head tracking</div>
+
+  <div class="abs btn"    style="left:470px; top:516px; width:120px; height:32px; line-height:30px">Test sound</div>
+
+  <div class="abs btn"    style="left:296px; top:636px; width:100px">Reset</div>
+  <div class="abs btn"    style="left:660px; top:636px; width:96px">Cancel</div>
+  <div class="abs btn accent" style="left:768px; top:636px; width:96px">Apply</div>
+
+  <div class="abs caption" style="left:904px; top:404px">Output preview</div>
+  <div class="abs meter" id="meter"></div>
+  <div class="abs caption" style="left:904px; top:600px"><span class="dot" style="background:var(--success)"></span>Device connected</div>
+
+  <div class="abs bottombar"></div>
+  <div class="abs caption" style="left:24px; top:775px"><span class="dot"></span>Direct3D 12, hardware adapter</div>
+  <div class="abs btn accent" style="left:1166px; top:770px; width:52px; height:24px; line-height:22px; font-size:12px">Dark</div>
+  <div class="abs btn" style="left:1220px; top:770px; width:52px; height:24px; line-height:22px; font-size:12px; font-weight:400">Light</div>
+
+  <!-- ============ overlay layer ============ -->
+  <div id="ov"></div>
+
+  <!-- frame stats panel, expanded (top right) -->
+  <div class="opanel stats">
+    <div class="hd"><span>Frame <span class="mono" style="color:var(--text-faint); font-weight:400">#1284</span></span><span class="btns">[&ndash;] collapse</span></div>
+    <div class="row"><span>build + submit</span><span class="v">2.73 ms</span></div>
+    <div class="stackbar"><span style="width:7%; background:var(--blue)"></span><span style="width:70%; background:var(--accent)"></span><span style="width:8%; background:var(--cyan)"></span><span style="width:15%; background:var(--text-faint)"></span></div>
+    <div class="row sub"><span><span style="color:var(--blue)">&#9632;</span> begin frame</span><span class="v">0.18 ms</span></div>
+    <div class="row sub"><span><span style="color:var(--accent)">&#9632;</span> widgets</span><span class="v">1.92 ms</span></div>
+    <div class="row sub"><span><span style="color:var(--cyan)">&#9632;</span> end frame</span><span class="v">0.21 ms</span></div>
+    <div class="row sub"><span><span style="color:var(--text-faint)">&#9632;</span> submit</span><span class="v">0.42 ms</span></div>
+    <div class="row"><span>present (wait)</span><span class="v">13.61 ms</span></div>
+    <div class="spark" id="spark"><div class="budget" style="bottom:20px"><span>4 ms</span></div></div>
+    <div class="row sub" style="padding-left:0"><span>last 64 drawn frames<span class="prop">NEW</span></span><span class="v">p95 3.10</span></div>
+    <div class="sep"></div>
+    <div class="row"><span>frame delta</span><span class="v">16.6 ms</span></div>
+    <div class="row sub"><span>&#8776; 60 fps while redrawing</span><span class="v">idle: &mdash;</span></div>
+    <div class="sep"></div>
+    <div class="row"><span>draw</span><span class="v">18432 v &middot; 41 b</span></div>
+    <div class="row"><span>frames / waits</span><span class="v">1284 / 312</span></div>
+    <div class="row"><span>font bakes</span><span class="v">1</span></div>
+    <div class="row"><span>access nodes</span><span class="v">58 &middot; 0 dup</span></div>
+  </div>
+
+  <!-- node line, bottom left: the showcase's existing panel, kept -->
+  <div class="opanel inspect">
+    <div class="hd" style="margin-bottom:2px">Debug overlay: 58 nodes. F12 hides it.</div>
+    <div class="l2">Under the mouse: Button "Apply" [focusable] @768,636,96,36</div>
+    <div class="l2" style="color:var(--text-faint)">id 5e1a09c3 &middot; parent 2b77f410 Group "Audio" &middot; depth 3<span class="prop">NEW</span></div>
+  </div>
+
+  <!-- toggle bar, bottom right -->
+  <div class="opanel toggles">
+    <span class="key">F12</span>
+    <span class="chip on">Bounds</span>
+    <span class="chip on">IDs</span>
+    <span class="chip on">Stats</span>
+    <span class="chip on">Focus</span>
+    <span class="chip on p">Hover*</span>
+    <span class="chip on p">Active*</span>
+    <span class="chip na p" title="No data today">Hit clips*</span>
+  </div>
+
+  <!-- mouse pointer over Apply -->
+  <svg class="abs" style="left:822px; top:652px" width="18" height="24" viewBox="0 0 18 24"><path d="M1 1 L1 19 L5.5 14.5 L8.5 22 L11.5 20.8 L8.6 13.6 L15 13.6 Z" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>
+
+  <!-- callouts -->
+  <div class="co" style="left:444px; top:212px">1</div>
+  <div class="co" style="left:1234px; top:418px">2</div>
+  <div class="co" style="left:956px; top:64px">3</div>
+  <div class="co" style="left:4px; top:664px">4</div>
+  <div class="co" style="left:654px; top:720px">5</div>
+  <div class="co" style="left:724px; top:14px">6</div>
+</div>
+
+<!-- ================= side column ================= -->
+<div class="side">
+  <div class="card">
+    <h3>Legend: outline by role</h3>
+    <div class="lg"><span class="sw" style="border-color:var(--blue)"></span><span class="t"><b>Command</b>: Button, Tab, ListItem, MenuItem, Link</span></div>
+    <div class="lg"><span class="sw" style="border-color:var(--cyan)"></span><span class="t"><b>Value</b>: Slider, Switch, CheckBox, ComboBox, SpinButton, TextField</span></div>
+    <div class="lg"><span class="sw" style="border-color:var(--text-faint); border-style:dashed"></span><span class="t"><b>Container</b>: Group, ListBox, TabList, TabPanel, StatusBar, ScrollArea</span></div>
+    <div class="lg"><span class="sw" style="border-color:var(--text-dim); border-style:dotted"></span><span class="t"><b>Text</b>: Text, Status, Image</span></div>
+    <h3 style="margin-top:12px">State</h3>
+    <div class="lg"><span class="sw" style="border:2px solid var(--focus)"></span><span class="t"><b>Focused</b>: 2 px focus ring colour (exists in showcase)</span></div>
+    <div class="lg"><span class="sw" style="border:2px solid var(--accent); background:rgba(242,56,160,.12)"></span><span class="t"><b>Hovered</b>: 12 % fill + 2 px <span class="prop">PROPOSAL</span></span></div>
+    <div class="lg"><span class="sw" style="border-color:var(--blue); outline:2px solid var(--warning); outline-offset:2px"></span><span class="t"><b>Active</b> (mouse held): outer amber ring <span class="prop">PROPOSAL</span></span></div>
+    <div class="lg"><span class="sw" style="border:none"><span class="idl" style="position:static; display:inline-block; background:var(--cyan)">9c41e0d2</span></span><span class="t" style="margin-left:22px"><b>ID label</b>: plUiId in hex, on boxes wide enough to hold it</span></div>
+    <div class="note">Hover and active are composited in this mockup (Music is being dragged while the pointer is on Apply) to show both styles at once. In a live frame the active widget is usually also the hovered one. * marks a toggle beyond the published spec.</div>
+  </div>
+
+  <div class="card">
+    <h3>Stats panel: collapsed / expanded</h3>
+    <div class="opanel pill" style="position:relative; display:inline-flex">2.73 <span class="k">ms</span> 60 <span class="k">fps</span> 41 <span class="k">b</span> 18.4k <span class="k">v</span> <span class="k">[+]</span></div>
+    <div class="note">Collapsed: one line in the top right corner, where the showcase shows its figures today. Click it, or <span class="key" style="font-size:10px">Shift</span>+<span class="key" style="font-size:10px">F12</span>, to expand to the panel at <b>3</b>.</div>
+  </div>
+
+  <div class="card">
+    <h3>Switching it on</h3>
+<pre><span style="color:#6c6c74">// app code (UiApp)</span>
+settings.m_DebugOverlayKey = plUiKey::F12;
+app.SetDebugOverlay(
+  plUiDebugOverlay::Bounds |
+  plUiDebugOverlay::Ids |
+  plUiDebugOverlay::Stats);
+
+<span style="color:#6c6c74">// command line, any plUiApp</span>
+--debug-overlay=bounds,ids,stats</pre>
+    <div class="note">Names are placeholders. F12 replaces the showcase's own <code>--access-tree</code> toggle.</div>
+  </div>
+
+  <div class="card">
+    <h3>Callouts</h3>
+    <ol class="co-list">
+      <li><span class="n">1</span><span>Value controls are cyan. Form labels have no box of their own: <code>FormRow()</code> names the field's node instead.</span></li>
+      <li><span class="n">2</span><span>Custom-drawn meter: <b>no access node, so no outline</b>. The overlay can't see it.</span></li>
+      <li><span class="n">3</span><span>Stats panel, expanded. It replaces the showcase's top-bar figures.</span></li>
+      <li><span class="n">4</span><span>Node line: the showcase's existing panel, with an ID and parent line added.</span></li>
+      <li><span class="n">5</span><span>Toggle bar. It shows while the overlay is on. Hit clips are greyed out: there is no data for them yet.</span></li>
+      <li><span class="n">6</span><span>The top-bar tabs are too small for labels. Their IDs show in the node line on hover.</span></li>
+    </ol>
+  </div>
+</div>
+
+<div class="foot">
+  <b>Data:</b> outlines, IDs, roles and states come from <code>plUiAccessTree::GetPublished()</code> (published one frame late, and only while <code>SetAccessibilityEnabled(true)</code>). Focus comes from the published frame's <code>GetFocusId()</code>, active from <code>plUiContext::GetActiveId()</code>, hover from the smallest node under the mouse, as the showcase does it today. Timings come from <code>plUiAppStats</code>, <code>GetFrameDeltaSeconds()</code> and <code>GetDrawOutput()</code>. See concept.md for the gaps.
+</div>
+
+<script>
+// Illustrative node list: [role-class, x, y, w, h, name, states]. Window logical px, as plUiAccessNode::m_Bounds.
+const G = { command: 'var(--blue)', value: 'var(--cyan)', container: 'var(--text-faint)', text: 'var(--text-dim)' };
+const nodes = [
+  ['container', 180, 0, 540, 47, 'TabList'],
+  ...[[196,40],[252,32],[302,48],[368,46],[432,60],[510,30],[558,28],[604,56],[678,36]].map(([x,w],i)=>['command',x-6,6,w+12,36,'Tab'+i,'nolabel']),
+  ['text', 56, 72, 140, 36, 'Text'],
+  ['container', 56, 128, 200, 228, 'ListBox'],
+  ...[0,1,2,3,4,5].map(i=>['command', 62, 134+36*i, 188, 34, 'ListItem'+i]),
+  ['container', 280, 128, 600, 560, 'Group'],
+  ['container', 296, 140, 340, 36, 'TabList2', 'nolabel'],
+  ...[[296,80],[380,70],[454,84],[542,92]].map(([x,w],i)=>['command',x,140,w,36,'PTab'+i]),
+  ['container', 296, 184, 568, 436, 'TabPanel'],
+  ['value', 470, 204, 300, 24, 'Slider0'],
+  ['value', 470, 248, 300, 24, 'Slider1', 'active'],
+  ['value', 470, 292, 300, 24, 'Slider2'],
+  ['value', 470, 338, 44, 22, 'Switch', 'tiny'],
+  ['value', 470, 378, 300, 30, 'ComboBox', 'focus'],
+  ['value', 470, 426, 140, 30, 'SpinButton'],
+  ['value', 470, 478, 160, 22, 'CheckBox'],
+  ['command', 470, 516, 120, 32, 'Button0'],
+  ['command', 296, 636, 100, 36, 'Button1'],
+  ['command', 660, 636, 96, 36, 'Button2'],
+  ['command', 768, 636, 96, 36, 'Apply', 'hover'],
+  ['text', 904, 404, 110, 16, 'Text2', 'nolabel'],
+  ['text', 904, 598, 150, 20, 'Status'],
+  ['container', 0, 764, 1280, 36, 'StatusBar'],
+  ['command', 1166, 770, 52, 24, 'Dark', 'nolabel'],
+  ['command', 1220, 770, 52, 24, 'Light', 'nolabel'],
+];
+const roleName = r => r.replace(/\d+$/, '').replace(/^PTab$/, 'Tab').replace(/^Apply$|^Dark$|^Light$/, 'Button').replace(/^TabList2$/, 'TabList').replace(/^Text2$/, 'Text');
+function hashId(s) { let h = 2166136261 >>> 0; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16).padStart(8, '0'); }
+const ov = document.getElementById('ov');
+for (const [g, x, y, w, h, name, st] of nodes) {
+  const b = document.createElement('div');
+  b.className = 'ob ' + g + (st === 'focus' ? ' focus' : '') + (st === 'active' ? ' active' : '') + (st === 'hover' ? ' hover' : '');
+  Object.assign(b.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', borderColor: G[g] });
+  if (g !== 'container' && st !== 'hover') b.style.opacity = '.85';
+  ov.appendChild(b);
+  if (st === 'nolabel') continue;
+  const id = name === 'Apply' ? '5e1a09c3' : name === 'Group' ? '2b77f410' : hashId(name);
+  const l = document.createElement('div');
+  l.className = 'idl';
+  const showRole = g === 'container' || st === 'focus' || st === 'active' || st === 'hover';
+  l.textContent = (showRole ? roleName(name) + ' ' : '') + id;
+  l.style.background = st === 'hover' ? 'var(--accent)' : st === 'focus' ? 'var(--focus)' : G[g];
+  if (g === 'container') { l.style.background = '#3a3a40'; l.style.color = 'var(--text-dim)'; }
+  // Containers label just outside their top edge; widgets label straddling their top edge, so the tag never covers
+  // the widget's own text.
+  const outside = g === 'container';
+  l.style.left = (x + (outside ? 0 : 4)) + 'px';
+  l.style.top = (outside ? y - 1 : y - 7) + 'px';
+  if (outside) l.classList.add('out');
+  if (name === 'StatusBar' || name === 'Group') { l.style.left = (x + w - 4) + 'px'; l.style.transform = 'translate(-100%, -100%)'; }
+  if (name === 'TabList') { l.style.top = '47px'; l.style.transform = 'none'; l.style.left = '180px'; }
+  ov.appendChild(l);
+  if (st === 'focus' || st === 'active') {
+    const t = document.createElement('div');
+    t.className = 'stag';
+    t.textContent = st === 'focus' ? 'FOCUS' : 'ACTIVE';
+    t.style.background = st === 'focus' ? 'var(--focus)' : 'var(--warning)';
+    t.style.left = (x + w + 6) + 'px'; t.style.top = (y + h / 2 - 7) + 'px';
+    if (st === 'active') t.style.left = (x + w + 54) + 'px';
+    ov.appendChild(t);
+  }
+}
+// level meter bars
+const m = document.getElementById('meter');
+[60,92,40,120,104,72,130,88,54,110,66,98,44,80,118,70,50,90].forEach((v,i)=>{ const b=document.createElement('b'); b.style.left=(12+i*16.8)+'px'; b.style.height=v+'px'; m.appendChild(b); });
+// sparkline: build + submit ms of the last 64 drawn frames, 34 px = 6.8 ms
+const s = document.getElementById('spark');
+const ms = [2.4,2.6,2.5,2.7,2.3,2.8,2.6,2.5,3.1,2.7,2.6,2.5,2.4,2.9,5.2,2.8,2.6,2.7,2.5,2.4,2.6,2.8,2.7,2.5,2.6,2.4,2.5,2.7,2.9,2.6,2.5,2.4,2.6,2.7,2.8,2.6,2.5,2.4,2.6,2.7,3.0,2.8,2.6,2.5,2.7,2.6,2.4,2.5,2.6,2.8,2.7,2.6,2.5,2.4,2.6,2.7,2.9,2.8,2.6,2.5,2.7,2.6,2.8,2.73];
+ms.forEach((v,i)=>{ const b=document.createElement('i'); b.style.left=(i*4.1)+'px'; b.style.height=Math.min(34, v*5)+'px'; if (v>4) { b.style.background='var(--warning)'; b.style.opacity='1'; } s.appendChild(b); });
+</script>
+</body>
+</html>

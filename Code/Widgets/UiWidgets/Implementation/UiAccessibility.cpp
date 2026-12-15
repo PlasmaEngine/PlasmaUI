@@ -149,10 +149,15 @@ plUiStringView plUiAccessFrame::Resolve(const StringRef& ref) const
   return plUiStringView(p, p + ref.m_uiLength);
 }
 
+plUiStringView plUiAccessFrame::GetRoleName(plUiAccessRole role)
+{
+  const std::uint32_t uiRole = static_cast<std::uint32_t>(role);
+  return uiRole < PLUI_ARRAY_SIZE(kRoleNames) ? kRoleNames[uiRole] : "?";
+}
+
 void plUiAccessFrame::DumpNode(const plUiAccessNode& node, plUiString& out, bool bBounds)
 {
-  const std::uint32_t uiRole = static_cast<std::uint32_t>(node.m_Role);
-  out.append(uiRole < PLUI_ARRAY_SIZE(kRoleNames) ? kRoleNames[uiRole] : "?");
+  out.append(GetRoleName(node.m_Role));
 
   if (!node.m_sName.empty())
     plUiString8::AppendFormat(out, " \"{}\"", node.m_sName);

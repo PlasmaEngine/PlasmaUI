@@ -254,6 +254,9 @@ public:
   /// Writes one node as Dump() does, without indentation or a line break.
   static void DumpNode(const plUiAccessNode& node, plUiString& out_sText, bool bBounds = false);
 
+  /// The name of a role as Dump() writes it, such as "Button" or "TabList".
+  static plUiStringView GetRoleName(plUiAccessRole role);
+
   /// Writes the frame as JSON for a bridge written in JavaScript, such as the web page's screen reader mirror:
   /// {"focus":id,"announce":[[assertive,"text"],...],"nodes":[[...],...]}. Nodes come depth first, so a parent is
   /// before its children and siblings are in order. Each node is an array in the order of kJsonFields. Text offsets
