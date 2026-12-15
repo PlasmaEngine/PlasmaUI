@@ -18,6 +18,7 @@
 #include <UiCore/Drawing/UiDrawData.h>
 #include <UiFontFreeType/UiFontFreeType.h>
 #include <UiWidgets/UiContext.h>
+#include <UiWidgets/UiDebugOverlay.h>
 #include <UiWidgets/UiTheme.h>
 
 class plUiFrameScheduler;
@@ -53,6 +54,13 @@ struct plUiAppDesc
   /// Code points baked into every font besides printable ASCII and the default set (degree, multiplication sign,
   /// dashes, quotes, bullet, ellipsis, arrows, check mark).
   plUiSpan<const std::uint32_t> m_ExtraCodepoints;
+
+  /// The key that shows and hides the debug overlay (see GetDebugOverlay()); plUiKey::None turns it off.
+  plUiKey m_DebugOverlayKey = plUiKey::F12;
+
+  /// Shows the debug overlay from the first frame with these plUiDebugOverlayFlags, for example
+  /// plUiDebugOverlayFlags::FromCommandLine(argc, argv) for --debug-overlay. None starts with it hidden.
+  std::uint32_t m_uiDebugOverlay = plUiDebugOverlayFlags::None;
 };
 
 /// \brief Frame counters and the timings of the last frame. Useful to confirm that an idle app stops drawing.
@@ -174,6 +182,12 @@ public:
   /// Seconds since Startup(), as passed to plUiContext::BeginFrame().
   float GetTimeSeconds() const;
 
+  /// The debug overlay: widget bounds and IDs, the focused, hovered and active widget, and frame statistics, drawn
+  /// over everything. plUiAppDesc::m_DebugOverlayKey (F12) shows and hides it, and code can too. While it shows widget
+  /// bounds the app builds the accessibility tree. Its timings leave out the overlay's own drawing.
+  plUiDebugOverlay& GetDebugOverlay() { return m_DebugOverlay; }
+  const plUiDebugOverlay& GetDebugOverlay() const { return m_DebugOverlay; }
+
   // --- plUiPlatformServices ---
 
   bool GetClipboardText(plUiString& out_sText) override;
@@ -200,6 +214,7 @@ private:
   bool RunDueTimers(plUiTimePoint now);
   plUiDuration GetWaitTimeout(plUiTimePoint now) const;
   void SaveWindowPlacement();
+  void UpdateDebugOverlayTree();
 
   plUiAppWindow m_Window;
   plUiAppBackend m_Backend;
@@ -224,6 +239,8 @@ private:
   FrameCallback m_OnFrame;
   SubmitCallback m_OnSubmit;
   SystemThemeCallback m_OnSystemTheme;
+  plUiDebugOverlay m_DebugOverlay;
+  bool m_bDebugOverlayTree = false; ///< the overlay turned the accessibility tree on
 
   plUiTimePoint m_StartTime;
   plUiTimePoint m_LastFrameTime;

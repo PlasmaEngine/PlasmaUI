@@ -91,6 +91,12 @@ plUiResult plUiApp::Startup(const plUiAppDesc& desc)
   m_LastFrameTime = m_StartTime;
   m_Theme = plUiTheme::Make(false);
   m_bQuitRequested.store(false);
+  m_DebugOverlay.SetHotkey(desc.m_DebugOverlayKey);
+  if (desc.m_uiDebugOverlay != plUiDebugOverlayFlags::None)
+  {
+    m_DebugOverlay.SetFlags(desc.m_uiDebugOverlay);
+    m_DebugOverlay.SetVisible(true);
+  }
 
   m_Codepoints.clear();
   plUiAppend(m_Codepoints, std::span(kDefaultCodepoints));
@@ -373,6 +379,11 @@ plUiResult plUiApp::RenderFrame(plUiSwapChainId uiSwapChain, plUiSizeU32 targetS
     plUiInputState frameInput = input;
     frameInput.m_fDpiScale = fDpiScale;
 
+    // The overlay takes its hotkey, and the mouse over its panels, before the widgets see the input.
+    if (m_DebugOverlay.HandleInput(frameInput))
+      m_pScheduler->NotifyChange();
+    UpdateDebugOverlayTree();
+
     m_DrawBuilder.Begin(m_DrawOutput, plUiRectU32(0, 0, targetSize.width, targetSize.height), fDpiScale);
     m_Context.BeginFrame(m_DrawBuilder, m_Theme, frameInput, GetTimeSeconds());
   }
@@ -391,6 +402,27 @@ plUiResult plUiApp::RenderFrame(plUiSwapChainId uiSwapChain, plUiSizeU32 targetS
     m_Context.EndFrame();
   }
   const plUiTimePoint tBuildEnd = plUiTime::Now();
+
+  // The overlay draws after EndFrame(), over popups and with the tree this frame published. Its time is left out of
+  // the stats it shows.
+  if (m_DebugOverlay.IsVisible())
+  {
+    PLUI_PROFILE_SCOPE("Frame.DebugOverlay");
+    plUiDebugOverlayStats overlayStats;
+    overlayStats.m_uiFrame = m_Stats.m_uiFramesDrawn;
+    overlayStats.m_uiWaits = m_Stats.m_uiWaits;
+    overlayStats.m_uiFontBakes = m_Stats.m_uiFontBakes;
+    overlayStats.m_fBuildMs = m_Stats.m_fBuildMs;
+    overlayStats.m_fBeginFrameMs = m_Stats.m_fBeginFrameMs;
+    overlayStats.m_fWidgetsMs = m_Stats.m_fWidgetsMs;
+    overlayStats.m_fEndFrameMs = m_Stats.m_fEndFrameMs;
+    overlayStats.m_fSubmitMs = m_Stats.m_fSubmitMs;
+    overlayStats.m_fPresentMs = m_Stats.m_fPresentMs;
+    overlayStats.m_fDeltaSeconds = m_fDeltaSeconds;
+    overlayStats.m_fMaxDeltaSeconds = kMaxFrameSeconds;
+    m_DebugOverlay.Draw(m_Context, m_DrawBuilder, plUiRect(0.0f, 0.0f, targetSize.width / fDpiScale, targetSize.height / fDpiScale), overlayStats);
+  }
+  const plUiTimePoint tOverlayEnd = plUiTime::Now();
 
   plUiResult beginResult = PLUI_SUCCESS;
   {
@@ -425,7 +457,7 @@ plUiResult plUiApp::RenderFrame(plUiSwapChainId uiSwapChain, plUiSizeU32 targetS
   m_Stats.m_fWidgetsMs = static_cast<float>(plUiTime::ToMilliseconds(tWidgetsEnd - tWidgetsStart));
   m_Stats.m_fEndFrameMs = static_cast<float>(plUiTime::ToMilliseconds(tBuildEnd - tWidgetsEnd));
   m_Stats.m_fSubmitMs = static_cast<float>(plUiTime::ToMilliseconds(tSubmitEnd - tSubmitStart));
-  m_Stats.m_fPresentMs = static_cast<float>(plUiTime::ToMilliseconds(((tSubmitStart - tBuildEnd) + (tPresentEnd - tSubmitEnd))));
+  m_Stats.m_fPresentMs = static_cast<float>(plUiTime::ToMilliseconds(((tSubmitStart - tOverlayEnd) + (tPresentEnd - tSubmitEnd))));
   ++m_Stats.m_uiFramesDrawn;
   return presentResult;
 }
@@ -612,6 +644,17 @@ void plUiApp::ReleaseFonts()
   }
 
   m_fFontBakeScale = 0.0f;
+}
+
+void plUiApp::UpdateDebugOverlayTree()
+{
+  // The overlay's boxes come from the accessibility tree. Hiding it leaves the tree on while a screen reader uses it.
+  const bool bNeedsTree = m_DebugOverlay.NeedsAccessTree();
+  if (bNeedsTree == m_bDebugOverlayTree)
+    return;
+
+  m_bDebugOverlayTree = bNeedsTree;
+  m_Context.SetAccessibilityEnabled(bNeedsTree || (!m_bHeadless && m_Window.IsAccessibilityActive()));
 }
 
 void plUiApp::SaveWindowPlacement()

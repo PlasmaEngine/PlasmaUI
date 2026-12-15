@@ -21,7 +21,7 @@ namespace
     bool m_bChoseView = false; ///< --tab, --accent, --light or --still: the window starts as asked, not as last left
     plUiSizeU32 m_Size = plUiSizeU32(ShowcaseLayout::kDefaultWidth, ShowcaseLayout::kDefaultHeight);
     ShowcaseOverlay m_Overlay = ShowcaseOverlay::None;
-    bool m_bAccessTree = false;
+    std::uint32_t m_uiDebugOverlay = plUiDebugOverlayFlags::None;
   };
 
   ShowcaseOverlay ParseOverlay(plUiStringView sName)
@@ -36,8 +36,9 @@ namespace
   }
 
   /// --snapshot <path.bmp> | --tab 0-8 | --accent <name or 0-14> | --light | --bench | --size WxH | --overlay <name> | --feather <px> | --still
-  /// | --access-tree
+  /// | --debug-overlay[=bounds,ids,focus,hover,active,stats] | --access-tree
   ///
+  /// --debug-overlay starts with the library's debug overlay showing, as F12 does; --access-tree is its old name.
   /// --bench renders every page headless under scripted input and prints its frame timings. It takes --bench-page,
   /// --bench-scenario, --bench-frames, --bench-warmup, --bench-zones, --bench-sample, --bench-json and --dpi (see
   /// plUiBench::Options in BenchCommon/UiBenchHarness.h).
@@ -49,6 +50,7 @@ namespace
   {
     ShowcaseOptions options;
     options.m_Bench.Parse(argc, argv);
+    options.m_uiDebugOverlay = plUiDebugOverlayFlags::FromCommandLine(argc, argv);
     for (int i = 1; i < argc; ++i)
     {
       for (const char* szViewOption : {"--tab", "--accent", "--light", "--still"})
@@ -84,7 +86,7 @@ namespace
       else if (plUiStringView(argv[i]) == plUiStringView("--still"))
         options.m_bStill = true;
       else if (plUiStringView(argv[i]) == plUiStringView("--access-tree"))
-        options.m_bAccessTree = true;
+        options.m_uiDebugOverlay = plUiDebugOverlayFlags::All;
     }
     return options;
   }
@@ -105,6 +107,7 @@ int main(int argc, const char** argv)
   desc.m_MinSize = plUiSizeU32(960, 600);
   desc.m_sAppName = "PlasmaUIShowcase";
   desc.m_bHeadless = options.m_bBench || !options.m_sSnapshotPath.empty();
+  desc.m_uiDebugOverlay = options.m_uiDebugOverlay;
 
   int iExitCode = 1;
   {
@@ -123,7 +126,6 @@ int main(int argc, const char** argv)
     app.m_bRestoreSettings = !options.m_bChoseView;
     if (options.m_bStill)
       app.HoldAnimation();
-    app.m_Chrome.m_bAccessOverlay = options.m_bAccessTree;
 
     if (uiApp.Startup(desc).Failed() || !app.InitializeResources())
     {

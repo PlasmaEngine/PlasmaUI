@@ -1,6 +1,6 @@
 # Debug overlay: concept
 
-**Status: concept only. No code exists for this yet.** The mockup is [mockup.html](mockup.html), with a screenshot in [mockup.png](mockup.png).
+**Status: implemented** as `plUiDebugOverlay` (`Code/Widgets/UiWidgets/UiDebugOverlay.h`), owned and drawn by `plUiApp`. Compared with the mockup, the interaction-bounds ("Hit clips") toggle is left out because nothing records hit clips yet, and the frame-time graph has no fixed budget line: it scales to its slowest frame and marks frames over twice the median. This note keeps the original concept below. The mockup is [mockup.html](mockup.html), with a screenshot in [mockup.png](mockup.png).
 
 The public spec says: *"A basic in-app overlay: widget bounds and IDs, frame statistics."* The showcase already has most of the pieces in sample code. This concept moves them into the library as one overlay, switched on by a hotkey or flags. The paid Live Inspector stays separate: the overlay has no widget tree view, no redraw reasons and no batch inspection.
 
