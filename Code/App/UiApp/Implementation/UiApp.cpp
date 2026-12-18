@@ -199,6 +199,42 @@ plUiResult plUiApp::Startup(const plUiAppDesc& desc)
   return PLUI_SUCCESS;
 }
 
+bool plUiApp::CanOpenToolWindow() const
+{
+#if PLUI_PLATFORM_WINDOWS
+  return m_bStarted && !m_bHeadless && !m_pToolWindow;
+#else
+  return false;
+#endif
+}
+
+plUiResult plUiApp::OpenToolWindow(const plUiAppDesc& desc, FrameCallback onFrame)
+{
+  if (!CanOpenToolWindow() || desc.m_bHeadless || onFrame == nullptr)
+    return PLUI_FAILURE;
+
+  auto tool = std::make_unique<plUiApp>();
+  if (tool->Startup(desc).Failed())
+    return PLUI_FAILURE;
+
+  tool->SetTheme(m_Theme);
+  tool->m_OnFrame = std::move(onFrame);
+  m_pToolWindow = std::move(tool);
+  return PLUI_SUCCESS;
+}
+
+void plUiApp::CloseToolWindow()
+{
+  if (m_pToolWindow)
+    m_pToolWindow->RequestQuit();
+}
+
+void plUiApp::RedrawToolWindow()
+{
+  if (m_pToolWindow)
+    m_pToolWindow->RequestRedraw();
+}
+
 int plUiApp::Run(FrameCallback onFrame)
 {
   if (!m_bStarted || m_bHeadless)
@@ -219,7 +255,30 @@ int plUiApp::Run(FrameCallback onFrame)
   {
     Tick();
 
-    const plUiDuration timeout = GetWaitTimeout(plUiTime::Now());
+    // Win32 dispatches messages for all windows on this thread. Each one collects its own
+    // events and uses its own DPI, fonts, swap chain and redraw deadlines.
+    if (m_pToolWindow)
+    {
+      auto& tool = *m_pToolWindow;
+      if (!tool.m_bQuitRequested && tool.m_Window.DispatchMessages())
+        tool.Tick();
+      else
+        tool.m_bQuitRequested = true;
+      if (tool.m_bQuitRequested)
+      {
+        m_pToolWindow.reset();
+        RequestRedraw();
+      }
+    }
+
+    const auto now = plUiTime::Now();
+    plUiDuration timeout = GetWaitTimeout(now);
+    if (m_pToolWindow)
+    {
+      const auto other = m_pToolWindow->GetWaitTimeout(now);
+      if (timeout < plUiDuration::zero() || (other >= plUiDuration::zero() && other < timeout))
+        timeout = other;
+    }
     if (timeout == plUiDuration::zero())
       continue;
 
@@ -227,6 +286,7 @@ int plUiApp::Run(FrameCallback onFrame)
     m_Window.WaitForEvents(timeout);
   }
 
+  m_pToolWindow.reset();
   m_OnFrame = FrameCallback();
   return 0;
 }
@@ -259,6 +319,7 @@ void plUiApp::Shutdown()
   if (!m_bStarted)
     return;
 
+  m_pToolWindow.reset();
   SaveWindowPlacement();
   if (!m_Settings.GetFilePath().empty() && m_Settings.SaveIfModified().Failed())
     plUiLog::Warning("plUiApp: Could not write the settings file '{}'.", m_Settings.GetFilePath());
@@ -332,6 +393,8 @@ void plUiApp::RemoveTimer(std::uint32_t uiTimerId)
 
 void plUiApp::SetTheme(const plUiTheme& theme)
 {
+  if (m_pToolWindow)
+    m_pToolWindow->SetTheme(theme);
   m_Theme = theme;
   m_pScheduler->NotifyChange();
 }

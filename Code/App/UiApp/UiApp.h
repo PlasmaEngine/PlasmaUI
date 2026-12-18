@@ -115,6 +115,15 @@ public:
   /// uses, on the heap, and do not call Shutdown().
   int Run(FrameCallback onFrame);
 
+  /// One independent, resizable tool window on the same UI thread. Windows interactive hosts only.
+  /// Its callback runs between main frames. Close is deferred until both callbacks have returned.
+  /// Use HasToolWindow() on the next main frame to detect a native close and restore docked content.
+  bool CanOpenToolWindow() const;
+  plUiResult OpenToolWindow(const plUiAppDesc& desc, FrameCallback onFrame);
+  bool HasToolWindow() const { return m_pToolWindow != nullptr; }
+  void CloseToolWindow();
+  void RedrawToolWindow();
+
   /// Saves the settings and the window placement, then releases fonts, swap chain, window and backend.
   void Shutdown();
 
@@ -231,6 +240,7 @@ private:
 
   plUiTaskQueue m_Tasks;
   std::unique_ptr<plUiFrameScheduler> m_pScheduler;
+  std::unique_ptr<plUiApp> m_pToolWindow;
   plUiArray<Timer> m_Timers;
   std::uint32_t m_uiNextTimerId = 1;
 
