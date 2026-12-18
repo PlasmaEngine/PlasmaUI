@@ -171,6 +171,7 @@ struct plUiInputState
   /// Logical to physical pixel scale of the window (1 at 96 DPI).
   float m_fDpiScale = 1.0f;
 
+  bool m_bPointerCancelled = false; ///< Capture lost while a button was down. Discard the pending drag.
   bool m_bWindowFocused = true;
 
   bool IsButtonDown(plUiMouseButton button) const { return m_ButtonDown[(int)button]; }
@@ -212,6 +213,7 @@ struct plUiInputState
 
   void ClearFrameTransient()
   {
+    m_bPointerCancelled = false;
     for (int i = 0; i < (int)plUiMouseButton::Count; ++i)
     {
       m_ButtonPressed[i] = false;

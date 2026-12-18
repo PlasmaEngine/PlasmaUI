@@ -50,6 +50,7 @@ struct plUiAppDesc
   /// No window and no swap chain: the backend, fonts, context and settings start, and the owner renders through
   /// RenderFrame() into a swap chain of its own (for snapshots, benchmarks and tests). Run() is not available.
   bool m_bHeadless = false;
+  bool m_bStartHidden = false; ///< Host will position and show the window without activation.
 
   /// Code points baked into every font besides printable ASCII and the default set (degree, multiplication sign,
   /// dashes, quotes, bullet, ellipsis, arrows, check mark).
@@ -123,6 +124,7 @@ public:
   bool HasToolWindow() const { return m_pToolWindow != nullptr; }
   void CloseToolWindow();
   void RedrawToolWindow();
+  plUiAppWindow* GetToolWindow() { return m_pToolWindow ? &m_pToolWindow->m_Window : nullptr; }
 
   /// Saves the settings and the window placement, then releases fonts, swap chain, window and backend.
   void Shutdown();

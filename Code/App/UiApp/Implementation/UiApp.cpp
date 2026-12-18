@@ -193,7 +193,7 @@ plUiResult plUiApp::Startup(const plUiAppDesc& desc)
 
   m_Context.SetPlatformServices(this);
 
-  if (!m_bHeadless)
+  if (!m_bHeadless && !desc.m_bStartHidden)
     m_Window.Show(bShowMaximized);
 
   return PLUI_SUCCESS;
