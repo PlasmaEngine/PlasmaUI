@@ -53,11 +53,11 @@ void ShowcaseChrome::DrawTopBar(float fWidth)
   ShowcaseAssets::DrawLogo(b, plUiRect(kBarInsetX - 3.5f, 7.0f, 34.0f, 34.0f), T.m_Text, T.m_Accent, T.m_TextDim);
   m_Ui.Label(plUiFontSlot::Display, plUiRect(58.0f, 0.0f, 120.0f, fBarH - 1.0f), "PLASMA UI", 17.0f, T.m_Text);
 
-  DrawTabStrip(kTabStripX);
+  DrawTabStrip(kTabStripX, fWidth);
   DrawFrameStats(fWidth);
 }
 
-void ShowcaseChrome::DrawTabStrip(float fStartX)
+void ShowcaseChrome::DrawTabStrip(float fStartX, float fWidth)
 {
   const plUiTheme& T = m_Ui.GetTheme();
   plUiDrawBuilder& b = m_Ui.GetBuilder();
@@ -81,8 +81,11 @@ void ShowcaseChrome::DrawTabStrip(float fStartX)
     m_bTabWidthsValid = true;
   }
 
-  // Screen readers see the pages as a tab list; the keys 1 to 9 pick a page from the keyboard.
-  m_Ui.BeginAccessGroup(m_Ui.GetId("##ShowcasePages"), plUiAccessRole::TabList, plUiRect(fStartX - kTabHitPadX, 0.0f, m_fCachedTabStripWidth, fBarH), "Pages");
+  // Preserve the labels and compress the gaps first on systems with wider fonts.
+  const float excess = plUiMath::Max(0.f, fStartX + m_fCachedTabStripWidth - fWidth);
+  const float spacing = plUiMath::Max(4.f, kTabSpacing - excess / static_cast<float>(TabCount));
+  const float pad = plUiMath::Min(kTabHitPadX, spacing * .5f);
+  m_Ui.BeginAccessGroup(m_Ui.GetId("##ShowcasePages"), plUiAccessRole::TabList, plUiRect(fStartX - pad, 0.0f, m_fCachedTabStripWidth - excess, fBarH), "Pages");
 
   m_Ui.PushId("##ShowcasePage");
   float x = fStartX;
@@ -92,7 +95,7 @@ void ShowcaseChrome::DrawTabStrip(float fStartX)
     const bool bActive = i == m_Showcase.m_uiTab;
     const float fLabelW = m_fCachedTabWidths[i];
 
-    const plUiRect hitRect(x - kTabHitPadX, 0.0f, fLabelW + kTabHitPadX * 2.0f, fBarH);
+    const plUiRect hitRect(x - pad, 0.0f, fLabelW + pad * 2.0f, fBarH);
     const plUiId tabId = m_Ui.GetId(static_cast<std::uint64_t>(i));
     m_Ui.Access(tabId, plUiAccessRole::Tab, hitRect).Name(szName).Shortcut(kTabShortcuts[i]).Selected(bActive).PosInSet(i + 1, TabCount).Actions(plUiAccessAction::Select);
     if (m_Ui.WasClicked(hitRect) || m_Ui.TakeAccessAction(tabId, plUiAccessAction::Select))
@@ -103,7 +106,7 @@ void ShowcaseChrome::DrawTabStrip(float fStartX)
     if (bActive)
       b.AddRect(plUiRect(x, fBarH - kUnderlineHeight, fLabelW, kUnderlineHeight), T.m_Accent);
 
-    x += fLabelW + kTabSpacing;
+    x += fLabelW + spacing;
   }
   m_Ui.PopId();
 

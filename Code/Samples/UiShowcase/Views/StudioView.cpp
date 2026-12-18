@@ -176,7 +176,7 @@ void StudioView::PanelBody(plUiContext& ui, std::uint32_t panel, plUiRect r)
     const auto p = ui.BeginScrollArea(ui.GetId("fields"), r, rows + 42, m_fInspectorScroll, {.m_bFrame = false});
     {
       plUiPropertyGrid grid(ui, ui.GetId(i), {p.x + 4, p.y + 2, r.width - 18, 148});
-      changed |= grid.Row("Fixture", f.m_Name, {.m_uiMaxLength = 16});
+      changed |= grid.Row("Fixture", f.m_Name, {.m_sPlaceholder = {}, .m_uiMaxLength = 16});
       changed |= grid.Row("Enabled", f.m_bEnabled);
       const plUiSpinBoxOptions percent = {.m_fMin = 0, .m_fMax = 100, .m_fStep = 5, .m_uiDecimals = 0, .m_sSuffix = "%"};
       changed |= grid.Row("Intensity", f.m_fGain, f.m_GainEdit, percent);
@@ -284,8 +284,9 @@ void StudioView::Draw(const plUiRect& area, float dt)
   m_Nodes[2].m_Color = t.m_TextDim;
   m_Nodes[3].m_Color = t.m_AccentInk;
   const float x = area.x + 16, y = area.y + 8;
-  ui.Label(plUiFontSlot::Display, {x, y, 140, 36}, "Night Tide", 23, t.m_Text);
-  ui.Label(plUiFontSlot::Body, {x + 132, y, area.width - 540, 36}, m_bWindowError ? "Could not open window. Try Pop out again." : "Pier stage   /   Lighting cue 04", 14, m_bWindowError ? t.m_Error : t.m_TextDim);
+  const float titleWidth = ui.MeasureTextWidth(plUiFontSlot::Display, "Night Tide", 23);
+  ui.Label(plUiFontSlot::Display, {x, y, titleWidth + 4, 36}, "Night Tide", 23, t.m_Text);
+  ui.Label(plUiFontSlot::Body, {x + titleWidth + 12, y, area.width - titleWidth - 436, 36}, m_bWindowError ? "Could not open window. Try Pop out again." : "Pier stage   /   Lighting cue 04", 14, m_bWindowError ? t.m_Error : t.m_TextDim);
   char time[40];
   ui.Label(plUiFontSlot::Mono, {area.Right() - 390, y, 150, 36}, plUiString8::FormatTo(time, "{:05.2f} / 08.00 s", m_Time.m_fTime), 15, t.m_Text);
   if (ui.Button(ui.GetId("playCue"), {area.Right() - 238, y + 2, 92, 32}, m_bPlaying ? "Pause" : "Play", {.m_Style = plUiButtonStyle::Primary, .m_sIconPath = m_bPlaying ? plUiIcons::kStop : plUiIcons::kPlay}))
