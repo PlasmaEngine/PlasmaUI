@@ -19,7 +19,7 @@ namespace ShowcaseAssets
   inline constexpr std::uint32_t kSphereSize = 224;  ///< CPU-shaded sphere texture size
   inline constexpr float kTimelineDuration = 8.0f; ///< seconds
 
-  inline constexpr const char* kTabNames[9] = {"Stage", "Type", "Surface", "Motion", "Controls", "Data", "Text", "Windows", "Tools"};
+  inline constexpr const char* kTabNames[] = {"Stage", "Type", "Surface", "Motion", "Controls", "Data", "Text", "Windows", "Tools", "Studio"};
 
   // The Plasma UI mark, "Dock": a tool window of sidebar, canvas and log, slanted 10 degrees like the display face,
   // with the canvas, the pane in use, lit in the accent. The panes are drawn on a 64 x 64 grid.

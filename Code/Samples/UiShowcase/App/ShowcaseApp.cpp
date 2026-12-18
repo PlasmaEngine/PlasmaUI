@@ -95,6 +95,7 @@ void ShowcaseApp::OnFrame(plUiContext& ref_ui, const plUiRect& client)
     case TabText: m_Text.Draw(viewArea); break;
     case TabWindows: m_Windows.Draw(viewArea); break;
     case TabTools: m_Tools.Draw(viewArea); break;
+    case TabStudio: m_Studio.Draw(viewArea, fDeltaSeconds); break;
     default: m_Controls.Draw(viewArea); break;
   }
   builder.PopClip();
@@ -151,6 +152,10 @@ void ShowcaseApp::HandleShortcuts()
 
     if (e.m_Key >= plUiKey::Key1 && e.m_Key <= plUiKey::Key9)
       SelectTab(static_cast<std::uint32_t>(e.m_Key) - static_cast<std::uint32_t>(plUiKey::Key1));
+    else if (e.m_Key == plUiKey::Key0)
+      SelectTab(TabStudio);
+    else if (e.m_Key == plUiKey::Space && m_uiTab == TabStudio)
+      m_Studio.TogglePlayback();
     else if (e.m_Key == plUiKey::Space)
       m_Motion.m_bPlaying = !m_Motion.m_bPlaying;
     else if (e.m_Key == plUiKey::T)
@@ -179,6 +184,8 @@ void ShowcaseApp::Advance(float fDeltaSeconds)
 
 void ShowcaseApp::SelectTab(std::uint32_t uiTab)
 {
+  if (m_uiTab == TabStudio && uiTab != TabStudio)
+    m_App.CloseToolWindow();
   m_uiTab = uiTab;
   m_Ui.ClearFocus();
 }

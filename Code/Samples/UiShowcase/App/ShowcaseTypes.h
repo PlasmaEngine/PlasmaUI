@@ -38,7 +38,7 @@ namespace ShowcasePlatform
 #endif
 } // namespace ShowcasePlatform
 
-/// The nine showcase views, in tab order. Keys 1-9 and --tab select them by index.
+/// The showcase views in tab order. Keys 1-9 then 0, or --tab with a zero-based index.
 enum ShowcaseTab : std::uint32_t
 {
   TabStage = 0,
@@ -50,6 +50,7 @@ enum ShowcaseTab : std::uint32_t
   TabText,
   TabWindows,
   TabTools,
+  TabStudio,
   TabCount
 };
 

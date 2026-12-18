@@ -62,7 +62,8 @@ void ShowcaseChrome::DrawTabStrip(float fStartX)
   const plUiTheme& T = m_Ui.GetTheme();
   plUiDrawBuilder& b = m_Ui.GetBuilder();
   const float fBarH = ShowcaseLayout::kTopBarHeight;
-  static constexpr const char* kTabShortcuts[TabCount] = {"1", "2", "3", "4", "5", "6", "7", "8", "9"};
+  static_assert(PLUI_ARRAY_SIZE(ShowcaseAssets::kTabNames) == TabCount);
+  static constexpr const char* kTabShortcuts[TabCount] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"};
 
   const std::uint32_t uiAtlasVersion = m_Showcase.m_Semi.m_Font.GetAtlasVersion();
   const float fDpi = m_Showcase.m_Input.m_fDpiScale;
@@ -114,11 +115,13 @@ void ShowcaseChrome::DrawFrameStats(float fWidth)
   const plUiTheme& T = m_Ui.GetTheme();
   const float fBarH = ShowcaseLayout::kTopBarHeight;
 
-  // Three right-aligned figures, placed from the right edge leftwards. Narrow windows keep only the time, so the eight
-  // tab labels never run into the figures.
+  // Leave room for all page labels even with wider system fonts.
+  const float room = fWidth - kBarInsetX - kTabStripX - m_fCachedTabStripWidth;
+  if (room < 80.0f)
+    return;
   char szBuf[48];
   float fTimeRight = fWidth - kBarInsetX;
-  if (fWidth >= kWideLayoutWidth)
+  if (room >= 300.0f)
   {
     const float fVertsRight = fWidth - kBarInsetX;
     const float fBatchesRight = fVertsRight - 110.0f;
