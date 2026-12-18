@@ -142,6 +142,17 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, CommandPaletteFiltersAndRuns)
   PLUI_TEST_BOOL(!state.m_bOpen);
   PLUI_TEST_INT(uiRun, plUiInvalidIndex);
 
+  // A picker opened on a wire drop takes the next outside press without passing it through.
+  state.Open();
+  bool behind = false;
+  auto picker = [&](plUiContext& ui) {
+    uiRun = plUiCommandPalette::Draw(ui, ui.GetId("palette"), std::span(commands), state, {.m_bDismissOutside = true});
+    behind |= ui.Button(ui.GetId("behind"), {0, 0, 64, 32}, "Behind");
+  };
+  h.Frame(picker);
+  h.Click({16, 16}, picker);
+  PLUI_TEST_BOOL(!state.m_bOpen && !behind && uiRun == plUiInvalidIndex && !h.Ui().IsAnyPopupOpen());
+
   // The registry overload triggers the chosen action.
   plUiActionRegistry actions;
   int iRebuilds = 0;

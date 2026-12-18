@@ -46,3 +46,44 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, PropertyGridBindings)
   h.Frame(draw);
   PLUI_TEST_STRING(name.m_sText, "Rig");
 }
+
+PLUI_CREATE_SIMPLE_TEST(UiWidgets, EmptySocketDrop)
+{
+  plUiWidgetsTestHarness h;
+  plUiNodeGraphState state;
+  state.m_Canvas.m_vPan = {10, 10};
+  state.m_Canvas.m_fZoom = 1.5f;
+  plUiGraphNode nodes[] = {{{20, 20}, "A", "", h.GetTheme().m_Text, true, true, 1, 2}, {{300, 20}, "B", "", h.GetTheme().m_Text, true, true, 1, 1}};
+  plUiArray<plUiGraphLink> links;
+  plUiNodeGraphResult result;
+  auto draw = [&](plUiContext& ui)
+  { result = plUiNodeGraph::Draw(ui, 11, {10, 20, 730, 320}, state, nodes, links); };
+  auto drag = [&](float x, plUiVec2 end, bool cancel = false)
+  {
+    h.MoveMouse({x, 80});
+    h.Press();
+    h.Frame(draw);
+    h.MoveMouse(end);
+    if (cancel)
+      h.Key(plUiKey::Escape);
+    h.Release();
+    h.Frame(draw);
+  };
+  drag(247, {310, 200});
+  PLUI_TEST_BOOL(result.m_Drop.m_uiNode == 0 && result.m_Drop.m_bFromOutput && result.m_Drop.m_uiType == 2);
+  PLUI_TEST_BOOL(result.m_Drop.m_vCanvas == plUiVec2(210, 130));
+  drag(445, {310, 200});
+  PLUI_TEST_BOOL(result.m_Drop.m_uiNode == 1 && !result.m_Drop.m_bFromOutput);
+  for (auto end : {plUiVec2(445, 80), plUiVec2(480, 70), plUiVec2(780, 200)})
+  {
+    drag(247, end);
+    PLUI_TEST_BOOL(result.m_Drop.m_uiNode == plUiInvalidIndex && links.empty());
+  }
+  drag(247, {310, 200}, true);
+  PLUI_TEST_BOOL(result.m_Drop.m_uiNode == plUiInvalidIndex && links.empty());
+  nodes[1].m_uiInputType = 2;
+  drag(445, {247, 80});
+  PLUI_TEST_BOOL(links.size() == 1 && result.m_Drop.m_uiNode == plUiInvalidIndex);
+  drag(247, {350, 80});
+  PLUI_TEST_BOOL(result.m_Drop.m_uiNode == plUiInvalidIndex);
+}

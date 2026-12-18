@@ -66,6 +66,17 @@ std::uint32_t plUiCommandPalette::Draw(plUiContext& ref_ui, plUiId id, plUiSpan<
   const plUiInputState& input = ref_ui.GetInput();
   const plUiRect card = ref_ui.GetPopupContentRect();
 
+  // Keep the press captured until release so a control behind the scrim cannot also run.
+  if (paletteOptions.m_bDismissOutside && !ref_state.m_bJustOpened && !ref_ui.Hit(card, input.m_vMousePos) &&
+      ref_ui.BeginDrag(plUiContext::MakeSubId(id, "##dismiss")))
+  {
+    ref_ui.EndModal();
+    ref_state.Close();
+    ref_ui.ClosePopup(id);
+    ref_ui.RequestRedraw();
+    return plUiInvalidIndex;
+  }
+
   // The modal's node has no title to go by.
   plUiAccessTree& tree = ref_ui.GetAccessTree();
   if (tree.IsBuilding())

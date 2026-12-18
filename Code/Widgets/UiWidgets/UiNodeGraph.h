@@ -13,6 +13,7 @@ struct plUiGraphNode
   plUiColor8 m_Color;
   bool m_bInput = true;
   bool m_bOutput = true;
+  std::uint32_t m_uiInputType = 0, m_uiOutputType = 0; ///< Zero accepts any type.
 };
 
 struct plUiGraphLink
@@ -26,12 +27,23 @@ struct plUiNodeGraphState
   plUiCanvasState m_Canvas;
   std::uint32_t m_uiSelected = plUiInvalidIndex;
   std::uint32_t m_uiConnecting = plUiInvalidIndex;
+  bool m_bFromOutput = true;
+};
+
+/// A completed wire gesture on unoccupied canvas. The host owns any picker and creation transaction.
+struct plUiGraphDrop
+{
+  std::uint32_t m_uiNode = plUiInvalidIndex;
+  bool m_bFromOutput = true;
+  std::uint32_t m_uiType = 0;
+  plUiVec2 m_vCanvas = plUiVec2::MakeZero(), m_vScreen = plUiVec2::MakeZero();
 };
 
 struct plUiNodeGraphResult
 {
   bool m_bMoved = false;
   bool m_bLinksChanged = false;
+  plUiGraphDrop m_Drop;
 };
 
 /// Indices refer to the caller's stable node order. Drag an output to an input to toggle a link.

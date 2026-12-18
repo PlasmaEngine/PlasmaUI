@@ -43,13 +43,14 @@ struct plUiCommandPaletteOptions
   float m_fWidth = 620.0f;                          ///< of the palette card, in logical units
   float m_fHeight = 420.0f;
   float m_fRowHeight = 34.0f;                       ///< of one command in the list
+  bool m_bDismissOutside = false;                 ///< consume a press on the scrim and close without running a command
 };
 
 /// \brief A modal command search: a text field over a filtered list of commands with their shortcuts.
 ///
 /// Typing filters the list; every word of the query has to appear in the command's label or detail, in any case. Up
 /// and Down (PageUp and PageDown by a page) move the selection, Enter runs the selected command and a click runs the
-/// one under the mouse. Escape or a click outside closes the palette.
+/// one under the mouse. Escape closes the palette. Set m_bDismissOutside to allow click-away.
 class PLUI_WIDGETS_API plUiCommandPalette
 {
 public:
