@@ -20,6 +20,7 @@
 #include <UiShowcase/Views/ToolsView.h>
 #include <UiShowcase/Views/TypeView.h>
 #include <UiShowcase/Views/WindowsView.h>
+#include <UiShowcase/Views/StudioView.h>
 
 /// The UiShowcase application. This is the boilerplate around the showcase: it hooks a plUiApp (which owns the window,
 /// GPU backend, fonts and widget context) up to the pages, runs the frame loop, applies the theme, handles the global
@@ -121,6 +122,7 @@ struct ShowcaseApp
   TextView m_Text{*this};
   WindowsView m_Windows{*this};
   ToolsView m_Tools{*this};
+  StudioView m_Studio{*this};
 
 private:
   void OnFrame(plUiContext& ref_ui, const plUiRect& client);

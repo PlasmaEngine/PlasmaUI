@@ -53,16 +53,17 @@ void ShowcaseChrome::DrawTopBar(float fWidth)
   ShowcaseAssets::DrawLogo(b, plUiRect(kBarInsetX - 3.5f, 7.0f, 34.0f, 34.0f), T.m_Text, T.m_Accent, T.m_TextDim);
   m_Ui.Label(plUiFontSlot::Display, plUiRect(58.0f, 0.0f, 120.0f, fBarH - 1.0f), "PLASMA UI", 17.0f, T.m_Text);
 
-  DrawTabStrip(kTabStripX);
+  DrawTabStrip(kTabStripX, fWidth);
   DrawFrameStats(fWidth);
 }
 
-void ShowcaseChrome::DrawTabStrip(float fStartX)
+void ShowcaseChrome::DrawTabStrip(float fStartX, float fWidth)
 {
   const plUiTheme& T = m_Ui.GetTheme();
   plUiDrawBuilder& b = m_Ui.GetBuilder();
   const float fBarH = ShowcaseLayout::kTopBarHeight;
-  static constexpr const char* kTabShortcuts[TabCount] = {"1", "2", "3", "4", "5", "6", "7", "8", "9"};
+  static_assert(PLUI_ARRAY_SIZE(ShowcaseAssets::kTabNames) == TabCount);
+  static constexpr const char* kTabShortcuts[TabCount] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"};
 
   const std::uint32_t uiAtlasVersion = m_Showcase.m_Semi.m_Font.GetAtlasVersion();
   const float fDpi = m_Showcase.m_Input.m_fDpiScale;
@@ -80,8 +81,11 @@ void ShowcaseChrome::DrawTabStrip(float fStartX)
     m_bTabWidthsValid = true;
   }
 
-  // Screen readers see the pages as a tab list; the keys 1 to 9 pick a page from the keyboard.
-  m_Ui.BeginAccessGroup(m_Ui.GetId("##ShowcasePages"), plUiAccessRole::TabList, plUiRect(fStartX - kTabHitPadX, 0.0f, m_fCachedTabStripWidth, fBarH), "Pages");
+  // Preserve the labels and compress the gaps first on systems with wider fonts.
+  const float excess = plUiMath::Max(0.f, fStartX + m_fCachedTabStripWidth - fWidth);
+  const float spacing = plUiMath::Max(4.f, kTabSpacing - excess / static_cast<float>(TabCount));
+  const float pad = plUiMath::Min(kTabHitPadX, spacing * .5f);
+  m_Ui.BeginAccessGroup(m_Ui.GetId("##ShowcasePages"), plUiAccessRole::TabList, plUiRect(fStartX - pad, 0.0f, m_fCachedTabStripWidth - excess, fBarH), "Pages");
 
   m_Ui.PushId("##ShowcasePage");
   float x = fStartX;
@@ -91,7 +95,7 @@ void ShowcaseChrome::DrawTabStrip(float fStartX)
     const bool bActive = i == m_Showcase.m_uiTab;
     const float fLabelW = m_fCachedTabWidths[i];
 
-    const plUiRect hitRect(x - kTabHitPadX, 0.0f, fLabelW + kTabHitPadX * 2.0f, fBarH);
+    const plUiRect hitRect(x - pad, 0.0f, fLabelW + pad * 2.0f, fBarH);
     const plUiId tabId = m_Ui.GetId(static_cast<std::uint64_t>(i));
     m_Ui.Access(tabId, plUiAccessRole::Tab, hitRect).Name(szName).Shortcut(kTabShortcuts[i]).Selected(bActive).PosInSet(i + 1, TabCount).Actions(plUiAccessAction::Select);
     if (m_Ui.WasClicked(hitRect) || m_Ui.TakeAccessAction(tabId, plUiAccessAction::Select))
@@ -102,7 +106,7 @@ void ShowcaseChrome::DrawTabStrip(float fStartX)
     if (bActive)
       b.AddRect(plUiRect(x, fBarH - kUnderlineHeight, fLabelW, kUnderlineHeight), T.m_Accent);
 
-    x += fLabelW + kTabSpacing;
+    x += fLabelW + spacing;
   }
   m_Ui.PopId();
 
@@ -114,11 +118,13 @@ void ShowcaseChrome::DrawFrameStats(float fWidth)
   const plUiTheme& T = m_Ui.GetTheme();
   const float fBarH = ShowcaseLayout::kTopBarHeight;
 
-  // Three right-aligned figures, placed from the right edge leftwards. Narrow windows keep only the time, so the eight
-  // tab labels never run into the figures.
+  // Leave room for all page labels even with wider system fonts.
+  const float room = fWidth - kBarInsetX - kTabStripX - m_fCachedTabStripWidth;
+  if (room < 80.0f)
+    return;
   char szBuf[48];
   float fTimeRight = fWidth - kBarInsetX;
-  if (fWidth >= kWideLayoutWidth)
+  if (room >= 300.0f)
   {
     const float fVertsRight = fWidth - kBarInsetX;
     const float fBatchesRight = fVertsRight - 110.0f;

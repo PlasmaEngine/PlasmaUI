@@ -4,10 +4,10 @@
 #pragma once
 
 #include <UiBase/UiRect.h>
-#include <UiBase/UiVec.h>
 #include <UiBase/UiString.h>
 #include <UiBase/UiTime.h>
 #include <UiBase/UiTypes.h>
+#include <UiBase/UiVec.h>
 #include <UiPlatformWin32/UiPlatformAccessibility.h>
 #include <UiPlatformWin32/UiPlatformWin32DLL.h>
 #include <UiWidgets/UiHostTypes.h>
@@ -71,6 +71,14 @@ public:
   float GetDpiScale() const { return m_fDpiScale; }
 
   void Show(bool bMaximized = false);
+
+  /// Drag a tool without stealing capture from its owner. Positions are physical desktop pixels.
+  void EnableDockCaption(plUiPlatformWin32Window& owner);
+  plUiVec2 GetPointerScreen() const { return m_vPointerScreen; }
+  plUiVec2 ScreenToLogical(plUiVec2 screen) const;
+  plUiVec2 GetFrameOrigin() const;
+  void HideTool();
+  void MoveTool(plUiVec2 origin, bool constrain = false);
   void SetTitle(plUiStringView sTitle);
 
   /// Flashes the taskbar button to ask for the user's attention, for example when a long task finished, until the
@@ -178,6 +186,9 @@ private:
   bool m_bRunning = false;
   bool m_bInSizeMove = false;
   bool m_bInLiveRender = false;
+  bool m_bDockCaption = false;
+  plUiVec2 m_vPointerScreen = plUiVec2::MakeZero();
+  void RecordPointer(int x, int y);
   bool m_bTrackingMouseLeave = false;
   bool m_bAltAlone = false; ///< Alt is down and nothing else was pressed since
   plUiCursor m_CurrentCursor = plUiCursor::Arrow;

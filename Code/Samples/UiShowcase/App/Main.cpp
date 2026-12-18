@@ -18,6 +18,7 @@ namespace
     bool m_bBench = false;
     float m_fFeather = 1.0f;
     bool m_bStill = false;
+    bool m_bNoSettings = false;
     bool m_bChoseView = false; ///< --tab, --accent, --light or --still: the window starts as asked, not as last left
     plUiSizeU32 m_Size = plUiSizeU32(ShowcaseLayout::kDefaultWidth, ShowcaseLayout::kDefaultHeight);
     ShowcaseOverlay m_Overlay = ShowcaseOverlay::None;
@@ -35,7 +36,7 @@ namespace
     return ShowcaseOverlay::None;
   }
 
-  /// --snapshot <path.bmp> | --tab 0-8 | --accent <name or 0-14> | --light | --bench | --size WxH | --overlay <name> | --feather <px> | --still
+  /// --snapshot <path.bmp> | --tab 0-9 | --accent <name or 0-14> | --light | --bench | --size WxH | --overlay <name> | --feather <px> | --still | --no-settings
   /// | --debug-overlay[=bounds,ids,focus,hover,active,stats] | --access-tree
   ///
   /// --debug-overlay starts with the library's debug overlay showing, as F12 does; --access-tree is its old name.
@@ -85,6 +86,8 @@ namespace
         options.m_bBench = true;
       else if (plUiStringView(argv[i]) == plUiStringView("--still"))
         options.m_bStill = true;
+      else if (plUiStringView(argv[i]) == plUiStringView("--no-settings"))
+        options.m_bNoSettings = true;
       else if (plUiStringView(argv[i]) == plUiStringView("--access-tree"))
         options.m_uiDebugOverlay = plUiDebugOverlayFlags::All;
     }
@@ -105,7 +108,8 @@ int main(int argc, const char** argv)
   desc.m_sTitle = "Plasma UI";
   desc.m_Size = plUiSizeU32(ShowcaseLayout::kDefaultWidth, ShowcaseLayout::kDefaultHeight);
   desc.m_MinSize = plUiSizeU32(960, 600);
-  desc.m_sAppName = "PlasmaUIShowcase";
+  if (!options.m_bNoSettings)
+    desc.m_sAppName = "PlasmaUIShowcase";
   desc.m_bHeadless = options.m_bBench || !options.m_sSnapshotPath.empty();
   desc.m_uiDebugOverlay = options.m_uiDebugOverlay;
 

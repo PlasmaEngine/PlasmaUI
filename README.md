@@ -35,7 +35,8 @@ Plasma UI is a GPU-rendered C++20 UI framework for **desktop apps, developer too
     - Overlays: popups, modal dialogs, side sheets, message and input boxes, menu bars, context menus, actions with shortcuts, tooltips, a command palette (`plUiCommandPalette`) and toasts (`plUiToastStack`).
     - Containers and layout: splitters, tab bars, framed and unframed scroll areas (1D and 2D), a status bar, stretch / grid / form layout (`plUiLayout`).
     - Controls: buttons (including quiet ones), split buttons, token dropdowns, sliders, toggles, checkboxes, radios, dropdowns, progress bars, badges, callouts, chips, key hints and facts.
-    - Charts: sparklines, bar charts and meters.
+    - Charts: sparklines, bar charts, meters and multi-series plots with a shared cursor.
+    - Tool editors: dock slots, a node graph, keyframe tracks, a property grid and a multiline code editor with syntax highlighting.
     - Text measuring: wrapped text height and eliding (`MeasureText`, `MeasureTextHeight`, `ElideText`).
     - Text and data: a full text edit with spin boxes (`plUiTextEdit`, `plUiSpinBox`), a virtualised log view (`plUiLogView`), table (`plUiTable`) and column tree (`plUiTree`).
 - **App shell (`Code/App/`)** — Optional, Windows, Linux and the browser:
@@ -193,21 +194,38 @@ Try it without building at [plasmagui.com/showcase.html](https://plasmagui.com/s
 ```
 
 - `1`–`9`: Switch views (`Stage`, `Type`, `Surface`, `Motion`, `Controls`, `Data`, `Text`, `Windows`, `Tools`)
+- `0`: Open Studio, the lighting cue editor. Launch directly with `UiShowcase --tab 9 --no-settings` to leave saved preferences and window placement alone.
 - `Ctrl+K`: Open the command palette on the Tools view
-- `Space`: Play / Pause motion timeline
+- `Space`: Play or pause the Studio cue on Studio, or the motion timeline elsewhere
 - `T`: Toggle Dark / Light theme
 - `A`: Cycle through the accent presets (the Surface view shows all of them)
-- `--snapshot <path.bmp> [--tab 0-8] [--accent name|0-14] [--light] [--size WxH] [--overlay name] [--feather px]`: Render an offscreen GPU snapshot (1280×800 by default) without opening a window. The Surface view also checks the sRGB grey ramp.
+- `--snapshot <path.bmp> [--tab 0-9] [--accent name|0-14] [--light] [--size WxH] [--overlay name] [--feather px]`: Render an offscreen GPU snapshot (1280×800 by default) without opening a window. The Surface view also checks the sRGB grey ramp.
   - Overlays on the Windows view: `menu`, `context`, `modal`, `message`, `input`, `confirm`, `tooltip`. On the Tools view: `sheet`, `palette`.
 - `--bench [--size WxH] [--dpi S] [--bench-page names] [--bench-scenario names] [--bench-frames N] [--bench-json path]`: Render every view headless under scripted input (idle, hover, scroll, drag, zoom, type) and print min / median / p99 frame times per phase, the GPU time of the UI pass and the allocations per frame. `--bench-sample` adds a sampling profile and `--bench-allocs` the code that allocates (Windows). See [Performance](#performance).
 - `--still`: Hold the animation where `--snapshot` draws it, to compare a window or browser tab with a snapshot
+
+### Studio
+
+Select a fixture to inspect its gain and live output. Drag between compatible sockets to connect or disconnect. Drop either end on empty canvas to search compatible nodes, then use Up, Down and Enter or click a result. The new port lands at the drop point. Escape and click-away discard the request. The sample has one port per direction. A Threshold converts a level to a gate, and a Relay converts it back. Drag empty space to pan and use the wheel to zoom.
+
+**Curves** edits the selected channel. Drag a point in time and level, or use Page Up and Page Down to select keys and the arrows to nudge them. Properties also accepts numeric values. Scrub to a free time and choose **+ Key** or Insert. Delete removes the selected key while keeping at least one. Studio opts into cubic Bézier interpolation. Select a circular key and drag either square handle to shape the neighbouring segment. The playhead follows the handle time so you can see the evaluated level. **Broken** edits one side. Toggle to **Smooth** for a shared slope. At the level limits, smooth slopes flatten to keep both arms in range. The inline lane edits the same controls. Other tracks default to linear interpolation. **Output** plots the calculated signals and lets you scrub without changing them.
+
+**Cue timeline** shares the curve editor's playhead and viewport. The wheel zooms about the pointer and middle drag pans. Drag a diamond to retime it, or use **+ Curve** for inline value editing. Drag a camera shot or the simulated audio block to move it, and drag its end grips to trim it. Clips stop at their neighbours and the source limits. Time drags snap to 50 ms. The shot title follows the playhead, with blackout between shots. The waveform is synthetic and there is no media playback. Escape cancels a drag. **Undo** or Ctrl+Z outside text entry reverses node creation with its wire, key edits and clip changes.
+
+The trim script accepts one `float amber = 0.95;` and one `float blue = 0.80;` declaration, one per line, with values from 0 to 1 and optional `//` comments. Invalid edits preserve the last valid output. Reset restores the source. The eight-second cue simulates DMX levels locally.
+
+Drag a title over a pane's centre to group tabs or near a roomy edge to split it. The highlighted area previews the resulting pane. Drag the splitter to resize. After five logical pixels a title ghost follows the pointer. On Windows a drag over free space opens a native tool on the next frame without taking capture. The tool shares the main render device and compatible font atlases, and yields to the preview over a valid dock target. Drop away from a target to keep it. Drag its title back over a target, press **Dock** or close the window to return. Escape cancels a pending move. **Pop out** also opens the tool directly. The sample supports one tool at a time. Linux, browser, headless hosts and additional panels use an in-window ghost. Reset layout restores the starting arrangement.
+
+See [StudioView.cpp](Code/Samples/UiShowcase/Views/StudioView.cpp) for `plUiDockWorkspace`, `plUiNodeGraph`, `plUiTimeline`, `plUiChart`, `plUiCodeEditor` and `plUiPropertyGrid`. State belongs to the view, so a panel can draw into either context. The graph uses stable array indices for links. Timeline keys are sorted by time, chart samples are uniformly spaced, and the editor uses UTF-8 with LF line endings and a small C-like lexer.
+
+### Showcase source
 
 The showcase source keeps the app's plumbing apart from the UI it shows off:
 
 | Folder | Contents |
 |---|---|
 | `App/` | Boilerplate, no widgets: `Main.cpp` parses the command line and picks the mode, `ShowcaseApp` hooks a `plUiApp` up to the pages and runs the frame loop, theme and shortcuts, `ShowcaseHeadless.cpp` runs `--bench` and `--snapshot`, and `ShowcaseSettings.cpp` restores and saves the tab, theme and accent |
-| `Views/` | The UI, all of it drawn with Plasma UI. Each page is a class (`StageView`, `TypeView`, `SurfaceView`, `MotionView`, `ControlsView`, `DataView`, `TextView`, `WindowsView`, `ToolsView`) whose header lists the page's state and whose `.cpp` draws it; `Chrome` is the top and bottom bars. `ShowcaseView` is their base |
+| `Views/` | The UI, all of it drawn with Plasma UI. Each page is a class (`StageView`, `TypeView`, `SurfaceView`, `MotionView`, `ControlsView`, `DataView`, `TextView`, `WindowsView`, `ToolsView`, `StudioView`) whose header lists the page's state and whose `.cpp` draws it. `Chrome` is the top and bottom bars. `ShowcaseView` is their base |
 | `Content/` | What the pages display: sample data, the model behind the Data page, SVG paths and procedural textures |
 
 To see how a widget is used, open its page in `Views/`; to see how an app hosts Plasma UI, read `App/`.

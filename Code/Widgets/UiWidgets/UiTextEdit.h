@@ -94,7 +94,7 @@ private:
     Deleting,
   };
 
-  bool InsertTextAs(plUiStringView sText, const plUiTextEditOptions& options, EditKind kind);
+  bool InsertTextAs(plUiStringView sText, const plUiTextEditOptions& options, EditKind kind, bool bMultiline = false);
   void PushUndo(EditKind kind, std::uint32_t uiMaxUndo);
   void Restore(const UndoEntry& entry);
 
@@ -132,6 +132,11 @@ class PLUI_WIDGETS_API plUiTextEdit
 {
 public:
   static plUiTextEditResult Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, plUiTextEditState& ref_state, const plUiTextEditOptions& options = {});
+
+private:
+  friend class plUiCodeEditor;
+  static plUiTextEditResult DrawImpl(plUiContext& ref_ui, plUiId id, const plUiRect& rect, plUiTextEditState& ref_state,
+    const plUiTextEditOptions& options, struct plUiCodeEditorState* pCode);
 };
 
 /// \brief The app-owned state of a plUiSpinBox.

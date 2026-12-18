@@ -50,6 +50,7 @@ struct plUiAppDesc
   /// No window and no swap chain: the backend, fonts, context and settings start, and the owner renders through
   /// RenderFrame() into a swap chain of its own (for snapshots, benchmarks and tests). Run() is not available.
   bool m_bHeadless = false;
+  bool m_bStartHidden = false; ///< Host will position and show the window without activation.
 
   /// Code points baked into every font besides printable ASCII and the default set (degree, multiplication sign,
   /// dashes, quotes, bullet, ellipsis, arrows, check mark).
@@ -115,6 +116,16 @@ public:
   /// uses, on the heap, and do not call Shutdown().
   int Run(FrameCallback onFrame);
 
+  /// One independent, resizable tool window on the same UI thread. Windows interactive hosts only.
+  /// Its callback runs between main frames. Close is deferred until both callbacks have returned.
+  /// Use HasToolWindow() on the next main frame to detect a native close and restore docked content.
+  bool CanOpenToolWindow() const;
+  plUiResult OpenToolWindow(const plUiAppDesc& desc, FrameCallback onFrame);
+  bool HasToolWindow() const { return m_pToolWindow != nullptr; }
+  void CloseToolWindow();
+  void RedrawToolWindow();
+  plUiAppWindow* GetToolWindow() { return m_pToolWindow ? &m_pToolWindow->m_Window : nullptr; }
+
   /// Saves the settings and the window placement, then releases fonts, swap chain, window and backend.
   void Shutdown();
 
@@ -156,8 +167,8 @@ public:
 
   plUiAppWindow& GetWindow() { return m_Window; }
   const plUiAppWindow& GetWindow() const { return m_Window; }
-  plUiAppBackend& GetBackend() { return m_Backend; }
-  const plUiAppBackend& GetBackend() const { return m_Backend; }
+  plUiAppBackend& GetBackend() { return m_pOwner ? m_pOwner->GetBackend() : m_Backend; }
+  const plUiAppBackend& GetBackend() const { return m_pOwner ? m_pOwner->GetBackend() : m_Backend; }
   plUiContext& GetContext() { return m_Context; }
   const plUiContext& GetContext() const { return m_Context; }
   plUiAppSettings& GetSettings() { return m_Settings; }
@@ -218,6 +229,8 @@ private:
 
   plUiAppWindow m_Window;
   plUiAppBackend m_Backend;
+  plUiApp* m_pOwner = nullptr; ///< Owned tools share the render device and compatible font atlases.
+  bool m_bSharedFonts = false;
   plUiSwapChainId m_SwapChain = plUiInvalidSwapChainId;
   plUiContext m_Context;
   plUiTheme m_Theme;
@@ -231,6 +244,7 @@ private:
 
   plUiTaskQueue m_Tasks;
   std::unique_ptr<plUiFrameScheduler> m_pScheduler;
+  std::unique_ptr<plUiApp> m_pToolWindow;
   plUiArray<Timer> m_Timers;
   std::uint32_t m_uiNextTimerId = 1;
 

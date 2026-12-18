@@ -201,8 +201,17 @@ long long __stdcall UiPlatformWin32WndProc(void* pRawHwnd, unsigned int msg, uns
       pWindow->SetImeComposition(plUiImeComposition());
       return 0;
 
+    case WM_NCHITTEST:
+      if (pWindow->m_bDockCaption && !::IsZoomed(hWnd))
+      {
+        const auto hit = ::DefWindowProcW(hWnd, msg, wParam, lParam);
+        return hit == HTCAPTION ? HTCLIENT : hit;
+      }
+      break;
+
     case WM_MOUSEMOVE:
     {
+      pWindow->RecordPointer(GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
       if (!pWindow->m_bTrackingMouseLeave)
       {
         TRACKMOUSEEVENT tme = {sizeof(TRACKMOUSEEVENT), TME_LEAVE, hWnd, 0};
@@ -620,6 +629,60 @@ void plUiPlatformWin32Window::RequestClose()
   Wake();
 }
 
+void plUiPlatformWin32Window::RecordPointer(int x, int y)
+{
+  POINT point{x, y};
+  ::ClientToScreen(static_cast<HWND>(m_pHwnd), &point);
+  m_vPointerScreen = {float(point.x), float(point.y)};
+}
+
+plUiVec2 plUiPlatformWin32Window::ScreenToLogical(plUiVec2 screen) const
+{
+  POINT point{LONG(screen.x), LONG(screen.y)};
+  ::ScreenToClient(static_cast<HWND>(m_pHwnd), &point);
+  return plUiVec2(float(point.x), float(point.y)) / m_fDpiScale;
+}
+
+plUiVec2 plUiPlatformWin32Window::GetFrameOrigin() const
+{
+  RECT r;
+  ::GetWindowRect(static_cast<HWND>(m_pHwnd), &r);
+  return {float(r.left), float(r.top)};
+}
+
+void plUiPlatformWin32Window::EnableDockCaption(plUiPlatformWin32Window& owner)
+{
+  m_bDockCaption = true;
+  ::SetWindowLongPtrW(static_cast<HWND>(m_pHwnd), GWLP_HWNDPARENT, reinterpret_cast<LONG_PTR>(owner.m_pHwnd));
+}
+
+void plUiPlatformWin32Window::HideTool()
+{
+  auto hwnd = static_cast<HWND>(m_pHwnd);
+  if (::IsWindowVisible(hwnd))
+    ::ShowWindow(hwnd, SW_HIDE);
+}
+
+void plUiPlatformWin32Window::MoveTool(plUiVec2 origin, bool constrain)
+{
+  auto hwnd = static_cast<HWND>(m_pHwnd);
+  POINT point{LONG(origin.x), LONG(origin.y)};
+  if (constrain)
+  {
+    RECT frame;
+    ::GetWindowRect(hwnd, &frame);
+    ::OffsetRect(&frame, point.x - frame.left, point.y - frame.top);
+    MONITORINFO info = {sizeof(info)};
+    if (::GetMonitorInfoW(::MonitorFromRect(&frame, MONITOR_DEFAULTTONEAREST), &info))
+    {
+      auto work = info.rcWork;
+      point.x = plUiMath::Clamp(point.x, work.left, plUiMath::Max(work.left, work.right - (frame.right - frame.left)));
+      point.y = plUiMath::Clamp(point.y, work.top, plUiMath::Max(work.top, work.bottom - (frame.bottom - frame.top)));
+    }
+  }
+  ::SetWindowPos(hwnd, HWND_TOP, point.x, point.y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+}
+
 void plUiPlatformWin32Window::Show(bool bMaximized)
 {
   if (m_pHwnd != nullptr)
@@ -993,6 +1056,7 @@ void plUiPlatformWin32Window::OnButton(plUiMouseButton button, bool bDown, std::
 {
   plUiInputState& input = m_Pending.m_Input;
   HWND hWnd = static_cast<HWND>(m_pHwnd);
+  RecordPointer(iX, iY);
   const int iButton = static_cast<int>(button);
 
   const plUiVec2 vPos(iX / m_fDpiScale, iY / m_fDpiScale);
@@ -1043,6 +1107,7 @@ void plUiPlatformWin32Window::ReleaseAllButtons()
   {
     if (input.m_ButtonDown[i])
     {
+      input.m_bPointerCancelled = true;
       input.m_ButtonDown[i] = false;
       input.m_ButtonReleased[i] = true;
     }

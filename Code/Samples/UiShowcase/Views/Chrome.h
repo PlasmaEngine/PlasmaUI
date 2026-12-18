@@ -30,7 +30,7 @@ public:
   float m_fAdapterStatusWidth = 0.0f;
 
 private:
-  void DrawTabStrip(float fStartX);
+  void DrawTabStrip(float fStartX, float fWidth);
   void DrawFrameStats(float fWidth);
   void DrawAdapterStatus(float fWidth, float fBarY);
   void DrawThemeSwitch(float fWidth, float fBarY);

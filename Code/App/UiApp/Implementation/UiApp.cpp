@@ -112,7 +112,7 @@ plUiResult plUiApp::Startup(const plUiAppDesc& desc)
       plUiLog::Warning("plUiApp: Could not read the settings file '{}'.", m_Settings.GetFilePath());
   }
 
-  if (m_Backend.Initialize(desc.m_bDebugLayer).Failed())
+  if (!m_pOwner && GetBackend().Initialize(desc.m_bDebugLayer).Failed())
   {
     plUiLog::Error("plUiApp: Could not initialise the GPU backend.");
 #if PLUI_PLATFORM_WEB
@@ -159,7 +159,7 @@ plUiResult plUiApp::Startup(const plUiAppDesc& desc)
         bShowMaximized = placement.m_bMaximized;
     }
 
-    m_SwapChain = m_Backend.CreateSwapChain(m_Window.GetNativeHandle(), m_Window.GetClientSize(), desc.m_bVSync);
+    m_SwapChain = GetBackend().CreateSwapChain(m_Window.GetNativeHandle(), m_Window.GetClientSize(), desc.m_bVSync);
     if (m_SwapChain == plUiInvalidSwapChainId)
     {
       plUiLog::Error("plUiApp: Could not create the window swap chain.");
@@ -193,10 +193,47 @@ plUiResult plUiApp::Startup(const plUiAppDesc& desc)
 
   m_Context.SetPlatformServices(this);
 
-  if (!m_bHeadless)
+  if (!m_bHeadless && !desc.m_bStartHidden)
     m_Window.Show(bShowMaximized);
 
   return PLUI_SUCCESS;
+}
+
+bool plUiApp::CanOpenToolWindow() const
+{
+#if PLUI_PLATFORM_WINDOWS
+  return m_bStarted && !m_bHeadless && !m_pToolWindow;
+#else
+  return false;
+#endif
+}
+
+plUiResult plUiApp::OpenToolWindow(const plUiAppDesc& desc, FrameCallback onFrame)
+{
+  if (!CanOpenToolWindow() || desc.m_bHeadless || onFrame == nullptr)
+    return PLUI_FAILURE;
+
+  auto tool = std::make_unique<plUiApp>();
+  tool->m_pOwner = this;
+  if (tool->Startup(desc).Failed())
+    return PLUI_FAILURE;
+
+  tool->SetTheme(m_Theme);
+  tool->m_OnFrame = std::move(onFrame);
+  m_pToolWindow = std::move(tool);
+  return PLUI_SUCCESS;
+}
+
+void plUiApp::CloseToolWindow()
+{
+  if (m_pToolWindow)
+    m_pToolWindow->RequestQuit();
+}
+
+void plUiApp::RedrawToolWindow()
+{
+  if (m_pToolWindow)
+    m_pToolWindow->RequestRedraw();
 }
 
 int plUiApp::Run(FrameCallback onFrame)
@@ -219,7 +256,30 @@ int plUiApp::Run(FrameCallback onFrame)
   {
     Tick();
 
-    const plUiDuration timeout = GetWaitTimeout(plUiTime::Now());
+    // Win32 dispatches messages for all windows on this thread. Each one collects its own
+    // events and uses its own DPI, fonts, swap chain and redraw deadlines.
+    if (m_pToolWindow)
+    {
+      auto& tool = *m_pToolWindow;
+      if (!tool.m_bQuitRequested && tool.m_Window.DispatchMessages())
+        tool.Tick();
+      else
+        tool.m_bQuitRequested = true;
+      if (tool.m_bQuitRequested)
+      {
+        m_pToolWindow.reset();
+        RequestRedraw();
+      }
+    }
+
+    const auto now = plUiTime::Now();
+    plUiDuration timeout = GetWaitTimeout(now);
+    if (m_pToolWindow)
+    {
+      const auto other = m_pToolWindow->GetWaitTimeout(now);
+      if (timeout < plUiDuration::zero() || (other >= plUiDuration::zero() && other < timeout))
+        timeout = other;
+    }
     if (timeout == plUiDuration::zero())
       continue;
 
@@ -227,6 +287,7 @@ int plUiApp::Run(FrameCallback onFrame)
     m_Window.WaitForEvents(timeout);
   }
 
+  m_pToolWindow.reset();
   m_OnFrame = FrameCallback();
   return 0;
 }
@@ -259,6 +320,7 @@ void plUiApp::Shutdown()
   if (!m_bStarted)
     return;
 
+  m_pToolWindow.reset();
   SaveWindowPlacement();
   if (!m_Settings.GetFilePath().empty() && m_Settings.SaveIfModified().Failed())
     plUiLog::Warning("plUiApp: Could not write the settings file '{}'.", m_Settings.GetFilePath());
@@ -272,12 +334,13 @@ void plUiApp::Shutdown()
   // The swap chain must go before the window it presents to.
   if (m_SwapChain != plUiInvalidSwapChainId)
   {
-    m_Backend.DestroySwapChain(m_SwapChain);
+    GetBackend().DestroySwapChain(m_SwapChain);
     m_SwapChain = plUiInvalidSwapChainId;
   }
 
   m_Window.Destroy();
-  m_Backend.Shutdown();
+  if (!m_pOwner)
+    GetBackend().Shutdown();
 
   plUiLog::Debug("plUiApp: {} frames drawn, {} waits, {} font bakes in {:.1f} s.", m_Stats.m_uiFramesDrawn, m_Stats.m_uiWaits, m_Stats.m_uiFontBakes, plUiTime::ToSeconds(plUiTime::Now() - m_StartTime));
 
@@ -332,6 +395,8 @@ void plUiApp::RemoveTimer(std::uint32_t uiTimerId)
 
 void plUiApp::SetTheme(const plUiTheme& theme)
 {
+  if (m_pToolWindow)
+    m_pToolWindow->SetTheme(theme);
   m_Theme = theme;
   m_pScheduler->NotifyChange();
 }
@@ -372,8 +437,13 @@ plUiResult plUiApp::RenderFrame(plUiSwapChainId uiSwapChain, plUiSizeU32 targetS
     // A font whose atlas grew (plUiFontFreeType::AddCodepoints) gets a new texture before anything draws with it.
     for (std::uint32_t uiSlot = 0; uiSlot < static_cast<std::uint32_t>(plUiFontSlot::Count); ++uiSlot)
     {
-      if (m_Fonts[uiSlot].m_uiTextureId != plUiInvalidTextureId && m_Fonts[uiSlot].IsTextureStale() && plUiFontFreeType::RefreshTexture(m_Backend, m_Fonts[uiSlot]))
-        m_Context.SetFont(static_cast<plUiFontSlot>(uiSlot), &m_Fonts[uiSlot].m_Font, m_Fonts[uiSlot].m_uiTextureId);
+      // Rebind on every tool frame. The owner can replace its atlas after a DPI change.
+      auto& font = m_bSharedFonts ? m_pOwner->m_Fonts[uiSlot] : m_Fonts[uiSlot];
+      const bool refreshed = font.m_uiTextureId != plUiInvalidTextureId && font.IsTextureStale() && plUiFontFreeType::RefreshTexture(GetBackend(), font);
+      if (m_bSharedFonts || refreshed)
+        m_Context.SetFont(static_cast<plUiFontSlot>(uiSlot), &font.m_Font, font.m_uiTextureId);
+      if (refreshed && m_bSharedFonts)
+        m_pOwner->m_Context.SetFont(static_cast<plUiFontSlot>(uiSlot), &font.m_Font, font.m_uiTextureId);
     }
 
     plUiInputState frameInput = input;
@@ -427,7 +497,7 @@ plUiResult plUiApp::RenderFrame(plUiSwapChainId uiSwapChain, plUiSizeU32 targetS
   plUiResult beginResult = PLUI_SUCCESS;
   {
     PLUI_PROFILE_SCOPE("Frame.Present");
-    beginResult = m_Backend.BeginSwapChain(uiSwapChain, true, plUiColor(m_Theme.m_Field));
+    beginResult = GetBackend().BeginSwapChain(uiSwapChain, true, plUiColor(m_Theme.m_Field));
   }
   if (beginResult.Failed())
     return PLUI_FAILURE;
@@ -438,17 +508,17 @@ plUiResult plUiApp::RenderFrame(plUiSwapChainId uiSwapChain, plUiSizeU32 targetS
     plUiViewParams screenView;
     screenView.m_Viewport = plUiRect(0.0f, 0.0f, static_cast<float>(targetSize.width), static_cast<float>(targetSize.height));
     screenView.m_TargetSize = targetSize;
-    m_Backend.SubmitCanvas(m_DrawOutput, screenView);
+    GetBackend().SubmitCanvas(m_DrawOutput, screenView);
 
     if (m_OnSubmit != nullptr)
-      m_OnSubmit(m_Backend, screenView);
+      m_OnSubmit(GetBackend(), screenView);
   }
 
   const plUiTimePoint tSubmitEnd = plUiTime::Now();
   plUiResult presentResult = PLUI_SUCCESS;
   {
     PLUI_PROFILE_SCOPE("Frame.Present");
-    presentResult = m_Backend.EndSwapChainAndPresent(uiSwapChain);
+    presentResult = GetBackend().EndSwapChainAndPresent(uiSwapChain);
   }
   const plUiTimePoint tPresentEnd = plUiTime::Now();
 
@@ -479,7 +549,7 @@ void plUiApp::Tick()
   plUiWindowEvents events;
   m_Window.CollectEvents(events);
 
-  if (events.m_bDpiChanged)
+  if (events.m_bDpiChanged || (m_bSharedFonts && m_pOwner->m_fFontBakeScale != m_fFontBakeScale))
   {
     BakeFonts(events.m_Input.m_fDpiScale).IgnoreResult();
     m_pScheduler->NotifyChange();
@@ -493,9 +563,9 @@ void plUiApp::Tick()
   }
 
   const plUiSizeU32 clientSize = m_Window.GetClientSize();
-  if (!(m_Backend.GetSwapChainSize(m_SwapChain) == clientSize))
+  if (!(GetBackend().GetSwapChainSize(m_SwapChain) == clientSize))
   {
-    m_Backend.ResizeSwapChain(m_SwapChain, clientSize).IgnoreResult();
+    GetBackend().ResizeSwapChain(m_SwapChain, clientSize).IgnoreResult();
     m_pScheduler->NotifyChange();
   }
 
@@ -574,7 +644,16 @@ plUiDuration plUiApp::GetWaitTimeout(plUiTimePoint now) const
 plUiResult plUiApp::BakeFonts(float fDpiScale)
 {
   const float fBakeScale = plUiFontFreeType::GetBakeScaleForDpi(fDpiScale);
-  if (fBakeScale == m_fFontBakeScale)
+  // A child owns its swap chain, never the owner's device or font textures.
+  if (m_pOwner && m_pOwner->m_fFontBakeScale == fBakeScale && m_Codepoints == m_pOwner->m_Codepoints)
+  {
+    if (!m_bSharedFonts)
+      ReleaseFonts();
+    m_bSharedFonts = true;
+    m_fFontBakeScale = fBakeScale;
+    return PLUI_SUCCESS;
+  }
+  if (!m_bSharedFonts && fBakeScale == m_fFontBakeScale)
     return PLUI_SUCCESS;
 
   plUiFontBakeOptions standardOpts;
@@ -598,7 +677,7 @@ plUiResult plUiApp::BakeFonts(float fDpiScale)
     const FontSlotSpec& spec = kFontSlots[uiSlot];
     for (const char* szFile : spec.m_Files)
     {
-      if (szFile != nullptr && plUiFontFreeType::BakeAndUploadSystemFont(m_Backend, szFile, spec.m_bDisplay ? displayOpts : standardOpts, newFonts[uiSlot]))
+      if (szFile != nullptr && plUiFontFreeType::BakeAndUploadSystemFont(GetBackend(), szFile, spec.m_bDisplay ? displayOpts : standardOpts, newFonts[uiSlot]))
       {
         bOwned[uiSlot] = true;
         break;
@@ -636,13 +715,14 @@ void plUiApp::ReleaseFonts()
   for (std::uint32_t uiSlot = 0; uiSlot < uiSlotCount; ++uiSlot)
   {
     if (m_bOwnsFontTexture[uiSlot])
-      plUiFontFreeType::Release(m_Backend, m_Fonts[uiSlot]);
+      plUiFontFreeType::Release(GetBackend(), m_Fonts[uiSlot]);
 
     m_Fonts[uiSlot] = plUiBakedFont();
     m_bOwnsFontTexture[uiSlot] = false;
     m_Context.SetFont(static_cast<plUiFontSlot>(uiSlot), nullptr, plUiInvalidTextureId);
   }
 
+  m_bSharedFonts = false;
   m_fFontBakeScale = 0.0f;
 }
 
