@@ -167,8 +167,8 @@ public:
 
   plUiAppWindow& GetWindow() { return m_Window; }
   const plUiAppWindow& GetWindow() const { return m_Window; }
-  plUiAppBackend& GetBackend() { return m_Backend; }
-  const plUiAppBackend& GetBackend() const { return m_Backend; }
+  plUiAppBackend& GetBackend() { return m_pOwner ? m_pOwner->GetBackend() : m_Backend; }
+  const plUiAppBackend& GetBackend() const { return m_pOwner ? m_pOwner->GetBackend() : m_Backend; }
   plUiContext& GetContext() { return m_Context; }
   const plUiContext& GetContext() const { return m_Context; }
   plUiAppSettings& GetSettings() { return m_Settings; }
@@ -229,6 +229,8 @@ private:
 
   plUiAppWindow m_Window;
   plUiAppBackend m_Backend;
+  plUiApp* m_pOwner = nullptr; ///< Owned tools share the render device and compatible font atlases.
+  bool m_bSharedFonts = false;
   plUiSwapChainId m_SwapChain = plUiInvalidSwapChainId;
   plUiContext m_Context;
   plUiTheme m_Theme;

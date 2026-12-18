@@ -656,6 +656,13 @@ void plUiPlatformWin32Window::EnableDockCaption(plUiPlatformWin32Window& owner)
   ::SetWindowLongPtrW(static_cast<HWND>(m_pHwnd), GWLP_HWNDPARENT, reinterpret_cast<LONG_PTR>(owner.m_pHwnd));
 }
 
+void plUiPlatformWin32Window::HideTool()
+{
+  auto hwnd = static_cast<HWND>(m_pHwnd);
+  if (::IsWindowVisible(hwnd))
+    ::ShowWindow(hwnd, SW_HIDE);
+}
+
 void plUiPlatformWin32Window::MoveTool(plUiVec2 origin, bool constrain)
 {
   auto hwnd = static_cast<HWND>(m_pHwnd);

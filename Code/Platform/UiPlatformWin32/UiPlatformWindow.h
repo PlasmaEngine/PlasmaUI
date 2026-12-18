@@ -77,6 +77,7 @@ public:
   plUiVec2 GetPointerScreen() const { return m_vPointerScreen; }
   plUiVec2 ScreenToLogical(plUiVec2 screen) const;
   plUiVec2 GetFrameOrigin() const;
+  void HideTool();
   void MoveTool(plUiVec2 origin, bool constrain = false);
   void SetTitle(plUiStringView sTitle);
 
