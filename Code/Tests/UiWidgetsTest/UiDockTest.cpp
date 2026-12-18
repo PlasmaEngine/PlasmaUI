@@ -51,6 +51,23 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, DockPreviewTransaction)
     event = dock.Track(ui, ui.GetId("dockGrip"), ui.GetInput().m_vMousePos, false);
     dock.Preview(ui, names, false);
   };
+  // Cross straight into another pane on the first move. No floating window or
+  // release is needed to see the live target change under the same capture.
+  h.MoveMouse({464, 10});
+  h.Press();
+  h.Frame(draw);
+  h.MoveMouse({610, 180});
+  h.Frame(draw);
+  PLUI_TEST_BOOL(event == Event::Started && dock.GetZone() == plUiDockZone::Left && dock.IsMoving());
+  const auto capture = h.Ui().GetActiveId();
+  h.MoveMouse({815, 200});
+  h.Frame(draw);
+  PLUI_TEST_BOOL(capture != 0 && capture == h.Ui().GetActiveId() && dock.GetZone() == plUiDockZone::Tab);
+  h.Input.m_bPointerCancelled = true;
+  h.Release();
+  h.Frame(draw);
+  PLUI_TEST_BOOL(event == Event::Cancelled && !dock.IsMoving());
+
   h.MoveMouse({24, 10});
   h.Press();
   h.Frame(draw);

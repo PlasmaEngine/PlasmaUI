@@ -218,7 +218,12 @@ Workspace::Event Workspace::Track(plUiContext& ui, plUiId id, plUiVec2 point, bo
     return Event::None;
   const auto& in = ui.GetInput();
   auto finish = [&](Event event)
-  {Cancel();ui.EndDrag(id);ui.RequestRedraw();return event; };
+  {
+    Cancel();
+    ui.EndDrag(id);
+    ui.RequestRedraw();
+    return event;
+  };
   if (!ui.IsDragging(id) || in.m_bPointerCancelled || !in.m_bWindowFocused || in.WasKeyPressed(plUiKey::Escape) || ui.IsAnyPopupOpen())
     return finish(Event::Cancelled);
   const bool release = in.WasButtonReleased(plUiMouseButton::Left);
@@ -357,7 +362,10 @@ void Workspace::Preview(plUiContext& ui, plUiSpan<const plUiStringView> names, b
   }
   if (!native)
   {
-    plUiRect ghost(m_vPoint.x + 12, m_vPoint.y + 12, 194, 42);
+    const auto viewport = ui.GetViewport();
+    const float x = plUiMath::Clamp(m_vPoint.x + 12, viewport.x, plUiMath::Max(viewport.x, viewport.Right() - 196));
+    const float y = plUiMath::Clamp(m_vPoint.y + 12, viewport.y, plUiMath::Max(viewport.y, viewport.Bottom() - 44));
+    plUiRect ghost(x, y, 194, 42);
     b.AddRect(ghost, t.m_Raised, 5);
     b.AddRectOutline(ghost, t.m_AccentInk, 2, 5);
     ui.Label(plUiFontSlot::SemiBold, ghost, names[m_uiDragged], 14, t.m_Text, plUiTextHAlign::Center);

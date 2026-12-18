@@ -36,6 +36,7 @@ StudioView::StudioView(ShowcaseApp& app)
   }
   m_Tracks[0].m_Keys = m_Keys[0];
   m_Tracks[1].m_Keys = m_Keys[1];
+  m_Tracks[0].m_bBezier = m_Tracks[1].m_bBezier = true;
   m_Tracks[0].m_fMax = m_Tracks[1].m_fMax = 100;
   m_Tracks[2] = {"Audio (sim)", {}, {}, plUiLane::Waveform, m_Audio};
   m_Tracks[3] = {"Camera", {}, {}, plUiLane::Clips, m_Shots};
@@ -222,6 +223,7 @@ void StudioView::Undo()
       m_Time.m_fTime = c.m_Clip.m_fStart;
     }
   }
+  m_Time.m_iTangent = 0;
   m_History.pop_back();
   m_bDirty = true;
   m_bPlaying = false;
@@ -267,8 +269,26 @@ void StudioView::DrawLanes(plUiContext& ui, plUiRect r, bool solo)
     remove = button(292, 64, "Delete");
     char value[72];
     const auto& track = m_Tracks[m_uiCurve];
-    if (r.width > 560)
-      ui.Label(plUiFontSlot::Mono, {r.x + 360, r.y, r.width - 376, 28}, plUiString8::FormatTo(value, "{:.2f} s    {:.1f}%    /    DMX {:.1f}%", m_Time.m_fTime, track.Evaluate(m_Time.m_fTime), Level(3, m_Time.m_fTime)), 12, track.m_Color, plUiTextHAlign::Right);
+    if (m_Time.m_uiTrack == m_uiCurve && m_Time.m_uiKey < track.m_Keys.size())
+    {
+      auto& key = track.m_Keys[m_Time.m_uiKey];
+      if (button(358, 82, key.m_bSmooth ? "Smooth" : "Broken", key.m_bSmooth) && !m_Time.IsEditing())
+      {
+        SaveKeys(m_uiCurve);
+        key.m_bSmooth = !key.m_bSmooth;
+        if (key.m_bSmooth)
+        {
+          const bool incoming = m_Time.m_iTangent < 0 || m_Time.m_uiKey + 1 == track.m_Keys.size();
+          const float slope = incoming ? key.m_In.m_fSlope : key.m_Out.m_fSlope;
+          key.m_In.m_fSlope = key.m_Out.m_fSlope = slope;
+        }
+        m_bDirty = true;
+        m_Showcase.m_App.RequestRedraw();
+        m_Showcase.m_App.RedrawToolWindow();
+      }
+    }
+    if (r.width > 690)
+      ui.Label(plUiFontSlot::Mono, {r.x + 446, r.y, r.width - 462, 28}, plUiString8::FormatTo(value, "{:.2f} s    {:.1f}%    /    DMX {:.1f}%", m_Time.m_fTime, track.Evaluate(m_Time.m_fTime), Level(3, m_Time.m_fTime)), 12, track.m_Color, plUiTextHAlign::Right);
     r.y += 28;
     r.height -= 28;
   }
@@ -310,6 +330,7 @@ void StudioView::DrawLanes(plUiContext& ui, plUiRect r, bool solo)
       m_Time.m_uiTrack = m_Graph.m_uiSelected = m_uiCurve;
       m_Time.m_uiClip = m_Time.m_uiKey = plUiInvalidIndex;
       SaveKeys(m_uiCurve);
+      m_Time.m_iTangent = 0;
       m_Time.m_uiKey = std::uint32_t(pos - keys.begin());
       keys.insert(pos, {at, m_Tracks[m_uiCurve].Evaluate(at)});
       m_Time.m_fTime = at;
@@ -514,7 +535,20 @@ void StudioView::UpdateFloat(plUiDockWorkspace::Event event, std::uint32_t panel
 {
   auto& app = m_Showcase.m_App;
   using Event = plUiDockWorkspace::Event;
-  if ((event == Event::Started || event == Event::Floated) && app.CanOpenToolWindow())
+  // Present the first drag frame before doing any native work. A direct dock never
+  // creates a tool. Once a target is hot, keep its preview unobstructed.
+  if (event == Event::Started)
+  {
+    app.RequestRedraw();
+    return;
+  }
+  if (event == Event::Moving && m_Dock.GetZone() != plUiDockZone::Float)
+  {
+    if (m_bTransient)
+      app.GetToolWindow()->HideTool();
+    return;
+  }
+  if ((event == Event::Moving || event == Event::Floated) && app.CanOpenToolWindow())
   {
     m_bTransient = true;
     Detach(panel);
@@ -595,7 +629,7 @@ void StudioView::Draw(const plUiRect& area, float dt)
   if (area.width >= 1120 && !m_bWindowError)
   {
     constexpr plUiStringView hints[] = {"Drag a pin to empty space to create a node.", "Select a node or key to inspect its values.",
-      "Move a key or scrub to add one. Wheel to zoom.", "Set each channel trim between 0 and 1.", "Drag clips or trim edges. Middle-drag to pan."};
+      "Drag circles for keys and squares for tangents.", "Set each channel trim between 0 and 1.", "Drag clips or trim edges. Middle-drag to pan."};
     plUiStringView hint = app.CanOpenToolWindow() ? "Drag a title to float or dock." : "Drag a title to split or group tabs.";
     for (const auto& p : m_Dock.Panes())
       if (!p.m_Tabs.empty() && p.m_uiActive != m_uiDetached && ui.Hit(plUiDock::Body({p.m_Rect, p.m_uiActive}), ui.GetInput().m_vMousePos))
@@ -612,5 +646,5 @@ void StudioView::Draw(const plUiRect& area, float dt)
   for (const auto& p : m_Dock.Panes())
     if (!p.m_Tabs.empty() && p.m_uiActive != m_uiDetached)
       PanelBody(ui, p.m_uiActive, plUiDock::Body({p.m_Rect, p.m_uiActive}));
-  m_Dock.Preview(ui, kPanelNames, m_bTransient || m_Dock.FromTool());
+  m_Dock.Preview(ui, kPanelNames, m_Dock.FromTool());
 }
