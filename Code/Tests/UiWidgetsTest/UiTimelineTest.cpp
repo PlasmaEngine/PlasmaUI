@@ -56,3 +56,90 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, MultiSeriesPlot)
       PLUI_TEST_BOOL(v.m_Color != plUiTheme::Mix(h.GetTheme().m_Surface, s.m_Color, .2f));
   }
 }
+
+PLUI_CREATE_SIMPLE_TEST(UiWidgets, CurveAndClips)
+{
+  plUiWidgetsTestHarness h;
+  plUiKeyframe keys[] = {{0, 0}, {3, 50}, {6, 20}};
+  plUiTimelineClip shots[] = {{"A", 0, 2}, {"B", 3, 4}, {"C", 5, 7}};
+  plUiTimelineTrack tracks[] = {{"Cue", h.GetTheme().m_Accent, keys, plUiLane::Curve, {}, 0, 100}, {"Cuts", h.GetTheme().m_Text, {}, plUiLane::Clips, shots}};
+  plUiTimelineState s;
+  s.m_fZoom = 2;
+  s.m_fStart = 1;
+  plUiTimelineResult result;
+  auto draw = [&](plUiContext& ui)
+  { result = plUiTimeline::Draw(ui, 10, {0, 0, 528, 195}, s, tracks, 8, .05f); };
+  auto press = [&](float x, float y)
+  {h.MoveMouse({x,y});h.Press();h.Frame(draw); };
+  auto move = [&](float x, float y)
+  {h.MoveMouse({x,y});h.Frame(draw);PLUI_TEST_BOOL(!result.m_bCommitted); };
+  auto release = [&]()
+  {h.Release();h.Frame(draw); };
+  press(308, 81);
+  move(358, 61);
+  PLUI_TEST_BOOL(keys[1].m_fTime == 3.5f && keys[1].m_fValue == 70 && tracks[0].Evaluate(1.75f) == 35);
+  h.Key(plUiKey::Escape);
+  h.Frame(draw);
+  release();
+  PLUI_TEST_BOOL(keys[1].m_fTime == 3 && keys[1].m_fValue == 50 && !result.m_bCommitted);
+  press(308, 81);
+  move(358, 61);
+  release();
+  PLUI_TEST_BOOL(result.m_bCommitted && result.m_PreviousKey.m_fTime == 3);
+  keys[1] = result.m_PreviousKey;
+  press(358, 160);
+  move(580, 160);
+  release();
+  PLUI_TEST_BOOL(shots[1].m_fStart == 4 && shots[1].m_fEnd == 5 && result.m_bCommitted);
+  shots[1] = result.m_PreviousClip;
+  press(310, 160);
+  move(110, 160);
+  release();
+  PLUI_TEST_BOOL(shots[1].m_fStart == 2 && shots[1].m_fEnd == 4 && result.m_bCommitted);
+  shots[1] = result.m_PreviousClip;
+  press(405, 160);
+  move(612, 160);
+  h.Input.m_bPointerCancelled = true;
+  release();
+  PLUI_TEST_BOOL(shots[1].m_fStart == 3 && shots[1].m_fEnd == 4 && !result.m_bCommitted);
+  h.MoveMouse({308, 81});
+  h.Press(plUiMouseButton::Middle);
+  h.Frame(draw);
+  move(208, 81);
+  h.Release(plUiMouseButton::Middle);
+  h.Frame(draw);
+  PLUI_TEST_BOOL(s.m_fStart == 2 && keys[1].m_fTime == 3);
+
+  // A zoom about the key keeps its screen x. Navigation and nudges reuse that selection.
+  h.MoveMouse({208, 81});
+  h.Input.m_vWheel.y = 40;
+  h.Frame(draw);
+  PLUI_TEST_BOOL(result.m_bViewChanged && s.m_fZoom == 2.5f);
+  h.Click({208, 81}, draw);
+  PLUI_TEST_INT(s.m_uiKey, 1);
+  h.Key(plUiKey::Up);
+  h.Frame(draw);
+  PLUI_TEST_BOOL(keys[1].m_fValue == 51 && result.m_bCommitted && result.m_PreviousKey.m_fValue == 50);
+  h.Key(plUiKey::PageDown);
+  h.Frame(draw);
+  PLUI_TEST_BOOL(s.m_uiKey == 2 && !result.m_bCommitted);
+  h.Key(plUiKey::Delete);
+  h.Frame(draw);
+  PLUI_TEST_BOOL(result.m_bDeleteKey && keys[2].m_fTime == 6);
+
+  // The first visible peak follows the source when trimmed and stays put when the block moves.
+  float peaks[8] = {};
+  plUiTimelineClip audio[] = {{"Drums", 1, 5, peaks, 1, 1}};
+  tracks[1].m_Lane = plUiLane::Waveform;
+  tracks[1].m_Clips = audio;
+  s.m_fStart = 0;
+  s.m_fZoom = 1;
+  press(160, 160);
+  move(210, 160);
+  release();
+  PLUI_TEST_BOOL(audio[0].m_fSourceOffset == 2 && audio[0].m_fStart == 2 && result.m_bCommitted);
+  press(260, 160);
+  move(310, 160);
+  release();
+  PLUI_TEST_BOOL(audio[0].m_fSourceOffset == 2 && audio[0].m_fStart == 3 && audio[0].m_fEnd == 6);
+}

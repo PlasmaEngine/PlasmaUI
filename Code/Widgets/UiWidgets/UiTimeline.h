@@ -34,12 +34,35 @@ struct plUiKeyframe
   float m_fValue;
 };
 
+enum class plUiLane
+{
+  Keys,
+  Curve,
+  Clips,
+  Waveform
+};
+
+/// Sorted, non-overlapping intervals. Optional peaks are normalized absolute amplitudes
+/// sampled uniformly from source time zero at m_fSecondsPerPeak.
+struct plUiTimelineClip
+{
+  plUiStringView m_sLabel;
+  float m_fStart, m_fEnd;
+  plUiSpan<const float> m_Peaks = {};
+  float m_fSecondsPerPeak = 0;
+  float m_fSourceOffset = 0;
+};
+
 /// Keep keys sorted by time in [0, duration]. Dragging preserves their order.
 struct PLUI_WIDGETS_API plUiTimelineTrack
 {
   plUiStringView m_sName;
   plUiColor8 m_Color;
   plUiSpan<plUiKeyframe> m_Keys;
+  plUiLane m_Lane = plUiLane::Keys;
+  plUiSpan<plUiTimelineClip> m_Clips = {};
+  float m_fMin = 0, m_fMax = 1; ///< Curve range
+
 
   /// Piecewise linear, holding the first and last values outside the keyed interval.
   float Evaluate(float fTime) const;
@@ -51,10 +74,18 @@ struct plUiTimelineState
   std::uint32_t m_uiTrack = plUiInvalidIndex;
   std::uint32_t m_uiKey = plUiInvalidIndex;
 
+  std::uint32_t m_uiClip = plUiInvalidIndex;
+  float m_fZoom = 1, m_fStart = 0;
+  bool IsEditing() const { return m_uiOwner != 0; }
+
 private:
   friend class plUiTimeline;
-  float m_fPressX = 0;
-  float m_fPressTime = 0;
+  plUiId m_uiOwner = 0;
+  plUiVec2 m_vPress = plUiVec2::MakeZero();
+  plUiKeyframe m_BeforeKey = {};
+  plUiTimelineClip m_BeforeClip = {};
+  int m_iEdge = 0;
+  float m_fPressStart = 0;
   bool m_bMoving = false;
 };
 
@@ -62,11 +93,17 @@ struct plUiTimelineResult
 {
   bool m_bScrubbed = false;
   bool m_bMovedKey = false;
+  bool m_bViewChanged = false;
+  bool m_bMovedClip = false;
+  bool m_bCommitted = false; ///< Once per completed edit. Selection identifies the changed item.
+  plUiKeyframe m_PreviousKey = {};
+  plUiTimelineClip m_PreviousClip = {};
+  bool m_bAddKey = false, m_bDeleteKey = false; ///< Requests for the owner of the key storage.
 };
 
 class PLUI_WIDGETS_API plUiTimeline
 {
 public:
   static plUiTimelineResult Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, plUiTimelineState& ref_state,
-    plUiSpan<const plUiTimelineTrack> tracks, float fDuration, float fSnap = 0);
+    plUiSpan<const plUiTimelineTrack> tracks, float fDuration, float fSnap = 0, std::uint32_t uiCurveOnly = plUiInvalidIndex);
 };
