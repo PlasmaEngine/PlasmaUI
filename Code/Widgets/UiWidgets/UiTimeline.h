@@ -50,6 +50,12 @@ struct plUiTimelineState
   float m_fTime = 0;
   std::uint32_t m_uiTrack = plUiInvalidIndex;
   std::uint32_t m_uiKey = plUiInvalidIndex;
+
+private:
+  friend class plUiTimeline;
+  float m_fPressX = 0;
+  float m_fPressTime = 0;
+  bool m_bMoving = false;
 };
 
 struct plUiTimelineResult

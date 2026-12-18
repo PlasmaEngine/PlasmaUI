@@ -8,13 +8,47 @@
 
 namespace
 {
-  bool ScrubFraction(plUiContext& ui, plUiId id, const plUiRect& plot, float& value)
+  bool ScrubFraction(plUiContext& ui, plUiId id, const plUiRect& plot, float& value, plUiStringView name)
   {
+    const auto& input = ui.GetInput();
+    const float before = value;
+    ui.FocusTabStop(id);
     bool held = false;
     ui.ButtonBehavior(id, plot, nullptr, &held);
     if (held)
-      value = plUiMath::Clamp((ui.GetInput().m_vMousePos.x - plot.x) / plot.width, 0.f, 1.f);
-    return held;
+    {
+      ui.SetFocus(id);
+      value = (input.m_vMousePos.x - plot.x) / plot.width;
+    }
+    if (ui.HasFocus(id) && ui.IsKeyboardLayer())
+    {
+      if (input.WasKeyPressed(plUiKey::Left))
+        value -= .01f;
+      if (input.WasKeyPressed(plUiKey::Right))
+        value += .01f;
+      if (input.WasKeyPressed(plUiKey::Home))
+        value = 0;
+      if (input.WasKeyPressed(plUiKey::End))
+        value = 1;
+      if (ui.IsFocusVisible())
+        ui.DrawFocusRing(plot.GetGrown(-3), plUiVec4::MakeZero());
+    }
+    const auto actions = plUiAccessAction::Increment | plUiAccessAction::Decrement | plUiAccessAction::SetValue;
+    plUiAccessRequest request;
+    if (ui.TakeAccessRequest(id, actions, request))
+    {
+      if (request.m_Action == plUiAccessAction::Increment)
+        value += .01f;
+      else if (request.m_Action == plUiAccessAction::Decrement)
+        value -= .01f;
+      else if (request.m_bHasNumber)
+        value = float(request.m_fValue);
+      else if (auto number = plUiString8::ParseDouble(request.m_sValue))
+        value = float(*number);
+    }
+    value = std::isfinite(value) ? plUiMath::Clamp(value, 0.f, 1.f) : 0.f;
+    ui.Access(id, plUiAccessRole::Slider, plot).Name(name).Range(value, 0, 1, .01).Focusable().Actions(actions | plUiAccessAction::Focus);
+    return held || value != before;
   }
 } // namespace
 
@@ -29,7 +63,7 @@ bool plUiChart::Draw(plUiContext& ui, plUiId id, const plUiRect& r, float& curso
   const plUiRect plot(r.x + 52, r.y + 30, r.width - 64, r.height - 42);
   const float before = cursor;
   cursor = plUiMath::Clamp(cursor, 0.f, 1.f);
-  ScrubFraction(ui, id, plot, cursor);
+  ScrubFraction(ui, id, plot, cursor, "Chart cursor");
   char buf[64];
   for (int i = 0; i <= 4; ++i)
   {
@@ -39,20 +73,37 @@ bool plUiChart::Draw(plUiContext& ui, plUiId id, const plUiRect& r, float& curso
     if (i % 2 == 0)
       ui.Label(plUiFontSlot::Mono, {r.x, y - 9, 44, 18}, plUiString8::FormatTo(buf, "{:.0f}{}", options.m_fMin + (options.m_fMax - options.m_fMin) * v, options.m_sUnit), 11, t.m_TextFaint, plUiTextHAlign::Right);
   }
+  for (int i = 1; i < 8; ++i)
+    ui.VLine(plot.x + plot.width * i / 8, plot.y, plot.height, t.m_Line);
   const float x = plot.x + cursor * plot.width;
   ui.VLine(x, plot.y, plot.height, t.m_TextDim);
   float left = plot.x;
+  plUiSmallArray<plUiVec2, 256> line;
   for (const auto& s : series)
   {
     if (s.m_Values.empty())
       continue;
-    ui.Sparkline(plot, s.m_Values, options.m_fMin, options.m_fMax, &s.m_Color);
-    const float index = cursor * float(s.m_Values.size() - 1);
+    // The sparkline's opaque fill would hide earlier series. Overlay strokes on shared axes instead.
+    const auto last = s.m_Values.size() - 1;
+    if (series.size() == 1)
+      ui.Sparkline(plot, s.m_Values, options.m_fMin, options.m_fMax, &s.m_Color);
+    else if (last > 0)
+    {
+      line.clear();
+      for (size_t j = 0; j <= last; ++j)
+      {
+        const float v = plUiMath::Clamp((s.m_Values[j] - options.m_fMin) / (options.m_fMax - options.m_fMin), 0.f, 1.f);
+        line.push_back({plot.x + float(j) / float(last) * plot.width, plot.Bottom() - v * plot.height});
+      }
+      b.AddPolyline(line, s.m_Color, 2);
+    }
+    const double index = double(cursor) * double(last);
     const auto i = static_cast<size_t>(index);
     const float a = s.m_Values[i];
-    const float value = a + (s.m_Values[plUiMath::Min(i + 1, s.m_Values.size() - 1)] - a) * (index - float(i));
+    const float value = a + (s.m_Values[plUiMath::Min(i + 1, last)] - a) * float(index - double(i));
     const float y = plot.Bottom() - plot.height * plUiMath::Clamp((value - options.m_fMin) / (options.m_fMax - options.m_fMin), 0.f, 1.f);
-    b.AddRect({x - 3, y - 3, 6, 6}, s.m_Color);
+    b.AddRect({x - 5, y - 5, 10, 10}, t.m_Surface, 5);
+    b.AddRect({x - 3.5f, y - 3.5f, 7, 7}, s.m_Color, 3.5f);
     const auto label = plUiString8::FormatTo(buf, "{}  {:.1f}{}", s.m_sName, value, options.m_sUnit);
     const float width = ui.MeasureTextWidth(plUiFontSlot::Mono, label, 12) + 2;
     ui.Label(plUiFontSlot::Mono, {left, r.y, width, 24}, label, 12, s.m_Color);
@@ -117,13 +168,22 @@ plUiTimelineResult plUiTimeline::Draw(plUiContext& ui, plUiId id, const plUiRect
       {
         s.m_uiTrack = i;
         s.m_uiKey = j;
-        if (!ui.GetInput().WasButtonPressed(plUiMouseButton::Left))
+        const float mouseX = ui.GetInput().m_vMousePos.x;
+        if (ui.GetInput().WasButtonPressed(plUiMouseButton::Left))
         {
-          float time = duration * (ui.GetInput().m_vMousePos.x - plot.x) / plot.width;
+          s.m_fPressX = mouseX;
+          s.m_fPressTime = key.m_fTime;
+          s.m_bMoving = false;
+        }
+        s.m_bMoving |= std::abs(mouseX - s.m_fPressX) > 2;
+        if (s.m_bMoving)
+        {
+          float time = s.m_fPressTime + duration * (mouseX - s.m_fPressX) / plot.width;
           if (snap > 0)
             time = std::round(time / snap) * snap;
-          const float lo = j == 0 ? 0 : track.m_Keys[j - 1].m_fTime;
-          const float hi = j + 1 == track.m_Keys.size() ? duration : track.m_Keys[j + 1].m_fTime;
+          const float gap = snap > 0 ? snap : duration / plot.width;
+          const float lo = j == 0 ? 0 : plUiMath::Min(key.m_fTime, track.m_Keys[j - 1].m_fTime + gap);
+          const float hi = j + 1 == track.m_Keys.size() ? duration : plUiMath::Max(key.m_fTime, track.m_Keys[j + 1].m_fTime - gap);
           time = plUiMath::Clamp(time, lo, hi);
           result.m_bMovedKey = time != key.m_fTime;
           key.m_fTime = time;
@@ -140,7 +200,7 @@ plUiTimelineResult plUiTimeline::Draw(plUiContext& ui, plUiId id, const plUiRect
   }
   ui.PopId();
   float cursor = plUiMath::Clamp(s.m_fTime / duration, 0.f, 1.f);
-  if (ScrubFraction(ui, id, plot, cursor))
+  if (ScrubFraction(ui, id, plot, cursor, "Timeline playhead"))
   {
     s.m_fTime = cursor * duration;
     result.m_bScrubbed = true;

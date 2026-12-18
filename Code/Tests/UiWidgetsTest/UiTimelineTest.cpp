@@ -16,6 +16,9 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, TimelineAndChart)
   { plUiTimeline::Draw(ui, 10, {0, 0, 528, 80}, s, tracks, 8, .5f); };
   h.Click({308, 10}, draw);
   PLUI_TEST_BOOL(s.m_fTime == 4);
+  h.Key(plUiKey::End);
+  h.Frame(draw);
+  PLUI_TEST_BOOL(s.m_fTime == 8);
   h.MoveMouse({208, 52});
   h.Press();
   h.Frame(draw);
@@ -24,7 +27,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, TimelineAndChart)
   PLUI_TEST_BOOL(keys[1].m_fTime == 5 && s.m_uiKey == 1);
   h.MoveMouse({590, 52});
   h.Frame(draw);
-  PLUI_TEST_BOOL(keys[1].m_fTime <= 6);
+  PLUI_TEST_BOOL(keys[1].m_fTime == 5.5f);
   h.Release();
   h.Frame(draw);
   float cursor = 0;
@@ -33,4 +36,23 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, TimelineAndChart)
   h.Click({252, 55}, [&](plUiContext& ui)
     { plUiChart::Draw(ui, 11, {0, 0, 464, 100}, cursor, series); });
   PLUI_TEST_BOOL(cursor == .5f);
+}
+
+PLUI_CREATE_SIMPLE_TEST(UiWidgets, MultiSeriesPlot)
+{
+  plUiWidgetsTestHarness h;
+  const float rising[] = {0, 1};
+  const float falling[] = {1, .5f, 0};
+  const plUiChartSeries series[] = {{"A", h.GetTheme().m_Warning, rising}, {"B", h.GetTheme().m_Success, falling}, {"Empty", {}, {}}};
+  float cursor = 1;
+  h.Frame([&](plUiContext& ui)
+  {
+    plUiChart::Draw(ui, 34, {0, 0, 464, 100}, cursor, series);
+  });
+  for (const auto& v : h.Output().m_Vertices)
+  {
+    // The fill used by a single sparkline would cover the other stroke.
+    for (const auto& s : series)
+      PLUI_TEST_BOOL(v.m_Color != plUiTheme::Mix(h.GetTheme().m_Surface, s.m_Color, .2f));
+  }
 }
