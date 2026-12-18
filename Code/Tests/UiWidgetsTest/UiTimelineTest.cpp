@@ -46,9 +46,7 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, MultiSeriesPlot)
   const plUiChartSeries series[] = {{"A", h.GetTheme().m_Warning, rising}, {"B", h.GetTheme().m_Success, falling}, {"Empty", {}, {}}};
   float cursor = 1;
   h.Frame([&](plUiContext& ui)
-  {
-    plUiChart::Draw(ui, 34, {0, 0, 464, 100}, cursor, series);
-  });
+    { plUiChart::Draw(ui, 34, {0, 0, 464, 100}, cursor, series); });
   for (const auto& v : h.Output().m_Vertices)
   {
     // The fill used by a single sparkline would cover the other stroke.
@@ -142,4 +140,58 @@ PLUI_CREATE_SIMPLE_TEST(UiWidgets, CurveAndClips)
   move(310, 160);
   release();
   PLUI_TEST_BOOL(audio[0].m_fSourceOffset == 2 && audio[0].m_fStart == 3 && audio[0].m_fEnd == 6);
+}
+
+PLUI_CREATE_SIMPLE_TEST(UiWidgets, BezierTangentGestures)
+{
+  plUiWidgetsTestHarness h;
+  plUiKeyframe keys[] = {{0, 20}, {3, 50}, {6, 80}};
+  plUiTimelineTrack tracks[] = {{"Cue", h.GetTheme().m_Accent, keys, plUiLane::Curve, {}, 0, 100, true}};
+  auto& lane = tracks[0];
+  plUiTimelineState s;
+  s.m_fStart = 1;
+  s.m_fZoom = 2;
+  s.m_uiTrack = 0;
+  s.m_uiKey = 1;
+  plUiTimelineResult result;
+  auto draw = [&](plUiContext& ui)
+  { result = plUiTimeline::Draw(ui, 101, {0, 0, 528, 138}, s, tracks, 8, .05f); };
+  auto drag = [&](plUiVec2 start, plUiVec2 end, bool cancel)
+  {
+    h.MoveMouse(start);
+    h.Press();
+    h.Frame(draw);
+    h.MoveMouse(end);
+    h.Frame(draw);
+    PLUI_TEST_BOOL(!result.m_bCommitted);
+    if (cancel)
+      h.Key(plUiKey::Escape);
+    h.Release();
+    h.Frame(draw);
+    PLUI_TEST_BOOL(result.m_bCommitted != cancel);
+  };
+  const auto original = keys[1];
+  const auto left = lane.Evaluate(2);
+  const auto right = lane.Evaluate(4);
+  drag({408, 81}, {441, 45}, false);
+  PLUI_TEST_BOOL(s.m_iTangent == 1 && result.m_PreviousKey == original);
+  PLUI_TEST_BOOL(keys[1].m_fTime == 3 && keys[1].m_fValue == 50);
+  PLUI_TEST_BOOL(lane.Evaluate(4) > right && lane.Evaluate(2) == left);
+  keys[1] = result.m_PreviousKey;
+  keys[1].m_bSmooth = true;
+  drag({208, 81}, {185, 109}, false);
+  PLUI_TEST_BOOL(s.m_iTangent == -1 && lane.Evaluate(4) > right && lane.Evaluate(2) < left);
+  const auto incoming = lane.Control(1, -1), outgoing = lane.Control(1, 1);
+  PLUI_TEST_FLOAT((incoming.y - 50) / (incoming.x - 3), (outgoing.y - 50) / (outgoing.x - 3), .001f);
+  const auto linked = keys[1];
+  drag({185, 109}, {800, -200}, true);
+  PLUI_TEST_BOOL(keys[1] == linked);
+  drag({185, 109}, {800, -200}, false);
+  PLUI_TEST_BOOL(lane.Control(1, -1).x < 3 && lane.Control(1, 1).x > 3);
+  for (int n = 0; n <= 600; ++n)
+  {
+    float value = lane.Evaluate(n * .01f);
+    PLUI_TEST_BOOL(value >= 0 && value <= 100);
+  }
+  PLUI_TEST_BOOL(lane.Evaluate(3) == 50);
 }

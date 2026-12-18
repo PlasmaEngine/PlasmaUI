@@ -28,10 +28,20 @@ public:
     plUiSpan<const plUiChartSeries> series, const plUiChartOptions& options = {});
 };
 
+struct plUiTangent
+{
+  float m_fWeight = 1.f / 3; ///< Fraction of the neighbouring time interval, constrained to [0.08, 0.49].
+  float m_fSlope = 0;        ///< Value units per second.
+  bool operator==(const plUiTangent&) const = default;
+};
+
 struct plUiKeyframe
 {
   float m_fTime;
   float m_fValue;
+  plUiTangent m_In = {}, m_Out = {};
+  bool m_bSmooth = false;
+  bool operator==(const plUiKeyframe&) const = default;
 };
 
 enum class plUiLane
@@ -62,9 +72,11 @@ struct PLUI_WIDGETS_API plUiTimelineTrack
   plUiLane m_Lane = plUiLane::Keys;
   plUiSpan<plUiTimelineClip> m_Clips = {};
   float m_fMin = 0, m_fMax = 1; ///< Curve range
+  bool m_bBezier = false;
 
-
-  /// Piecewise linear, holding the first and last values outside the keyed interval.
+  /// Data-space control point. Side -1 needs a predecessor, +1 a successor.
+  plUiVec2 Control(std::uint32_t index, int side) const;
+  /// Linear by default. Both modes hold endpoint values outside the keyed interval.
   float Evaluate(float fTime) const;
 };
 
@@ -76,6 +88,7 @@ struct plUiTimelineState
 
   std::uint32_t m_uiClip = plUiInvalidIndex;
   float m_fZoom = 1, m_fStart = 0;
+  int m_iTangent = 0; ///< -1 incoming, 0 key, +1 outgoing
   bool IsEditing() const { return m_uiOwner != 0; }
 
 private:
@@ -85,6 +98,8 @@ private:
   plUiKeyframe m_BeforeKey = {};
   plUiTimelineClip m_BeforeClip = {};
   int m_iEdge = 0;
+  plUiVec2 m_vBeforeControl = plUiVec2::MakeZero();
+  float m_fBeforeTime = 0;
   float m_fPressStart = 0;
   bool m_bMoving = false;
 };

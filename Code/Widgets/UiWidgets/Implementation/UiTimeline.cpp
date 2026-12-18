@@ -113,18 +113,62 @@ bool plUiChart::Draw(plUiContext& ui, plUiId id, const plUiRect& r, float& curso
   return cursor != before;
 }
 
+plUiVec2 plUiTimelineTrack::Control(std::uint32_t index, int side) const
+{
+  const auto& k = m_Keys[index];
+  const auto& other = m_Keys[side < 0 ? index - 1 : index + 1];
+  const float interval = other.m_fTime - k.m_fTime;
+  if (!m_bBezier)
+    return {k.m_fTime + interval / 3, k.m_fValue + (other.m_fValue - k.m_fValue) / 3};
+  const auto& handle = side < 0 ? k.m_In : k.m_Out;
+  const float dt = interval * plUiMath::Clamp(handle.m_fWeight, .08f, .49f);
+  float slope = k.m_bSmooth ? k.m_Out.m_fSlope : handle.m_fSlope;
+  // Limit both arms together at the value bounds to keep their derivatives equal.
+  if (k.m_bSmooth && index > 0 && index + 1 < m_Keys.size())
+  {
+    const float left = (k.m_fTime - m_Keys[index - 1].m_fTime) * plUiMath::Clamp(k.m_In.m_fWeight, .08f, .49f);
+    const float right = (m_Keys[index + 1].m_fTime - k.m_fTime) * plUiMath::Clamp(k.m_Out.m_fWeight, .08f, .49f);
+    if (left > 0 && right > 0)
+      slope = plUiMath::Clamp(slope, plUiMath::Max((k.m_fValue - m_fMax) / left, (m_fMin - k.m_fValue) / right),
+        plUiMath::Min((k.m_fValue - m_fMin) / left, (m_fMax - k.m_fValue) / right));
+  }
+  return {k.m_fTime + dt, plUiMath::Clamp(k.m_fValue + dt * slope, m_fMin, m_fMax)};
+}
+
 float plUiTimelineTrack::Evaluate(float time) const
 {
   if (m_Keys.empty())
     return 0;
   if (time <= m_Keys.front().m_fTime)
     return m_Keys.front().m_fValue;
-  for (size_t i = 1; i < m_Keys.size(); ++i)
+  for (std::uint32_t i = 1; i < m_Keys.size(); ++i)
   {
     const auto& a = m_Keys[i - 1];
     const auto& b = m_Keys[i];
-    if (time <= b.m_fTime)
+    if (time > b.m_fTime)
+      continue;
+    if (time == b.m_fTime || b.m_fTime <= a.m_fTime)
+      return b.m_fValue;
+    if (!m_bBezier)
       return a.m_fValue + (time - a.m_fTime) / (b.m_fTime - a.m_fTime) * (b.m_fValue - a.m_fValue);
+    const auto left = Control(i - 1, 1), right = Control(i, -1);
+    // The two positive weights sum to less than one. x(u) is monotone, so
+    // bisection also works for nearly vertical arms without dividing by dx/du.
+    auto cubic = [](float a, float b, float c, float d, float u)
+    {
+      const float v = 1 - u;
+      return v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * c + u * u * u * d;
+    };
+    float lo = 0, hi = 1;
+    for (int n = 0; n < 20; ++n)
+    {
+      const float u = (lo + hi) * .5f;
+      if (cubic(a.m_fTime, left.x, right.x, b.m_fTime, u) < time)
+        lo = u;
+      else
+        hi = u;
+    }
+    return plUiMath::Clamp(cubic(a.m_fValue, left.y, right.y, b.m_fValue, (lo + hi) * .5f), m_fMin, m_fMax);
   }
   return m_Keys.back().m_fValue;
 }
@@ -212,6 +256,14 @@ plUiTimelineResult plUiTimeline::Draw(plUiContext& ui, plUiId id, const plUiRect
     const plUiRect row(plot.x - 7, y, plot.width + 14, h);
     b.PushClip(row);
     auto keys = lane.m_Keys;
+    const bool bezier = curve && lane.m_bBezier;
+    auto control = [&](std::uint32_t idx, int side)
+    {
+      const auto c = lane.Control(idx, side);
+      return plUiVec2(at(c.x), ordinate(c.y));
+    };
+    auto validArm = [&](std::uint32_t idx, int side)
+    { return bezier && idx < keys.size() && (side < 0 ? idx > 0 : idx + 1 < keys.size()); };
     const auto count = clips ? lane.m_Clips.size() : keys.size();
     if (!s.IsEditing() && ui.IsHot(row) && !ui.IsDragging(pan) && in.WasButtonPressed(plUiMouseButton::Left))
     {
@@ -238,9 +290,27 @@ plUiTimelineResult plUiTimeline::Draw(plUiContext& ui, plUiId id, const plUiRect
           }
         }
       }
+      int arm = 0;
+      if (s.m_uiTrack == i)
+        for (int side : {-1, 1})
+        {
+          if (!validArm(s.m_uiKey, side))
+            continue;
+          float d = (control(s.m_uiKey, side) - mouse).GetLengthSquared();
+          if (d < best)
+          {
+            hit = s.m_uiKey;
+            arm = side;
+            best = d;
+          }
+        }
       if (hit != plUiInvalidIndex && ui.BeginDrag(edit))
       {
         ui.SetFocus(edit);
+        s.m_iTangent = arm;
+        s.m_fBeforeTime = s.m_fTime;
+        if (arm)
+          s.m_vBeforeControl = lane.Control(hit, arm);
         s.m_uiOwner = edit;
         s.m_uiTrack = i;
         s.m_vPress = mouse;
@@ -259,7 +329,7 @@ plUiTimelineResult plUiTimeline::Draw(plUiContext& ui, plUiId id, const plUiRect
         else
         {
           s.m_BeforeKey = keys[hit];
-          s.m_fTime = keys[hit].m_fTime;
+          s.m_fTime = arm ? s.m_vBeforeControl.x : keys[hit].m_fTime;
         }
         result.m_bScrubbed = true;
       }
@@ -272,6 +342,7 @@ plUiTimelineResult plUiTimeline::Draw(plUiContext& ui, plUiId id, const plUiRect
         auto current = clips ? s.m_uiClip : s.m_uiKey;
         auto next = current >= count ? 0u : std::uint32_t(plUiMath::Clamp(int(current) + direction, 0, int(count) - 1));
         s.m_uiTrack = i;
+        s.m_iTangent = 0;
         s.m_uiKey = clips ? plUiInvalidIndex : next;
         s.m_uiClip = clips ? next : plUiInvalidIndex;
         s.m_fTime = clips ? lane.m_Clips[next].m_fStart : keys[next].m_fTime;
@@ -343,16 +414,33 @@ plUiTimelineResult plUiTimeline::Draw(plUiContext& ui, plUiId id, const plUiRect
           const float lo = j ? plUiMath::Min(base.m_fTime, keys[j - 1].m_fTime + step) : 0;
           const float hi = j + 1 < count ? plUiMath::Max(base.m_fTime, keys[j + 1].m_fTime - step) : duration;
           key = base;
-          if (!cancel)
+          const int side = s.m_iTangent;
+          const bool handle = side && validArm(j, side);
+          if (!cancel && handle)
+          {
+            auto& tangent = side < 0 ? key.m_In : key.m_Out;
+            const float interval = keys[side < 0 ? j - 1 : j + 1].m_fTime - key.m_fTime;
+            const auto start = dragging ? s.m_vBeforeControl : lane.Control(j, side);
+            if (std::abs(interval) > 1.e-6f)
+            {
+              tangent.m_fWeight = plUiMath::Clamp((start.x + dt - key.m_fTime) / interval, .08f, .49f);
+              const float value = plUiMath::Clamp(start.y + (dragging ? -delta.y / height : dy * .01f) * range, lane.m_fMin, lane.m_fMax);
+              tangent.m_fSlope = (value - key.m_fValue) / (interval * tangent.m_fWeight);
+              if (key.m_bSmooth)
+                key.m_In.m_fSlope = key.m_Out.m_fSlope = tangent.m_fSlope;
+            }
+          }
+          else if (!cancel)
           {
             if (dt != 0)
               key.m_fTime = plUiMath::Clamp(snapped(base.m_fTime + dt), lo, hi);
             if (curve)
               key.m_fValue = plUiMath::Clamp(base.m_fValue + (dragging ? -delta.y / height : dy * .01f) * range, lane.m_fMin, lane.m_fMax);
           }
-          different = key.m_fTime != base.m_fTime || key.m_fValue != base.m_fValue;
+          different = !(key == base);
           result.m_bMovedKey = true;
-          s.m_fTime = key.m_fTime;
+          s.m_fTime = cancel ? s.m_fBeforeTime : handle ? lane.Control(j, side).x
+                                                        : key.m_fTime;
         }
         result.m_bScrubbed = true;
         result.m_bCommitted = (finish || focused) && different;
@@ -406,8 +494,45 @@ plUiTimelineResult plUiTimeline::Draw(plUiContext& ui, plUiId id, const plUiRect
       {
         plUiSmallArray<plUiVec2, 32> points;
         points.push_back({at(0), ordinate(keys.front().m_fValue)});
-        for (const auto& key : keys)
-          points.push_back({at(key.m_fTime), ordinate(key.m_fValue)});
+        if (bezier)
+        {
+          for (std::uint32_t k = 0; k < keys.size(); ++k)
+          {
+            auto point = plUiVec2(at(keys[k].m_fTime), ordinate(keys[k].m_fValue));
+            if (k == 0)
+              points.push_back(point);
+            else
+            {
+              const auto& prev = keys[k - 1];
+              if (point.x >= plot.x && at(prev.m_fTime) <= plot.Right())
+                b.AddBezier({at(prev.m_fTime), ordinate(prev.m_fValue)}, control(k - 1, 1), control(k, -1), point, lane.m_Color, 2);
+            }
+          }
+          b.AddPolyline(points, lane.m_Color, 2);
+          points.clear();
+          points.push_back({at(keys.back().m_fTime), ordinate(keys.back().m_fValue)});
+          if (s.m_uiTrack == i && j < keys.size())
+            for (int side : {-1, 1})
+            {
+              if (!validArm(j, side))
+                continue;
+              const auto c = control(j, side);
+              const plUiVec2 line[] = {{at(keys[j].m_fTime), ordinate(keys[j].m_fValue)}, c};
+              const bool active = s.m_iTangent == side;
+              const plUiRect box(c.x - 5, c.y - 5, 10, 10);
+              const bool hot = ui.IsHot(box.GetGrown(3));
+              if (hot)
+                ui.SetCursor(plUiCursor::Move);
+              const auto color = active || hot ? t.m_AccentInk : t.m_Text;
+              b.AddPolyline(line, color, active ? 2.f : 1.f);
+              b.AddRect(box.GetGrown(2), t.m_Surface, 2);
+              b.AddRect(box, active ? color : t.m_Surface, 1);
+              b.AddRectOutline(box, color, 2, 1);
+            }
+        }
+        else
+          for (const auto& key : keys)
+            points.push_back({at(key.m_fTime), ordinate(key.m_fValue)});
         points.push_back({at(duration), ordinate(keys.back().m_fValue)});
         b.AddPolyline(points, lane.m_Color, 2);
       }
