@@ -3,6 +3,7 @@
 
 #include <UiWidgets/Implementation/UiWidgetsShared.h>
 #include <UiWidgets/UiTextEdit.h>
+#include <UiWidgets/UiCodeEditor.h>
 
 using namespace plUiWidgetsShared;
 
@@ -167,7 +168,7 @@ bool plUiTextEditState::InsertText(plUiStringView sText, const plUiTextEditOptio
   return InsertTextAs(sText, options, EditKind::None);
 }
 
-bool plUiTextEditState::InsertTextAs(plUiStringView sText, const plUiTextEditOptions& options, EditKind kind)
+bool plUiTextEditState::InsertTextAs(plUiStringView sText, const plUiTextEditOptions& options, EditKind kind, bool bMultiline)
 {
   const plUiTextEditFilter filter = options.m_Filter;
   const std::uint32_t uiMaxLength = options.m_uiMaxLength;
@@ -190,7 +191,7 @@ bool plUiTextEditState::InsertTextAs(plUiStringView sText, const plUiTextEditOpt
     if (!(uiRoom > 0))
       break;
     const std::uint32_t uiCp = cChar;
-    if (uiCp < 32 || uiCp == 127)
+    if ((uiCp < 32 && !(bMultiline && uiCp == '\n')) || uiCp == 127)
       continue;
 
     if (!Accepts(filter, uiCp, uiStart + sInsert.size(), uiPrevCp))
@@ -279,6 +280,11 @@ bool plUiTextEditState::Redo()
 
 plUiTextEditResult plUiTextEdit::Draw(plUiContext& ref_ui, plUiId id, const plUiRect& rect, plUiTextEditState& ref_state, const plUiTextEditOptions& options)
 {
+  return DrawImpl(ref_ui, id, rect, ref_state, options, nullptr);
+}
+
+plUiTextEditResult plUiTextEdit::DrawImpl(plUiContext& ref_ui, plUiId id, const plUiRect& rect, plUiTextEditState& ref_state, const plUiTextEditOptions& options, plUiCodeEditorState* pCode)
+{
   plUiTextEditState& s = ref_state;
   const plUiInputState& in = ref_ui.GetInput();
   const plUiTheme& theme = ref_ui.GetTheme();
@@ -313,6 +319,8 @@ plUiTextEditResult plUiTextEdit::Draw(plUiContext& ref_ui, plUiId id, const plUi
   auto offsetAtMouse = [&]()
   {
     const float x = in.m_vMousePos.x - fTextX + s.m_fScrollX;
+    if (pCode)
+      return pCode->OffsetAt(ref_ui, rect, x, in.m_vMousePos.y);
     return display.FromDisplay(s, plUiTextLayout::GetByteOffsetAtX(font.m_pFont, display.View(s), x, layout));
   };
 
@@ -401,6 +409,9 @@ plUiTextEditResult plUiTextEdit::Draw(plUiContext& ref_ui, plUiId id, const plUi
       const bool bCtrl = e.m_Modifiers.m_bCtrl;
       const bool bShift = e.m_Modifiers.m_bShift;
 
+      if (pCode && pCode->Navigate(ref_ui, e))
+        continue;
+
       switch (e.m_Key)
       {
         case plUiKey::Left:
@@ -459,11 +470,13 @@ plUiTextEditResult plUiTextEdit::Draw(plUiContext& ref_ui, plUiId id, const plUi
             plUiString sClip;
             if (ref_ui.GetPlatformServices().GetClipboardText(sClip))
             {
-              // a single line: line breaks become spaces
-              plUiString8::ReplaceAll(sClip, "\r\n", " ");
-              plUiString8::ReplaceAll(sClip, "\n", " ");
-              plUiString8::ReplaceAll(sClip, "\r", " ");
-              bChanged |= s.InsertText(sClip, options);
+              plUiString8::ReplaceAll(sClip, "\r\n", "\n");
+              plUiString8::ReplaceAll(sClip, "\r", "\n");
+              if (!pCode)
+                plUiString8::ReplaceAll(sClip, "\n", " ");
+              else
+                plUiString8::ReplaceAll(sClip, "\t", "  ");
+              bChanged |= s.InsertTextAs(sClip, options, plUiTextEditState::EditKind::None, pCode != nullptr);
             }
           }
           break;
@@ -479,7 +492,9 @@ plUiTextEditResult plUiTextEdit::Draw(plUiContext& ref_ui, plUiId id, const plUi
           break;
 
         case plUiKey::Enter:
-          if (options.m_bEnterCommits)
+          if (pCode && bEditable)
+            bChanged |= s.InsertTextAs("\n", options, plUiTextEditState::EditKind::None, true);
+          else if (options.m_bEnterCommits)
           {
             bCommitted = true;
             ref_ui.ClearFocus();
@@ -525,7 +540,7 @@ plUiTextEditResult plUiTextEdit::Draw(plUiContext& ref_ui, plUiId id, const plUi
       if (!options.m_bReadOnly)
       {
         s.SelectAll();
-        bChanged |= s.InsertText(request.m_sValue, options);
+        bChanged |= s.InsertTextAs(request.m_sValue, options, plUiTextEditState::EditKind::None, pCode != nullptr);
         bCommitted = true;
       }
     }
@@ -571,81 +586,88 @@ plUiTextEditResult plUiTextEdit::Draw(plUiContext& ref_ui, plUiId id, const plUi
   { return uiPreeditStart + plUiMath::Min(uiOffset, uiPreeditLen); };
 
   const plUiStringView sShown = bComposing ? plUiStringView(sComposed) : display.View(s);
-  const float fFullWidth = plUiTextLayout::MeasureRun(font.m_pFont, sShown, layout);
   const std::uint32_t uiShownCaret = bComposing ? clampToPreedit(ime.m_uiCaret) : display.ToDisplay(s, s.m_uiCaret);
-  const float fCaretX = plUiTextLayout::GetCaretX(font.m_pFont, sShown, uiShownCaret, layout);
-
-  if (bFocused)
+  if (pCode)
   {
-    if (fCaretX - s.m_fScrollX > fTextW - 1.0f)
-      s.m_fScrollX = fCaretX - fTextW + 1.0f;
-    if (fCaretX - s.m_fScrollX < 0.0f)
-      s.m_fScrollX = fCaretX;
+    pCode->Paint(ref_ui, id, rect, sShown, uiShownCaret, bChanged || s.m_uiCaret != uiCaretBefore || bComposing, bComposing, bAllowIme);
   }
-  s.m_fScrollX = plUiMath::Clamp(s.m_fScrollX, 0.0f, plUiMath::Max(0.0f, fFullWidth + 1.0f - fTextW));
-
-  // --- drawing ---
-  plUiDrawBuilder& b = ref_ui.GetBuilder();
-  if (options.m_bFrame)
-  {
-    b.AddRect(rect, bFocused ? theme.m_Raised : theme.m_Surface, plUiTheme::Slant(8.0f));
-    b.AddRectOutline(rect, bFocused ? theme.m_AccentInk : (bHovered ? theme.m_TextFaint : theme.m_LineStrong), bFocused ? 1.5f : 1.0f, plUiTheme::Slant(8.0f));
-  }
-
-  if (options.m_bSearch)
-    b.AddPath(plUiIcons::kSearch, plUiRect(rect.x + 11.0f, rect.y + rect.height * 0.5f - 6.5f, 13.0f, 13.0f), bFocused ? theme.m_AccentInk : theme.m_TextFaint);
-
-  const float fLineH = GetLineHeight(font);
-  const float fTop = rect.y + (rect.height - fLineH) * 0.5f;
-  const float fOriginX = fTextX - s.m_fScrollX;
-
-  b.PushClip(plUiRect(fTextX - 2.0f, rect.y + 2.0f, fTextW + 4.0f, rect.height - 4.0f));
-
-  if (s.HasSelection() && !bComposing)
-  {
-    const float x0 = plUiTextLayout::GetCaretX(font.m_pFont, sShown, display.ToDisplay(s, s.GetSelectionStart()), layout);
-    const float x1 = plUiTextLayout::GetCaretX(font.m_pFont, sShown, display.ToDisplay(s, s.GetSelectionEnd()), layout);
-    b.AddRect(plUiRect(fOriginX + x0, fTop, x1 - x0, fLineH), TextSelectionFill(theme, bFocused));
-  }
-
-  if (sShown.empty())
-    DrawRun(ref_ui, font, plUiVec2(fTextX, fTop), options.m_sPlaceholder, theme.m_TextFaint);
   else
-    DrawRun(ref_ui, font, plUiVec2(fOriginX, fTop), sShown, options.m_bReadOnly ? theme.m_TextDim : theme.m_Text);
-
-  // the composition is underlined, and the clause being converted more heavily in the accent
-  if (bComposing)
   {
-    const float x0 = plUiTextLayout::GetCaretX(font.m_pFont, sShown, uiPreeditStart, layout);
-    const float x1 = plUiTextLayout::GetCaretX(font.m_pFont, sShown, uiPreeditStart + uiPreeditLen, layout);
-    const float fUnderlineY = fTop + fLineH - 1.0f;
-    b.AddRect(plUiRect(fOriginX + x0, fUnderlineY, x1 - x0, 1.0f), theme.m_Text);
+    const float fFullWidth = plUiTextLayout::MeasureRun(font.m_pFont, sShown, layout);
+    const float fCaretX = plUiTextLayout::GetCaretX(font.m_pFont, sShown, uiShownCaret, layout);
 
-    if (ime.m_uiTargetEnd > ime.m_uiTargetStart)
+    if (bFocused)
     {
-      const float t0 = plUiTextLayout::GetCaretX(font.m_pFont, sShown, clampToPreedit(ime.m_uiTargetStart), layout);
-      const float t1 = plUiTextLayout::GetCaretX(font.m_pFont, sShown, clampToPreedit(ime.m_uiTargetEnd), layout);
-      b.AddRect(plUiRect(fOriginX + t0, fUnderlineY - 1.0f, t1 - t0, 2.0f), theme.m_AccentInk);
+      if (fCaretX - s.m_fScrollX > fTextW - 1.0f)
+        s.m_fScrollX = fCaretX - fTextW + 1.0f;
+      if (fCaretX - s.m_fScrollX < 0.0f)
+        s.m_fScrollX = fCaretX;
     }
+    s.m_fScrollX = plUiMath::Clamp(s.m_fScrollX, 0.0f, plUiMath::Max(0.0f, fFullWidth + 1.0f - fTextW));
+
+    // --- drawing ---
+    plUiDrawBuilder& b = ref_ui.GetBuilder();
+    if (options.m_bFrame)
+    {
+      b.AddRect(rect, bFocused ? theme.m_Raised : theme.m_Surface, plUiTheme::Slant(8.0f));
+      b.AddRectOutline(rect, bFocused ? theme.m_AccentInk : (bHovered ? theme.m_TextFaint : theme.m_LineStrong), bFocused ? 1.5f : 1.0f, plUiTheme::Slant(8.0f));
+    }
+
+    if (options.m_bSearch)
+      b.AddPath(plUiIcons::kSearch, plUiRect(rect.x + 11.0f, rect.y + rect.height * 0.5f - 6.5f, 13.0f, 13.0f), bFocused ? theme.m_AccentInk : theme.m_TextFaint);
+
+    const float fLineH = GetLineHeight(font);
+    const float fTop = rect.y + (rect.height - fLineH) * 0.5f;
+    const float fOriginX = fTextX - s.m_fScrollX;
+
+    b.PushClip(plUiRect(fTextX - 2.0f, rect.y + 2.0f, fTextW + 4.0f, rect.height - 4.0f));
+
+    if (s.HasSelection() && !bComposing)
+    {
+      const float x0 = plUiTextLayout::GetCaretX(font.m_pFont, sShown, display.ToDisplay(s, s.GetSelectionStart()), layout);
+      const float x1 = plUiTextLayout::GetCaretX(font.m_pFont, sShown, display.ToDisplay(s, s.GetSelectionEnd()), layout);
+      b.AddRect(plUiRect(fOriginX + x0, fTop, x1 - x0, fLineH), TextSelectionFill(theme, bFocused));
+    }
+
+    if (sShown.empty())
+      DrawRun(ref_ui, font, plUiVec2(fTextX, fTop), options.m_sPlaceholder, theme.m_TextFaint);
+    else
+      DrawRun(ref_ui, font, plUiVec2(fOriginX, fTop), sShown, options.m_bReadOnly ? theme.m_TextDim : theme.m_Text);
+
+    // the composition is underlined, and the clause being converted more heavily in the accent
+    if (bComposing)
+    {
+      const float x0 = plUiTextLayout::GetCaretX(font.m_pFont, sShown, uiPreeditStart, layout);
+      const float x1 = plUiTextLayout::GetCaretX(font.m_pFont, sShown, uiPreeditStart + uiPreeditLen, layout);
+      const float fUnderlineY = fTop + fLineH - 1.0f;
+      b.AddRect(plUiRect(fOriginX + x0, fUnderlineY, x1 - x0, 1.0f), theme.m_Text);
+
+      if (ime.m_uiTargetEnd > ime.m_uiTargetStart)
+      {
+        const float t0 = plUiTextLayout::GetCaretX(font.m_pFont, sShown, clampToPreedit(ime.m_uiTargetStart), layout);
+        const float t1 = plUiTextLayout::GetCaretX(font.m_pFont, sShown, clampToPreedit(ime.m_uiTargetEnd), layout);
+        b.AddRect(plUiRect(fOriginX + t0, fUnderlineY - 1.0f, t1 - t0, 2.0f), theme.m_AccentInk);
+      }
+    }
+
+    // the caret blinks at 1 Hz, starting visible whenever it moves
+    if (bFocused)
+    {
+      // with reduced motion it stays on and asks for no frames
+      const float fPhase = theme.m_bReducedMotion ? 0.0f : plUiMath::Mod(ref_ui.GetTime() - s.m_fLastActivity, 1.0f);
+      if (fPhase < 0.5f)
+        b.AddRect(plUiRect(fOriginX + fCaretX, fTop, 1.5f, fLineH), theme.m_AccentInk);
+
+      if (!theme.m_bReducedMotion)
+        ref_ui.RequestRedraw(0.5f - plUiMath::Mod(fPhase, 0.5f));
+
+      // the IME's candidate window goes next to the caret, kept inside the field
+      const float fImeCaretX = plUiMath::Clamp(fOriginX + fCaretX, fTextX, fTextX + fTextW);
+      ref_ui.SetTextInputCaret(id, plUiRect(fImeCaretX, fTop, 1.5f, fLineH), bAllowIme);
+    }
+
+    b.PopClip();
   }
-
-  // the caret blinks at 1 Hz, starting visible whenever it moves
-  if (bFocused)
-  {
-    // with reduced motion it stays on and asks for no frames
-    const float fPhase = theme.m_bReducedMotion ? 0.0f : plUiMath::Mod(ref_ui.GetTime() - s.m_fLastActivity, 1.0f);
-    if (fPhase < 0.5f)
-      b.AddRect(plUiRect(fOriginX + fCaretX, fTop, 1.5f, fLineH), theme.m_AccentInk);
-
-    if (!theme.m_bReducedMotion)
-      ref_ui.RequestRedraw(0.5f - plUiMath::Mod(fPhase, 0.5f));
-
-    // the IME's candidate window goes next to the caret, kept inside the field
-    const float fImeCaretX = plUiMath::Clamp(fOriginX + fCaretX, fTextX, fTextX + fTextW);
-    ref_ui.SetTextInputCaret(id, plUiRect(fImeCaretX, fTop, 1.5f, fLineH), bAllowIme);
-  }
-
-  b.PopClip();
 
   // Screen readers get the text as shown (bullets for a password) with the caret and the selection.
   {
