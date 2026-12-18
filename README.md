@@ -35,7 +35,8 @@ Plasma UI is a GPU-rendered C++20 UI framework for **desktop apps, developer too
     - Overlays: popups, modal dialogs, side sheets, message and input boxes, menu bars, context menus, actions with shortcuts, tooltips, a command palette (`plUiCommandPalette`) and toasts (`plUiToastStack`).
     - Containers and layout: splitters, tab bars, framed and unframed scroll areas (1D and 2D), a status bar, stretch / grid / form layout (`plUiLayout`).
     - Controls: buttons (including quiet ones), split buttons, token dropdowns, sliders, toggles, checkboxes, radios, dropdowns, progress bars, badges, callouts, chips, key hints and facts.
-    - Charts: sparklines, bar charts and meters.
+    - Charts: sparklines, bar charts, meters and multi-series plots with a shared cursor.
+    - Tool editors: dock slots, a node graph, keyframe tracks, a property grid and a multiline code editor with syntax highlighting.
     - Text measuring: wrapped text height and eliding (`MeasureText`, `MeasureTextHeight`, `ElideText`).
     - Text and data: a full text edit with spin boxes (`plUiTextEdit`, `plUiSpinBox`), a virtualised log view (`plUiLogView`), table (`plUiTable`) and column tree (`plUiTree`).
 - **App shell (`Code/App/`)** — Optional, Windows, Linux and the browser:
@@ -193,21 +194,34 @@ Try it without building at [plasmagui.com/showcase.html](https://plasmagui.com/s
 ```
 
 - `1`–`9`: Switch views (`Stage`, `Type`, `Surface`, `Motion`, `Controls`, `Data`, `Text`, `Windows`, `Tools`)
+- `0`: Open Studio, the lighting cue editor. Launch directly with `UiShowcase --tab 9 --no-settings` to leave saved preferences and window placement alone.
 - `Ctrl+K`: Open the command palette on the Tools view
-- `Space`: Play / Pause motion timeline
+- `Space`: Play or pause the Studio cue on Studio, or the motion timeline elsewhere
 - `T`: Toggle Dark / Light theme
 - `A`: Cycle through the accent presets (the Surface view shows all of them)
-- `--snapshot <path.bmp> [--tab 0-8] [--accent name|0-14] [--light] [--size WxH] [--overlay name] [--feather px]`: Render an offscreen GPU snapshot (1280×800 by default) without opening a window. The Surface view also checks the sRGB grey ramp.
+- `--snapshot <path.bmp> [--tab 0-9] [--accent name|0-14] [--light] [--size WxH] [--overlay name] [--feather px]`: Render an offscreen GPU snapshot (1280×800 by default) without opening a window. The Surface view also checks the sRGB grey ramp.
   - Overlays on the Windows view: `menu`, `context`, `modal`, `message`, `input`, `confirm`, `tooltip`. On the Tools view: `sheet`, `palette`.
 - `--bench [--size WxH] [--dpi S] [--bench-page names] [--bench-scenario names] [--bench-frames N] [--bench-json path]`: Render every view headless under scripted input (idle, hover, scroll, drag, zoom, type) and print min / median / p99 frame times per phase, the GPU time of the UI pass and the allocations per frame. `--bench-sample` adds a sampling profile and `--bench-allocs` the code that allocates (Windows). See [Performance](#performance).
 - `--still`: Hold the animation where `--snapshot` draws it, to compare a window or browser tab with a snapshot
+
+### Studio
+
+Select a fixture in the signal patch to edit its properties. Drag an output socket to an input to connect them, and repeat to disconnect. Drag empty space to pan and use the wheel to zoom. Drag a diamond to retime a key, then change its level in Properties. Scrub the chart or the timeline to inspect the same instant. Both cursors also accept Left, Right, Home and End when focused.
+
+The trim script accepts one `float amber = 0.95;` and one `float blue = 0.80;` declaration, one per line, with values from 0 to 1 and optional `//` comments. Invalid edits preserve the last valid output. Reset restores the source. The eight-second cue simulates DMX levels locally.
+
+Drag a panel title onto another panel to swap slots, or drag a splitter to resize. On Windows, drag a title outside the workspace or choose **Pop out** for one independent tool window. **Dock**, native close, changing tabs or **Reset layout** returns it. Linux, browser and headless hosts keep all panels in the workspace. The host checks `plUiApp::CanOpenToolWindow()` before offering tear-off. If creation fails the panel stays docked.
+
+See [StudioView.cpp](Code/Samples/UiShowcase/Views/StudioView.cpp) for `plUiDock`, `plUiNodeGraph`, `plUiTimeline`, `plUiChart`, `plUiCodeEditor` and `plUiPropertyGrid`. State belongs to the view, so a panel can draw into either context. The graph uses stable array indices for links. Timeline keys are sorted by time, chart samples are uniformly spaced, and the editor uses UTF-8 with LF line endings and a small C-like lexer.
+
+### Showcase source
 
 The showcase source keeps the app's plumbing apart from the UI it shows off:
 
 | Folder | Contents |
 |---|---|
 | `App/` | Boilerplate, no widgets: `Main.cpp` parses the command line and picks the mode, `ShowcaseApp` hooks a `plUiApp` up to the pages and runs the frame loop, theme and shortcuts, `ShowcaseHeadless.cpp` runs `--bench` and `--snapshot`, and `ShowcaseSettings.cpp` restores and saves the tab, theme and accent |
-| `Views/` | The UI, all of it drawn with Plasma UI. Each page is a class (`StageView`, `TypeView`, `SurfaceView`, `MotionView`, `ControlsView`, `DataView`, `TextView`, `WindowsView`, `ToolsView`) whose header lists the page's state and whose `.cpp` draws it; `Chrome` is the top and bottom bars. `ShowcaseView` is their base |
+| `Views/` | The UI, all of it drawn with Plasma UI. Each page is a class (`StageView`, `TypeView`, `SurfaceView`, `MotionView`, `ControlsView`, `DataView`, `TextView`, `WindowsView`, `ToolsView`, `StudioView`) whose header lists the page's state and whose `.cpp` draws it. `Chrome` is the top and bottom bars. `ShowcaseView` is their base |
 | `Content/` | What the pages display: sample data, the model behind the Data page, SVG paths and procedural textures |
 
 To see how a widget is used, open its page in `Views/`; to see how an app hosts Plasma UI, read `App/`.
